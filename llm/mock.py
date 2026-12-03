@@ -164,14 +164,15 @@ def _designer(text: str, system: str) -> dict | None:
     """The Designer roles (designer/): fixed answers built from the input, so the learning loop runs end to end at $0.
     Test cases of the loop: MOCK_JUDGE=followed (default) | not_followed | none answers each rollout with an occurrence whose R
     followed, one whose R did not, or no occurrence; MOCK_MALFORMED=1 answers every role with a wrong type (the
-    parsers must reject it)."""
+    parsers must reject it); MOCK_MILESTONES=item:n,... sets the milestones (default log:1,planks:4)."""
     if os.environ.get("MOCK_MALFORMED") == "1":
         return {"milestones": "log", "hypothesis": 3,
                 "occurrence": {"turn": "T1", "result_followed": "yes"}}
     turns = [int(t) for t in re.findall(r"^T(\d+)", text, re.M)]
-    if system.startswith("You are the Designer. You decide the milestones"):
-        return {"milestones": [{"item": "log", "count": 1, "why": "mock", "evidence": "usual way"},
-                               {"item": "planks", "count": 4, "why": "mock", "evidence": "usual way"}], "unsure": []}
+    if system.startswith("You are the Designer. You decide the milestones"):  # MOCK_MILESTONES=item:n,...: these
+        ms = [m.split(":") for m in os.environ.get("MOCK_MILESTONES", "log:1,planks:4").split(",")]
+        return {"milestones": [{"item": i, "count": int(n), "why": "mock", "evidence": "usual way"} for i, n in ms],
+                "unsure": []}
     if system.startswith("You are the Designer. You propose one hypothesis"):
         item = (re.search(r"^milestone: (\S+)", text, re.M) or [None, "log"])[1]
         return {"hypothesis": f"When standing next to it, attacking gains {item}.", "situation": "standing next to it",

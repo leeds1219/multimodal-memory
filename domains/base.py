@@ -89,6 +89,13 @@ class Domain:
         """How many of `item` the agent held at `clock` of ep."""
         raise NotImplementedError
 
+    def settle(self, ep: Path) -> None:
+        """Make the results of an episode a killed run left elsewhere (e.g. on a scratch disk) a plain folder at ep."""
+
+    def item_vocabulary(self) -> set | None:
+        """The item ids the environment API reports (its observation), as the log writes them; None: not known."""
+        return None
+
     def llm_config(self, opts: dict) -> str:
         """The LLM config file (configs/llm_*.yaml) the domain's episodes run with."""
         raise NotImplementedError

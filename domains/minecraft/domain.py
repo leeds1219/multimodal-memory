@@ -15,6 +15,15 @@ import prompts as P
 from domains.base import Domain, Vocabulary
 
 
+def _api_items():
+    """The item ids MineRL's inventory observation reports, or None where MineRL is not installed."""
+    try:
+        from minerl.herobraine.hero import mc
+    except ImportError:
+        return None
+    return set(mc.ALL_ITEMS)
+
+
 class Minecraft(Domain):
     name = "minecraft"
     vocabulary = Vocabulary(name="Minecraft")
@@ -66,6 +75,16 @@ class Minecraft(Domain):
         f = Path(ep) / "vlm" / "plan.json"
         plan = json.loads(f.read_text()).get("plan") if f.exists() else None
         return "\n".join(f"{i}. have {s['count']} {s['item']}" for i, s in enumerate(plan, 1)) if plan else None
+
+    def settle(self, ep):
+        import staging
+        staging.finish(Path(ep))
+
+    def item_vocabulary(self):
+        """The environment API's item ids (MineRL's inventory observation) and the log's generic names (log, planks:
+        any kind of them, episode_log.FAMILIES)."""
+        api = _api_items()
+        return None if api is None else api | set(episode_log.FAMILIES)
 
     def llm_config(self, opts):
         from conditions import Condition

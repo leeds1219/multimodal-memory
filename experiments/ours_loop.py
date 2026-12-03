@@ -117,6 +117,15 @@ class Loop:
                                self.events, self.dom.vocabulary)
         if ms is None:
             return False
+        vocab = self.dom.item_vocabulary()  # the environment API's item ids: a milestone it never reports is dropped
+        if vocab is not None:
+            out = [m["item"] for m in ms if m["item"] not in vocab]
+            if out:
+                self.events.append({"ev": "milestone_not_in_vocabulary", "items": out})
+                log(f"  milestone items the environment never reports, dropped: {', '.join(out)}")
+                ms = [m for m in ms if m["item"] in vocab]
+                if not ms:
+                    return False
         self.st.update(milestones=ms, milestones_wk=n)
         log("  milestones: " + ", ".join(f"{i} {n}" for i, n in self.items()))
         return True
@@ -169,7 +178,8 @@ class Loop:
         if self.a.success_pool and Path(self.a.success_pool).exists():
             own = {x["episode"] for x in self.st["timeline"]}
             eps = [Path(e) for e in dict.fromkeys(Path(self.a.success_pool).read_text().split()) if e not in own]
-            eps = sorted((e for e in eps if (e / "result.json").exists()),
+            # an episode that crashed before its first turn has no vlm/turns.jsonl and no gains
+            eps = sorted((e for e in eps if (e / "result.json").exists() and (e / "vlm" / "turns.jsonl").exists()),
                          key=lambda e: (e / "result.json").stat().st_mtime, reverse=True)
             for e in eps:
                 if n >= L["gain_rows"]:
@@ -190,6 +200,7 @@ class Loop:
                 "gpu": self.a.gpu, "port": self.a.port + slot, "mock": self.a.mock, "max_steps": max_steps,
                 "stop_file": stop_file, "plan": self.a.plan, "env": dict(e.split("=", 1) for e in self.a.env)}
         for attempt in range(3):
+            self.dom.settle(ep)  # a folder a killed run left on scratch: its results come to the NAS first
             if ep.exists():
                 ep.rename(ep.with_name(f"{ep.name}.crash{int(time.time())}"))
             ep.mkdir(parents=True)
