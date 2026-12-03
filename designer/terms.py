@@ -18,8 +18,8 @@ TERMS = {  # each term as the prompts list it, line breaks included
 - Milestone: holding, for the first time, a count of an item the task needs, or of a tool for one; the
   count is how many the step that uses the item needs at once.""",
     'Turn row': """\
-- Turn row: one command of the agent: its steps, height, command, how it ended (with the game's message
-  when it failed), changes, and the agent's whole thought.""",
+- Turn row: one command of the agent: its steps, height, the item in hand, command, how it ended (with the
+  game's message when it failed), changes, and the agent's whole thought.""",
     'Segment': """\
 - Segment: the turns from one milestone to the next; the last segment ends where the timeline ends.""",
     'Failure point': """\
@@ -80,11 +80,12 @@ TERMS = {  # each term as the prompts list it, line breaks included
 
 # The layouts of the inputs, shared by the prompts that get them.
 TURN_ROW_LAYOUT = """\
-    T<turn> | <first step>-<last step> | y <start>-><end> | <command> | <how it ended> | <changes> | thought: "<the whole thought>"
-  <how it ended> is "done" or "failed: <the game's message>"; <changes> lists inventory changes as
+    T<turn> | <first step>-<last step> | y <start>-><end> | hand <item> | <command> | <how it ended> | <changes> | thought: "<the whole thought>"
+  <hand> is the item in the main hand ("hand <first>-><last>" when it changed during the turn, "air" for an
+  empty hand); <how it ended> is "done" or "failed: <the game's message>"; <changes> lists inventory changes as
   "inv <item> +<n>, <item> -<n>" and other changes (deaths, movement). Turns in a row where nothing
   changed are one line:
-    T<first>-T<last> | <first step>-<last step> | y <start>-><end> | <n> turns of <command type>, e.g. <one command> | nothing changed"""
+    T<first>-T<last> | <first step>-<last step> | y <start>-><end> | hand <item> | <n> turns of <command type>, e.g. <one command> | nothing changed"""
 THOUGHT_NOTE = """\
   The thought says what the agent expected the command to do; how it ended and the changes say what the
   game did."""

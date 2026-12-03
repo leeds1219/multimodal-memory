@@ -140,6 +140,13 @@ def _inventory_of(obs: Mapping[str, Any]) -> Dict[str, int]:
     return out
 
 
+def _hand_of(obs: Mapping[str, Any]) -> Optional[str]:
+    eq = obs.get("equipped_items") if isinstance(obs, Mapping) else None
+    mh = eq.get("mainhand") if isinstance(eq, Mapping) else None
+    t = mh.get("type") if isinstance(mh, Mapping) else None
+    return None if t is None else str(np.asarray(t).item() if hasattr(t, "shape") else t)
+
+
 def _compact_action(action: Mapping[str, Any]) -> Dict[str, Any]:
     out: Dict[str, Any] = {}
     for k, v in (action or {}).items():
@@ -175,6 +182,7 @@ class EpisodeMonitor:
         self.end_reason: Optional[str] = None
         self.last_inventory: Dict[str, int] = {}
         self.last_pos: Optional[list] = None
+        self.last_hand: Optional[str] = None
         self.first_pos: Optional[list] = None  # spawn point (escapefix go_to_land)
         self.last_obs: Any = None
         self.deaths = 0
@@ -211,6 +219,10 @@ class EpisodeMonitor:
             if pos != self.last_pos:
                 rec["pos"] = pos
                 self.last_pos = pos
+        hand = _hand_of(obs)  # the item in the main hand, on change ("none" for an empty hand)
+        if hand is not None and hand != self.last_hand:
+            rec["hand"] = hand
+            self.last_hand = hand
         life = obs.get("life_stats") if isinstance(obs, Mapping) else None
         if isinstance(life, Mapping) and self.steps % 20 == 0:
             rec["hp"] = round(float(np.asarray(life.get("life", 0))), 1)

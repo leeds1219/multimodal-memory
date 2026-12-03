@@ -92,14 +92,32 @@ def turns_of(ep: Path, until: int | None = None) -> list:
     return [t for t in out if until is None or t["t0"] < until]
 
 
+def _hands(ep: Path) -> list:
+    """[(step, item in the main hand)] at each change; [] for an episode recorded before the hand was."""
+    return [(d["t"], d["hand"]) for d in _trajectory(ep) if "hand" in d]
+
+
+def _hand(hs: list, t0: int, t1: int) -> str:
+    """'hand <item>', or 'hand <first>-><last>' when it changed during steps t0..t1; '' without records."""
+    if not hs:
+        return ""
+    before = [h for s, h in hs if s <= t0]
+    seen = ([before[-1]] if before else []) + [h for s, h in hs if t0 < s <= t1]
+    if not seen:
+        return ""
+    return f"hand {seen[0]}" if seen[-1] == seen[0] else f"hand {seen[0]}->{seen[-1]}"
+
+
 def _rows(ep: Path, turns: list) -> list:
-    """(turn, [turn, steps, height, command, how it ended, changes, thought]) per turn."""
+    """(turn, [turn, steps, height, hand, command, how it ended, changes, thought]) per turn; the hand is '' for an
+    episode recorded before it was (the row then leaves it out)."""
     ts, ps, died = _positions(ep)
+    hs = _hands(ep)
     rows = []
     for t in turns:
         p0, p1 = _pos_at(ts, ps, t["t0"]), _pos_at(ts, ps, t["t1"])
-        d = [f"T{t['turn']}", f"{t['t0']}-{t['t1']}", f"y {p0[1]:.0f}->{p1[1]:.0f}", _cmd_short(t["cmd"]),
-             str(t.get("outcome"))]
+        d = [f"T{t['turn']}", f"{t['t0']}-{t['t1']}", f"y {p0[1]:.0f}->{p1[1]:.0f}", _hand(hs, t["t0"], t["t1"]),
+             _cmd_short(t["cmd"]), str(t.get("outcome"))]
         ch = _effect_short(t.get("effect", ""))
         mv = ((p1[0] - p0[0]) ** 2 + (p1[2] - p0[2]) ** 2) ** 0.5
         if mv >= 1:
@@ -138,6 +156,11 @@ def _has(inv: dict, milestone: tuple) -> bool:
     return sum(v for k, v in inv.items() if _is(k, item)) >= n
 
 
+def _line(d: list) -> str:
+    """A turn row's fields as its line; the hand field (index 3) left out when empty."""
+    return " | ".join(x for i, x in enumerate(d) if i != 3 or x)
+
+
 def _merge(rows, keep: set) -> list[str]:
     """Runs of 3+ turns that changed nothing (same height, no change listed, same command type) -> one line. A turn
     in `keep` (a marker goes before it) starts a new run."""
@@ -145,25 +168,26 @@ def _merge(rows, keep: set) -> list[str]:
 
     def flush():
         if len(run) < 3:
-            out.extend(" | ".join(d) for _, d in run)
+            out.extend(_line(d) for _, d in run)
         else:
             (t0, d0), (t1, _) = run[0], run[-1]
             kinds = sorted({_cmd_short(t["cmd"]).split(" ")[0] for t, _ in run})
-            out.append(" | ".join([f"T{t0['turn']}-T{t1['turn']}", f"{t0['t0']}-{t1['t1']}", d0[2],
-                                   f"{len(run)} turns of {'/'.join(kinds)}, e.g. {d0[3]}", "nothing changed"]))
+            out.append(_line([f"T{t0['turn']}-T{t1['turn']}", f"{t0['t0']}-{t1['t1']}", d0[2], d0[3],
+                              f"{len(run)} turns of {'/'.join(kinds)}, e.g. {d0[4]}", "nothing changed"]))
         run.clear()
 
     for t, d in rows:
-        quiet = not d[5] and d[2].split("->")[0][2:] == d[2].split("->")[1] and t["turn"] not in keep
+        quiet = (not d[6] and d[2].split("->")[0][2:] == d[2].split("->")[1] and "->" not in d[3]
+                 and t["turn"] not in keep)
         if quiet and run and _cmd_short(run[-1][0]["cmd"]).split(" ")[0] == _cmd_short(t["cmd"]).split(" ")[0] \
-                and run[-1][1][2] == d[2]:
+                and run[-1][1][2] == d[2] and run[-1][1][3] == d[3]:
             run.append((t, d))
             continue
         flush()
         if quiet:
             run.append((t, d))
         else:
-            out.append(" | ".join(d))
+            out.append(_line(d))
     flush()
     return out
 
@@ -257,7 +281,7 @@ def gains(ep: Path, item: str, until: int | None = None) -> list:
     ts = turns_of(Path(ep), until)
     if not ts:
         return []
-    lines = [" | ".join(d) for _, d in _rows(Path(ep), ts)]
+    lines = [_line(d) for _, d in _rows(Path(ep), ts)]
     out, prev = [], count_at(Path(ep), ts[0]["t0"], item)
     for k, inv in enumerate(_held(Path(ep), ts)):
         c = _count(inv, item)
