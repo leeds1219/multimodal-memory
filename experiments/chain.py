@@ -37,6 +37,7 @@ REPRO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPRO))
 import paths  # noqa: E402,F401
 
+import staging  # noqa: E402
 from benchmark import MIN_FREE_GB, ORDERS, RESULTS, RUN_DATA, SEEDS, TASKS, disk_free_gb, env_o_group, write_ctx  # noqa: E402
 
 PY = "/opt/conda/envs/mcagent/bin/python"
@@ -93,6 +94,7 @@ class Chain:
         # Optimus-1's working directory: its server and env run from it
         from optimus_workdir import make_workdir
         self.wd = make_workdir(self.state / "wd", self.cond.memory)
+        staging.scratch_dir(self.wd / "logs")  # the Minecraft server's stdout, a stats line every tick
         self.memory = self.wd / "src" / "optimus1" / "memories" / "v1"
         if self.cond.memfix and not (self.state / "memfix_done").exists():  # Optimus-1 reproduction
             from optimus_workdir import fix_memory_typos
@@ -179,6 +181,14 @@ class Chain:
                                   "order_id": self.a.order, "task": task, "seed": seed,
                                   "instruction": TASKS[task]["instruction"], "episode_dir": str(ep),
                                   "run_id": f"{self.chain_id}/{self.a.order}/{task}"})
+        staged = staging.begin(ep)  # plays on scratch; its results come to the NAS at the end
+        try:
+            return self._run_episode(task, seed, ep)
+        finally:
+            if staged:
+                staging.finish(ep)
+
+    def _run_episode(self, task: str, seed: int, ep: Path) -> dict:
         server = self.start_server(ep)
         cmd = ["xvfb-run", "-a", PY, str(REPRO / "domains" / "minecraft" / "world" / "episode.py"), "--task", task,
                "--seed", str(seed), "--order-id", self.a.order, "--episode-dir", str(ep), "--port", str(self.a.port),
@@ -235,6 +245,7 @@ class Chain:
                 return 2
             for attempt in range(1, self.a.retries + 2):
                 self.restore_memory()
+                staging.finish(ep)  # a scratch symlink left by a killed run: its results come to the NAS first
                 if ep.exists():
                     shutil.move(str(ep), str(ep) + f".crash{int(time.time())}")
                 ep.mkdir(parents=True)
