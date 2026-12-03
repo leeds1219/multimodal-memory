@@ -165,8 +165,8 @@ def main() -> int:
                 replay.timeout_wrapper(env).num_steps = int(side["step"])
                 mon.steps, mon.first_pos = int(side["step"]), list(side["spawn"])
                 logger.info(f"[ckpt] loaded step {side['step']} pos {obs['location_stats']['ypos']} (saved {side['pos']})")
-            from benchmark import load_yaml
-            target = load_yaml("task_targets.yaml")["targets"][args.task]["any_of"][0]
+            from benchmark import TARGETS  # the paper's tasks and the ladder's (configs/suites/ladder.yaml)
+            target = TARGETS[args.task]["any_of"][0]
             summ = run_task(cfg_, env, obs, task["instruction"], mon, ep, logger, target=target, task_id=args.task,
                             mcdir=mcdir, side=side)
             native.update(status="success" if summ["success"] else "failed", steps=summ["steps"])

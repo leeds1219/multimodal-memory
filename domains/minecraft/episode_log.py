@@ -27,10 +27,12 @@ def _trajectory(ep: Path):
 
 
 def _positions(ep: Path) -> tuple[list[int], list[list[float]], set[int]]:
-    ts, ps, died, prev = [], [], set(), None
+    ts, ps, died, prev, tp = [], [], set(), None, -99
     for d in _trajectory(ep):
+        if str((d.get("a") or {}).get("chat", "")).startswith("/tp "):
+            tp = d["t"]  # a teleport the episode's start state sent, not a death
         if "pos" in d:
-            if prev is not None and sum((a - b) ** 2 for a, b in zip(d["pos"], prev)) > 100:
+            if prev is not None and sum((a - b) ** 2 for a, b in zip(d["pos"], prev)) > 100 and d["t"] - tp > 5:
                 died.add(d["t"])  # respawn: a jump of more than 10 blocks
             ts.append(d["t"])
             ps.append(d["pos"])

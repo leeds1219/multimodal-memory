@@ -43,6 +43,13 @@ TASKS = {t["uid"]: t for t in load_yaml("tasks.yaml")["tasks"]}
 TARGETS = load_yaml("task_targets.yaml")["targets"]
 SEEDS = load_yaml("seeds.yaml")["seeds"]
 ORDERS = load_yaml("task_orders.yaml")["orders"]
+# The darkore ladder's short tasks (L0 ...), outside the paper's 67: configs/suites/ladder.yaml, each with its target
+# and seed; a task with "start" begins from that start-state file (configs/starts/).
+LADDER = yaml.safe_load(open(REPRO / "configs" / "suites" / "ladder.yaml"))["tasks"]
+for _t in LADDER:
+    TASKS[_t["uid"]] = _t
+    TARGETS[_t["uid"]] = _t["target"]
+    SEEDS[_t["uid"]] = _t["seed"]
 
 
 class EnvDead(BaseException):

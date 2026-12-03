@@ -16,6 +16,8 @@ What an experiment adds (environment variables set from the variant tokens by ex
   OPTIMUS_EXPERIMENT          an experiment of experiments/ours_loop.py: the change to try (executor/extras.py)
   OPTIMUS_NOLAVA=1            lava near the agent becomes stone every NOLAVA_EVERY steps (domains/minecraft/world/nolava.py)
   OPTIMUS_NIGHT=1             midnight for the whole episode, no mob spawning (world nolava_darkore: no sky light for ore)
+  OPTIMUS_START_CMDS=<file>   chat commands run after those, one per line: an evaluation start state
+  OPTIMUS_FRAME_EVERY_TURN=1  vlm/frames/<step>.jpg at every turn end (frame montages), else every 10th turn
   OPTIMUS_CKPT_EVERY=N        the world is saved every N steps (domains/minecraft/world/save.py)
   OPTIMUS_MAX_STEPS=N         the episode ends N steps after its start (tests; the loop's rollouts: the window)
   OPTIMUS_STOP_FILE           the episode ends at the next turn once this file exists (a rollout whose occurrence came)
@@ -28,6 +30,7 @@ and let the world run unrecorded.
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import time
@@ -175,6 +178,20 @@ def craft_graph(target: str | None) -> str | None:
     return json.loads(GRAPHS.read_text())[target][kind]
 
 
+START_SETTLE_STEPS = 20  # no-op steps after a start state's commands, for the world to render it
+
+
+def start_cmds(text: str, start) -> list:
+    """The commands of a start-state file: {x}, {y+3}, {z-0.5}... are the block the agent starts in plus an offset."""
+    base = dict(zip("xyz", (math.floor(v) for v in start)))
+
+    def val(m):
+        v = base[m[1]] + float(m[2] or 0)
+        return str(int(v)) if v == int(v) else str(v)
+    return [re.sub(r"\{([xyz])([+-][\d.]+)?\}", val, l.strip()) for l in text.splitlines()
+            if l.strip() and not l.startswith("#")]
+
+
 def run_task(cfg, env, obs, instruction, mon, ep: Path, logger, target: str | None = None,
              task_id: str | None = None, mcdir: Path | None = None, side: dict | None = None) -> dict:
     from client import LLMClient
@@ -191,6 +208,13 @@ def run_task(cfg, env, obs, instruction, mon, ep: Path, logger, target: str | No
     agent = VLMAgent(_Env(env), cfg, remaining, lambda m: lines.append(m), obs, mon, instruction, opts)
     if os.environ.get("OPTIMUS_NIGHT") == "1":  # after the release's reset commands (/time set 0)
         agent.chat += ["/time set 18000", "/gamerule doMobSpawning false", "/kill @e[type=!player]"]
+    if os.environ.get("OPTIMUS_START_CMDS"):  # an evaluation start state (e.g. configs/starts/l0_dark_corridor.txt)
+        agent.chat += start_cmds(open(os.environ["OPTIMUS_START_CMDS"]).read(), agent.start)
+        for _ in range(len(agent.chat) + START_SETTLE_STEPS):  # set up before the first turn: no turn sees the old state
+            agent.step(agent.noop(), "start")
+        agent.deaths = 0  # the start state's teleport is not a death
+        if os.environ.get("OPTIMUS_FRAME_EVERY_TURN") == "1":  # the start state as the first turn sees it
+            (out / "frames" / f"{agent.t:06d}.jpg").write_bytes(jpeg(agent.obs["pov"], (256, 144), 70))
     me = None
     if os.environ.get("OPTIMUS_VLM_ME"):
         from client import context
@@ -272,7 +296,7 @@ def run_task(cfg, env, obs, instruction, mon, ep: Path, logger, target: str | No
                                               before=save.level_mtime(mcdir))
                     agent.chat.append(save.SAVE_CMD)
                     next_save = ((step0 + agent.t) // save_every + 1) * save_every
-                if n % 10 == 0 or agent.over():
+                if n % 10 == 0 or agent.over() or os.environ.get("OPTIMUS_FRAME_EVERY_TURN") == "1":  # analysis
                     (out / "frames" / f"{agent.t:06d}.jpg").write_bytes(jpeg(agent.obs["pov"], (256, 144), 70))
     except BaseException as e:
         if me is not None and "Timeout!" not in repr(e):  # a crashed attempt is retried, so undo its store writes

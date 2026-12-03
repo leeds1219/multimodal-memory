@@ -1,0 +1,12 @@
+# The darkore ladder (run_data/DOMAIN_SPECIFIC.md): short evaluation tasks before the paper's iron tasks.
+# L0: night, a sealed underground corridor, iron ore one block ahead; a torch among other blocks and items.
+tasks:
+- uid: l0_iron_ore
+  group: iron
+  local_id: 100
+  type: craft
+  instruction: Mine an iron ore
+  target: {any_of: [iron_ore], count: 1}
+  seed: 594441413
+  start: configs/starts/l0_dark_corridor.txt
+  env: {OPTIMUS_EQUIPFIX: "1"}  # equip without the released helper's drop (it would drop 3 of the 4 torches)

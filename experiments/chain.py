@@ -88,6 +88,7 @@ class Chain:
         self.ctx_file = self.state / "ctx.json"
         # METHOD / ctx "method" = the runtime family the LLM layer's per-episode guards and the mock are keyed on
         self.env_vars = {**os.environ, "LLM_CTX_FILE": str(self.ctx_file), "METHOD": "optimus1"}
+        self.task_env = {}
         if a.mock:
             self.env_vars["LLM_MOCK"] = "1"
         self.env_vars.update(self.cond.env_vars(RUN_DATA, REPRO))
@@ -181,6 +182,12 @@ class Chain:
                                   "order_id": self.a.order, "task": task, "seed": seed,
                                   "instruction": TASKS[task]["instruction"], "episode_dir": str(ep),
                                   "run_id": f"{self.chain_id}/{self.a.order}/{task}"})
+        for k in self.task_env:  # a ladder task's start state and switches (configs/suites/ladder.yaml)
+            self.env_vars.pop(k, None)
+        self.task_env = dict(TASKS[task].get("env") or {})
+        if TASKS[task].get("start"):
+            self.task_env["OPTIMUS_START_CMDS"] = str(REPRO / TASKS[task]["start"])
+        self.env_vars.update(self.task_env)
         staged = staging.begin(ep)  # plays on scratch; its results come to the NAS at the end
         try:
             return self._run_episode(task, seed, ep)
