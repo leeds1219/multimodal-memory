@@ -75,10 +75,14 @@ def valid(out) -> bool:
                          and isinstance(o.get("situation_shown_by"), str) and isinstance(o.get("evidence"), str))
 
 
-def verdict(occurrences: list) -> tuple[str, int, int]:
+def verdict(occurrences: list, min_k: int = 1, min_frac: float = 0.0) -> tuple[str, int, int]:
     """(verdict, k, n) from the rollouts' occurrences (None = none came): Supported when the result followed in at
-    least one, Refuted when occurrences came and the result never followed, Not reached when none came; the result
-    followed in k of the n rollouts with an occurrence."""
+    least `min_k` of them and in at least `min_frac` of the n with an occurrence; Unclear when it followed but less
+    often; Refuted when occurrences came and the result never followed; Not reached when none came."""
     came = [o for o in occurrences if o]
-    k = sum(o["result_followed"] for o in came)
-    return ("Supported" if k else "Refuted" if came else "Not reached"), k, len(came)
+    k, n = sum(o["result_followed"] for o in came), len(came)
+    if not came:
+        return "Not reached", 0, 0
+    if not k:
+        return "Refuted", 0, n
+    return ("Supported" if k >= min_k and k >= min_frac * n else "Unclear"), k, n

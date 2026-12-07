@@ -365,7 +365,8 @@ class Loop:
         with ThreadPoolExecutor(L["parallel_rollouts"]) as pool:
             rollouts = list(pool.map(one, range(L["rollouts"])))
         success = any(r["success"] for r in rollouts)
-        verdict, kk, n = judge.verdict([r["occurrence"] for r in rollouts])
+        verdict, kk, n = judge.verdict([r["occurrence"] for r in rollouts], L.get("support_min_k", 1),
+                                       L.get("support_min_frac", 0.0))
         observed = "; ".join(f"rollout {i + 1}: " + (f"T{o['turn']}, R {'followed' if o['result_followed'] else 'did not follow'}"
                                                     f": {o['evidence']}" if (o := r["occurrence"]) else
                                                     "no occurrence in the window") for i, r in enumerate(rollouts))

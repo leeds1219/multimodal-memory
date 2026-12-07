@@ -35,7 +35,7 @@ Input:
     hypothesis: <in this situation, doing this action leads to this result>
     change: start <...>; do <...>; stop <...>
     prediction: when <...>; what <...>
-    verdict: <Refuted | Not reached>
+    verdict: <Refuted | Not reached | Unclear: the result followed in too few rollouts to hold>
     observed: <what the log of each rollout showed>
 - <gains>: gains of the failure point's item, in this timeline and in earlier episodes, newest first,
   each with the turn rows before it, up to the previous gain (may be empty):

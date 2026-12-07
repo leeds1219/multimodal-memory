@@ -33,7 +33,7 @@ TERMS = {  # each term as the prompts list it, line breaks included
     'World Knowledge': """\
 - World Knowledge: what experiments in any attempt found out about this world, as summaries only: each
   hypothesis that was Supported (it holds) or Refuted (it does not hold), with its verdict, its frequency
-  (the result followed in k of its n rollouts) and no log. Hypotheses Not reached are not in it. The
+  (the result followed in k of its n rollouts) and no log. Hypotheses Not reached or Unclear are not in it. The
   agent is given the Supported ones.""",
     'Restart point': """\
 - Restart point: the last save before the agent held the milestone before the failure point, the end of
@@ -71,7 +71,7 @@ TERMS = {  # each term as the prompts list it, line breaks included
   window. It must be the game's response, never only that the agent did the action.""",
     'Experiment record': """\
 - Experiment record: every experiment at one failure point: its hypothesis, change, prediction, verdict
-  (Supported, Refuted or Not reached), frequency, and what the log of each rollout showed.""",
+  (Supported, Refuted, Unclear or Not reached), frequency, and what the log of each rollout showed.""",
     'Occurrence': """\
 - Occurrence: the first time in a rollout that the agent does the action while the situation holds. It
   is marked with whether the result followed: code checks whether the agent held the failure point's

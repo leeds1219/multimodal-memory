@@ -13,6 +13,8 @@ loop:  # the learning-from-failure loop (experiments/ours_loop.py)
   observe_frames: false        # each turn's start and end frames described by a vision model, shown in rows as "seen: ..."
   observe_batch: 6             # turns per observe call
   check_hypothesis: false      # a check call after propose: turns that met the situation and action without the result revise it
+  support_min_k: 2             # Supported: the result followed in at least this many rollouts with an occurrence
+  support_min_frac: 0.5        # and in at least this share of them; fewer: Unclear, kept in the record, not in World Knowledge
 executor:  # the agent (domains/minecraft/agent/)
   history_turns: 10            # earlier commands shown each turn
   max_tokens: 500              # the agent's answer per turn
