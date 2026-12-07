@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 
 import episode_log
@@ -96,6 +97,13 @@ class Minecraft(Domain):
             if a.exists() and b.exists():
                 out[t["turn"]] = (a, b)
         return out
+
+    def action_rows(self, ep):
+        ts = self.turns(Path(ep))
+        return {t["turn"]: episode_log._line(d[:-1]) for t, d in episode_log._rows(Path(ep), ts, with_seen=False)}
+
+    def use_seen(self, version):
+        episode_log.SEEN = ("seen_mock_" if os.environ.get("LLM_MOCK") == "1" else "seen_") + version + ".json"
 
     def save_seen(self, ep, seen):
         f = Path(ep) / "vlm" / episode_log.SEEN

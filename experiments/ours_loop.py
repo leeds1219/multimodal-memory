@@ -210,13 +210,14 @@ class Loop:
         log rows as "seen: ..."."""
         if not L.get("observe_frames"):
             return
+        self.dom.use_seen(observe.VERSION)
         for ep in dict.fromkeys(Path(e) for e in eps):
             fr, have = self.dom.turn_frames(ep), self.dom.seen(ep)
             todo = [n for n in sorted(fr) if n not in have]
             if not todo:
                 continue
-            rows = self.dom.log([(ep, None, None)]).splitlines()
-            pairs = [(n, next((r for r in rows if r.startswith(f"T{n} |")), f"T{n}"), *fr[n]) for n in todo]
+            rows = self.dom.action_rows(ep)  # no thought: the images, not the agent's reading of them
+            pairs = [(n, rows.get(n, f"T{n}"), *fr[n]) for n in todo]
             got = observe.look(pairs, self.events, L.get("observe_batch", 6))
             self.dom.save_seen(ep, got)
             log(f"  observed {len(got)}/{len(todo)} turns of {ep}")

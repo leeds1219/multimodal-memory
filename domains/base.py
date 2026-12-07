@@ -101,6 +101,13 @@ class Domain:
         """{turn: (frame at its start, frame at its end)} for the turns of ep with both frames; {}: none recorded."""
         return {}
 
+    def action_rows(self, ep: Path) -> dict:
+        """{turn: its row without the agent's thought}: what the agent did and what the environment reported."""
+        return {}
+
+    def use_seen(self, version: str) -> None:
+        """Read and write the observe answers of this observe version (its prompt), so a new prompt looks again."""
+
     def save_seen(self, ep: Path, seen: dict) -> None:
         """Keep {turn: {"disappeared", "appeared"}} (designer/observe.py) with ep; its log rows show them."""
 

@@ -128,12 +128,12 @@ def _seen_text(v: dict | None) -> str:
     return "seen: " + ", ".join(parts) if parts else ""
 
 
-def _rows(ep: Path, turns: list) -> list:
+def _rows(ep: Path, turns: list, with_seen: bool = True) -> list:
     """(turn, [turn, steps, height, hand, command, how it ended, changes, thought]) per turn; the hand is '' for an
     episode recorded before it was (the row then leaves it out)."""
     ts, ps, died = _positions(ep)
     hs = _hands(ep)
-    seen = seen_of(ep)
+    seen = seen_of(ep) if with_seen else {}
     rows = []
     for t in turns:
         p0, p1 = _pos_at(ts, ps, t["t0"]), _pos_at(ts, ps, t["t1"])

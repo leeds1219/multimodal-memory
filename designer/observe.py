@@ -7,21 +7,25 @@ by the domain (Domain.seen / Domain.save_seen), so each turn is looked at once.
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import re
 from pathlib import Path
 
-SYSTEM = """You see what an agent's camera showed at the start and at the end of a few turns, each turn with its row
-(command and the changes the environment reported).
+SYSTEM = """You see what an agent's camera showed at the start and at the end of a few turns, each turn with what the
+agent did and the changes the environment reported.
 
 For each turn, compare its start image with its end image and write, in a few words each:
 - disappeared: an object or surface in view at the start and gone at the end ("" when none)
 - appeared: an object or surface not in view at the start and there at the end ("" when none)
-Write what the images show, not what the row or the thought says. Ignore text overlays and the agent's own hand
+Write what the images show, not what the row says. Ignore text overlays and the agent's own hand
 and tool.
 
 Answer with JSON only:
 {"turns": [{"turn": <n>, "disappeared": "...", "appeared": "..."}]}"""
+
+
+VERSION = hashlib.sha1(SYSTEM.encode()).hexdigest()[:8]  # answers are kept per prompt version
 
 
 def _img(p: Path) -> dict:
@@ -29,7 +33,7 @@ def _img(p: Path) -> dict:
 
 
 def look(pairs: list, events: list, batch: int = 6) -> dict:
-    """pairs [(turn, row text, start frame path, end frame path)] -> {turn: {"disappeared", "appeared"}}."""
+    """pairs [(turn, the turn's row without the thought, start frame path, end frame path)] -> {turn: {"disappeared", "appeared"}}."""
     from client import LLMClient
     out = {}
     for i in range(0, len(pairs), batch):
