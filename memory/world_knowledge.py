@@ -58,6 +58,19 @@ def supported(items) -> list:
     return [k for k in items or [] if k.get("verdict", "Supported") == "Supported"]
 
 
+def set_generalized(path: Path, rule: dict, source: str) -> None:
+    """Keep one Generalized item (designer/abstract.py) in the store, replacing the previous one."""
+    path = Path(path)
+    with open(path.with_suffix(".lock"), "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        items = [k for k in load(path) or [] if k.get("verdict") != "Generalized"]
+        items.append({"statement": rule["rule"], "situation": "", "action": "", "result": "", "verdict": "Generalized",
+                      "supported_by": rule.get("supported_by", ""), "tests": rule.get("tests", []), "source": source})
+        tmp = path.with_suffix(f".tmp{os.getpid()}")
+        tmp.write_text(json.dumps(items, indent=1, ensure_ascii=False))
+        os.replace(tmp, path)
+
+
 def lines(items) -> str:
     """The Designer's view: every item as a block, the hypothesis first (designer/terms.py KNOWLEDGE_LINES)."""
     return "\n\n".join(
@@ -69,6 +82,9 @@ def lines(items) -> str:
 
 
 def prompt_text(items) -> str:
-    """The agent's view: the Supported statements only."""
+    """The agent's view: the Supported statements, then the Generalized rule marked as not tested itself."""
     s = supported(items)
-    return NOTE.format(items="\n".join(f"- {k['statement']}" for k in s)) if s else ""
+    g = [k for k in items or [] if k.get("verdict") == "Generalized"]
+    text = "\n".join([f"- {k['statement']}" for k in s] +
+                     [f"- Generalized from the items above, not tested itself: {k['statement']}" for k in g])
+    return NOTE.format(items=text) if s else ""

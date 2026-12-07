@@ -57,6 +57,7 @@ import paths  # noqa: E402,F401
 import domains  # noqa: E402
 import hypothesis  # noqa: E402
 import observe  # noqa: E402
+import abstract  # noqa: E402
 import judge  # noqa: E402
 import milestones  # noqa: E402
 import world_knowledge as wk  # noqa: E402
@@ -380,6 +381,12 @@ class Loop:
         if verdict in ("Supported", "Refuted"):
             wk.add(self.store, {"statement": hyp["statement"], **hyp["hypothesis"], "verdict": verdict, "k": kk, "n": n,
                                 "source": f"{self.task}_{self.seed}/e{k}"})
+        if verdict == "Supported" and L.get("generalize"):  # one rule over a property, from all items judged so far
+            rule = abstract.generalize(wk.lines([x for x in self.knowledge() if x.get("verdict") != "Generalized"]),
+                                       self.events)
+            if rule:
+                wk.set_generalized(self.store, rule, f"{self.task}_{self.seed}/e{k}")
+                log(f"  generalized: {rule['rule'][:120]}")
         if verdict == "Supported" and not success:  # 5.
             r, last = self.best_rollout(fp, rollouts)
             e["continued_from"] = r["episode"]
