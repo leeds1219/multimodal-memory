@@ -141,6 +141,12 @@ Write, in this order:
    and did not hold in those turns; any field of the rows, the commands done earlier, what the changes
    report. Revise the hypothesis so its situation includes it, and change, plan and prediction to match.
    If there are none, keep the hypothesis as it is.
+3. Then, whether or not there were any, keep in the situation only what the result depends on: a value
+   that also held in the turns of <log>, where the result never followed, does not explain it; leave it
+   out of the situation, change, plan and prediction.
+4. Write each condition of the situation relative to the object the action acts on (where it is, how
+   near, what it touches), not relative to the agent's start or the place of the log, so the
+   situation can be met wherever that object is.
 
 Answer with JSON only, the hypothesis fields revised or kept:
 {{"contradicting": ["T<n>: <why the situation and action held and the result did not>", ...],
