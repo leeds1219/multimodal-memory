@@ -333,7 +333,8 @@ class Loop:
         window = min(L["window_steps"], max(1, self.horizon - ck)) if self.horizon else L["window_steps"]
         markers = {restart: ["-- Restart point: the experiment starts here --"]} if restart is not None else {}
         state = self.dom.state_line(Path(fp["episode"]), ck, window)
-        self.observe([p["episode"] for p in self.st["timeline"]] + self.pool())
+        # pool episodes are shown only through their gains of the item: only those are looked at
+        self.observe([p["episode"] for p in self.st["timeline"]] + [e for e in self.pool() if self.dom.gains(e, item)])
         gains_txt = self.gains(item)
         hyp = hypothesis.propose(self.instruction, self.dom.commands(), self.milestone_lines(), fp, state,
                                  self.dom.log(self.parts(), self.items(), markers), wk.lines(self.knowledge()),
