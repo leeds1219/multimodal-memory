@@ -12,6 +12,7 @@ loop:  # the learning-from-failure loop (experiments/ours_loop.py)
   gain_context_turns: 1        # <gains>: turn rows shown before each gain, back to at most the previous gain
   observe_frames: false        # each turn's start and end frames described by a vision model, shown in rows as "seen: ..."
   observe_batch: 6             # turns per observe call
+  check_hypothesis: false      # a check call after propose: turns that met the situation and action without the result revise it
 executor:  # the agent (domains/minecraft/agent/)
   history_turns: 10            # earlier commands shown each turn
   max_tokens: 500              # the agent's answer per turn

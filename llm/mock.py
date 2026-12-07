@@ -180,6 +180,11 @@ def _designer(text: str, system: str) -> dict | None:
                 "change": {"start": "now", "do": "attack", "stop": "after one gain"},
                 "plan": "attack", "prediction": {"when": "the first attack", "what": f"one more {item}"},
                 "differs_from": ""}
+    if system.startswith("You are the Designer. You check one hypothesis"):
+        return {"contradicting": [], "missing_condition": "", "hypothesis": "When standing next to it, attacking gains it.",
+                "situation": "standing next to it", "action": "keys attack", "result": "gain it",
+                "change": {"start": "now", "do": "attack", "stop": "after one gain"}, "plan": "attack",
+                "prediction": {"when": "the first attack", "what": "one more"}, "differs_from": ""}
     if system.startswith("You see what an agent's camera showed"):  # designer/observe.py
         return {"turns": [{"turn": n, "disappeared": "mock block", "appeared": ""} for n in sorted(set(turns))]}
     if system.startswith("You are the Designer. You read the log of one rollout"):  # the first turn: R followed

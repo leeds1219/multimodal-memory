@@ -6,6 +6,8 @@ World Knowledge with its verdict (stored under "statement").
 """
 from __future__ import annotations
 
+import json
+
 from llm_json import ask_json
 from terms import COMMANDS_INPUT, KNOWLEDGE_LINES, MILESTONES_INPUT, PLAN_INPUT, tagged, terms
 
@@ -121,3 +123,47 @@ def valid(out) -> bool:
     return (strs(out, ("hypothesis", "situation", "action", "result")) and isinstance(out.get("plan"), str)
             and isinstance(out.get("differs_from", ""), str) and strs(out.get("change"), ("start", "do", "stop"))
             and strs(out.get("prediction"), ("when", "what")))
+
+
+CHECK = """You are the Designer. You check one hypothesis against the log it was drawn from, before it is tested.
+
+Input:
+- <hypothesis>: the hypothesis as JSON: statement, situation, action, result, change, plan, prediction.
+- <log>: the turn rows of the failed attempt.
+- <gains>: turn rows before gains of the item in other episodes (may be empty).
+
+Write, in this order:
+1. contradicting: the turns of <log> where the situation held and the action was done, and the result did
+   not follow. Read every row, its changes included. Judge whether the action was done by its effect in
+   the row (what changed, what was seen), not by the exact keys, their order or the command type: a turn
+   that did the same thing to the same object counts, however it was commanded.
+2. If there are any: the situation misses a condition. Find a value that held in <gains> before the gains
+   and did not hold in those turns; any field of the rows, the commands done earlier, what the changes
+   report. Revise the hypothesis so its situation includes it, and change, plan and prediction to match.
+   If there are none, keep the hypothesis as it is.
+
+Answer with JSON only, the hypothesis fields revised or kept:
+{{"contradicting": ["T<n>: <why the situation and action held and the result did not>", ...],
+ "missing_condition": "<the value, or \\"\\">",
+ "hypothesis": "...", "situation": "...", "action": "...", "result": "...",
+ "change": {{"start": "...", "do": "...", "stop": "..."}}, "plan": "...",
+ "prediction": {{"when": "...", "what": "..."}}, "differs_from": "..."}}"""
+
+
+def check(hyp: dict, log_text: str, gains: str, events: list, attempts: int = 2) -> dict:
+    """The hypothesis checked against the turns of the log that met its situation and action without its result,
+    revised when there are such turns; `hyp` itself when the answer is unusable. Adds "contradicting" and
+    "missing_condition"."""
+    h = {"statement": hyp["statement"], **hyp["hypothesis"], "change": hyp["change"], "plan": hyp["plan"],
+         "prediction": hyp["prediction"]}
+    user = tagged(hypothesis=json.dumps(h, ensure_ascii=False), log=log_text, gains=gains)
+    for _ in range(attempts):
+        out = ask_json(CHECK.format(), user, events, "check")
+        if valid(out):
+            return {"hypothesis": {k: out[k].strip() for k in ("situation", "action", "result")},
+                    "statement": out["hypothesis"].strip(),
+                    "change": {k: out["change"][k].strip() for k in ("start", "do", "stop")},
+                    "plan": out["plan"], "prediction": {k: out["prediction"][k].strip() for k in ("when", "what")},
+                    "differs_from": out.get("differs_from", ""), "contradicting": out.get("contradicting", []),
+                    "missing_condition": out.get("missing_condition", ""), "before_check": hyp["statement"]}
+    return hyp

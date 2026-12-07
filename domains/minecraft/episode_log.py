@@ -355,7 +355,10 @@ def render(parts: list, milestones: list | None = None, markers: dict | None = N
 def state_line(ep: Path, step: int, window: int) -> str:
     """The restart point as the Designer is told it: step, the turn before it, the window, height, inventory."""
     ep = Path(ep)
-    before = [t for t in turns_of(ep) if t["t1"] <= step]
+    tt = turns_of(ep)
+    before = [t for t in tt if t["t1"] <= step]
+    if not before and tt:  # before the first turn: the state the agent first acts in (after any start setup)
+        step = max(step, tt[0]["t0"])
     ts, ps, _ = _positions(ep)
     inv = {}
     for d in _trajectory(ep):

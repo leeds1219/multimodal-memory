@@ -341,6 +341,8 @@ class Loop:
         if not hyp:
             self.st["done"] = "proposal unparsable"
             return False
+        if L.get("check_hypothesis"):  # against the turns that met its situation and action without the result
+            hyp = hypothesis.check(hyp, self.dom.log(self.parts(), self.items(), markers), gains_txt, self.events)
         hyp["milestone"] = list(fp["milestone"])  # the result is checked as the failure point's milestone held
         log(f"  e{k} at {item} {fp['milestone'][1]}: {hyp['statement'][:120]}")
         exp_f = self.dir / f"e{k}_experiment.json"
