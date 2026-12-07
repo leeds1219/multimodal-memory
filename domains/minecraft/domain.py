@@ -86,6 +86,12 @@ class Minecraft(Domain):
         api = _api_items()
         return None if api is None else api | set(episode_log.FAMILIES)
 
+    def task_target(self, task):
+        """The task spec's target (world/benchmark.py TARGETS): its first accepted item and the count."""
+        from benchmark import TARGETS
+        t = TARGETS.get(task)
+        return (t["any_of"][0], int(t["count"])) if t else None
+
     def llm_config(self, opts):
         from conditions import Condition
         from paths import ROOT, RUN_DATA

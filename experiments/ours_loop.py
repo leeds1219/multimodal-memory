@@ -113,6 +113,13 @@ class Loop:
         n = len(self.knowledge())
         if self.st["milestones"] is not None and self.st["milestones_wk"] == n:
             return True
+        if self.a.milestones == "target":  # a short task: the task spec's target is the only milestone, no LLM call
+            t = self.dom.task_target(self.task)
+            if t is None:
+                return False
+            self.st.update(milestones=[{"item": t[0], "count": t[1], "why": "the task's target"}], milestones_wk=n)
+            log(f"  milestones: the task's target {t[0]} {t[1]}")
+            return True
         ms = milestones.decide(self.instruction, self.dom.log([(self.src, None, None)]), wk.lines(self.knowledge()),
                                self.events, self.dom.vocabulary)
         if ms is None:
@@ -440,6 +447,8 @@ def main() -> int:
     ap.add_argument("--port", type=int, required=True)
     ap.add_argument("--plan", action="store_true", help="loop episodes from the beginning plan first (from a save: its plan)")
     ap.add_argument("--success-pool", default=None, help="file of episode dirs the <gains> rows come from")
+    ap.add_argument("--milestones", choices=["decide", "target"], default="decide",
+                    help="decide: the Designer decides them (long tasks); target: the task spec's target only (short tasks)")
     ap.add_argument("--mock", action="store_true", help="LLM_MOCK: no API calls (the Designer and the agent)")
     ap.add_argument("--env", action="append", default=[], help="KEY=VALUE for every loop episode (repeatable)")
     a = ap.parse_args()

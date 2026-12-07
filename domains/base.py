@@ -96,6 +96,10 @@ class Domain:
         """The item ids the environment API reports (its observation), as the log writes them; None: not known."""
         return None
 
+    def task_target(self, task: str) -> tuple | None:
+        """(item, count) the task's success check asks for, from the environment's task spec; None: not known."""
+        return None
+
     def llm_config(self, opts: dict) -> str:
         """The LLM config file (configs/llm_*.yaml) the domain's episodes run with."""
         raise NotImplementedError
