@@ -1,0 +1,16 @@
+# L1 evaluation start state (run_data/DOMAIN_SPECIFIC.md): a sealed stone corridor 24 blocks below the start (not the
+# L0 depth), 7 blocks long, no ore in view at the start: iron ore in the left wall 4 blocks ahead and in the end wall.
+# Same items as L0. {x} {y-24} ...: the block the agent starts in plus an offset. One command per line.
+/fill {x-3} {y-27} {z-3} {x+3} {y-20} {z+10} minecraft:stone
+/fill {x} {y-24} {z} {x} {y-23} {z+6} minecraft:air
+/setblock {x-1} {y-23} {z+4} minecraft:iron_ore
+/fill {x} {y-24} {z+7} {x} {y-23} {z+7} minecraft:iron_ore
+/clear @p
+/give @p minecraft:stone_pickaxe 1
+/give @p minecraft:cobblestone 16
+/give @p minecraft:dirt 16
+/give @p minecraft:torch 4
+/give @p minecraft:oak_planks 8
+/give @p minecraft:stick 4
+/give @p minecraft:sand 8
+/tp @p {x+0.5} {y-24} {z+0.5} 0 0

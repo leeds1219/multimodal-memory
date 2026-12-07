@@ -10,3 +10,13 @@ tasks:
   seed: 594441413
   start: configs/starts/l0_dark_corridor.txt
   env: {OPTIMUS_EQUIPFIX: "1"}  # equip without the released helper's drop (it would drop 3 of the 4 torches)
+# L1: a sealed corridor at another depth, iron ore 4 and 7 blocks ahead, none in view at the start; reuse of what L0 taught.
+- uid: l1_iron_ore
+  group: iron
+  local_id: 101
+  type: craft
+  instruction: Mine an iron ore
+  target: {any_of: [iron_ore], count: 1}
+  seed: 594441413
+  start: configs/starts/l1_dark_corridor.txt
+  env: {OPTIMUS_EQUIPFIX: "1"}
