@@ -19,7 +19,9 @@ import os
 from pathlib import Path
 
 NOTE = ("\n\nWhat earlier attempts found out about this world. Each item was tested: a prediction was written "
-        "first and then observed in the game.\n{items}")
+        "first and then observed in the game. Each says: in this situation, this action leads to this result. When "
+        "you want that result, first bring about the situation, then do the action: the action alone, without the "
+        "situation, did not give the result.\n{items}")
 
 
 def load(path: str | Path | None) -> list | None:
