@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import gzip
 import json
+import os
 import re
 import zlib
 from pathlib import Path
@@ -110,11 +111,29 @@ def _hand(hs: list, t0: int, t1: int) -> str:
     return f"hand {seen[0]}" if seen[-1] == seen[0] else f"hand {seen[0]}->{seen[-1]}"
 
 
+# designer/observe.py answers per turn, written by Domain.save_seen; mock answers kept apart from real ones
+SEEN = "seen_mock.json" if os.environ.get("LLM_MOCK") == "1" else "seen.json"
+
+
+def seen_of(ep: Path) -> dict:
+    f = Path(ep) / "vlm" / SEEN
+    return {int(k): v for k, v in json.loads(f.read_text()).items()} if f.exists() else {}
+
+
+def _seen_text(v: dict | None) -> str:
+    """'seen: <x> disappeared, <y> appeared' from the camera frames of the turn; '' when nothing changed."""
+    if not v:
+        return ""
+    parts = [f"{v[k]} {k}" for k in ("disappeared", "appeared") if v.get(k) and v[k].lower() not in ("none", "nothing")]
+    return "seen: " + ", ".join(parts) if parts else ""
+
+
 def _rows(ep: Path, turns: list) -> list:
     """(turn, [turn, steps, height, hand, command, how it ended, changes, thought]) per turn; the hand is '' for an
     episode recorded before it was (the row then leaves it out)."""
     ts, ps, died = _positions(ep)
     hs = _hands(ep)
+    seen = seen_of(ep)
     rows = []
     for t in turns:
         p0, p1 = _pos_at(ts, ps, t["t0"]), _pos_at(ts, ps, t["t1"])
@@ -126,6 +145,9 @@ def _rows(ep: Path, turns: list) -> list:
             ch = f"moved {mv:.0f} blocks sideways" + (f"; {ch}" if ch else "")
         if any(t["t0"] < s <= t["t1"] for s in died):
             ch = "DIED (respawned)" + (f"; {ch}" if ch else "")
+        sv = _seen_text(seen.get(t["turn"]))
+        if sv:
+            ch = f"{ch}; {sv}" if ch else sv
         d += [ch, _thought(t)]
         rows.append((t, d))
     return rows
@@ -277,18 +299,19 @@ def held_from(ep: Path, milestone: tuple, step: int) -> int | None:
     return None
 
 
-def gains(ep: Path, item: str, until: int | None = None) -> list:
-    """The gains of `item` in the turns of ep that started before `until`: [(log line of the turn before, log line of
-    the gain)], "" for the turn before the first one or when it is the previous gain (already listed)."""
+def gains(ep: Path, item: str, until: int | None = None, before: int = 1) -> list:
+    """The gains of `item` in the turns of ep that started before `until`: per gain a tuple of the log lines of up to
+    `before` turns before it (not reaching back to the previous gain, already listed) and the line of the gain."""
     ts = turns_of(Path(ep), until)
     if not ts:
         return []
     lines = [_line(d) for _, d in _rows(Path(ep), ts)]
-    out, prev = [], count_at(Path(ep), ts[0]["t0"], item)
+    out, prev, last = [], count_at(Path(ep), ts[0]["t0"], item), -1
     for k, inv in enumerate(_held(Path(ep), ts)):
         c = _count(inv, item)
         if c > prev:
-            out.append((lines[k - 1] if k and not (out and out[-1][1] == lines[k - 1]) else "", lines[k]))
+            out.append(tuple(lines[max(last + 1, k - before):k]) + (lines[k],))
+            last = k
         prev = c
     return out
 

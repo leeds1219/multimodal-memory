@@ -83,7 +83,8 @@ TURN_ROW_LAYOUT = """\
     T<turn> | <first step>-<last step> | y <start>-><end> | hand <item> | <command> | <how it ended> | <changes> | thought: "<the whole thought>"
   <hand> is the item in the main hand ("hand <first>-><last>" when it changed during the turn, "air" for an
   empty hand); <how it ended> is "done" or "failed: <the game's message>"; <changes> lists inventory changes as
-  "inv <item> +<n>, <item> -<n>" and other changes (deaths, movement). Turns in a row where nothing
+  "inv <item> +<n>, <item> -<n>" and other changes (deaths, movement), and, when the camera frames were looked
+  at, "seen: <what> disappeared, <what> appeared" between the turn's first and last frame. Turns in a row where nothing
   changed are one line:
     T<first>-T<last> | <first step>-<last step> | y <start>-><end> | hand <item> | <n> turns of <command type>, e.g. <one command> | nothing changed"""
 THOUGHT_NOTE = """\

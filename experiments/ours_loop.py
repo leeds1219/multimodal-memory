@@ -56,6 +56,7 @@ import paths  # noqa: E402,F401
 
 import domains  # noqa: E402
 import hypothesis  # noqa: E402
+import observe  # noqa: E402
 import judge  # noqa: E402
 import milestones  # noqa: E402
 import world_knowledge as wk  # noqa: E402
@@ -177,7 +178,7 @@ class Loop:
         """<gains>: the gains of `item` in the current timeline (the latest ones), then in the pool's episodes outside
         it, newest first; loop.gain_rows gains in all, loop.gains_per_episode per pool episode; "" when none."""
         out, n = [], 0
-        tl = [g for p in self.st["timeline"] for g in self.dom.gains(Path(p["episode"]), item, p["until"])]
+        tl = [g for p in self.st["timeline"] for g in self.dom.gains(Path(p["episode"]), item, p["until"], L.get("gain_context_turns", 1))]
         if tl:
             tl = tl[-L["gain_rows"]:]
             out.append(["== this timeline =="] + [r for g in tl for r in g if r])
@@ -191,11 +192,34 @@ class Loop:
             for e in eps:
                 if n >= L["gain_rows"]:
                     break
-                gs = self.dom.gains(e, item)[:min(L["gains_per_episode"], L["gain_rows"] - n)]
+                gs = self.dom.gains(e, item, None, L.get("gain_context_turns", 1))[:min(L["gains_per_episode"], L["gain_rows"] - n)]
                 if gs:
                     out.append([f"== earlier episode of {self.dom.result(e)['task']} =="] + [r for g in gs for r in g if r])
                     n += len(gs)
         return "\n\n".join("\n".join(x) for x in out)
+
+    def pool(self) -> list:
+        """The success pool's episodes that have turns (a crashed one has none)."""
+        if not (self.a.success_pool and Path(self.a.success_pool).exists()):
+            return []
+        eps = [Path(e) for e in dict.fromkeys(Path(self.a.success_pool).read_text().split())]
+        return [e for e in eps if (e / "result.json").exists() and (e / "vlm" / "turns.jsonl").exists()]
+
+    def observe(self, eps: list):
+        """loop.observe_frames: each turn's start and end frames described once (designer/observe.py), shown in the
+        log rows as "seen: ..."."""
+        if not L.get("observe_frames"):
+            return
+        for ep in dict.fromkeys(Path(e) for e in eps):
+            fr, have = self.dom.turn_frames(ep), self.dom.seen(ep)
+            todo = [n for n in sorted(fr) if n not in have]
+            if not todo:
+                continue
+            rows = self.dom.log([(ep, None, None)]).splitlines()
+            pairs = [(n, next((r for r in rows if r.startswith(f"T{n} |")), f"T{n}"), *fr[n]) for n in todo]
+            got = observe.look(pairs, self.events, L.get("observe_batch", 6))
+            self.dom.save_seen(ep, got)
+            log(f"  observed {len(got)}/{len(todo)} turns of {ep}")
 
     # ---------------------------------------------------------------- 3. rollouts
     def run_episode(self, name: str, ckpt: str, exp_f: Path, max_steps: int | None,
@@ -308,6 +332,7 @@ class Loop:
         window = min(L["window_steps"], max(1, self.horizon - ck)) if self.horizon else L["window_steps"]
         markers = {restart: ["-- Restart point: the experiment starts here --"]} if restart is not None else {}
         state = self.dom.state_line(Path(fp["episode"]), ck, window)
+        self.observe([p["episode"] for p in self.st["timeline"]] + self.pool())
         gains_txt = self.gains(item)
         hyp = hypothesis.propose(self.instruction, self.dom.commands(), self.milestone_lines(), fp, state,
                                  self.dom.log(self.parts(), self.items(), markers), wk.lines(self.knowledge()),

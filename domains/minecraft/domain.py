@@ -50,8 +50,8 @@ class Minecraft(Domain):
     def progress(self, parts, milestones):
         return episode_log.progress(parts, milestones)
 
-    def gains(self, ep, item, until=None):
-        return episode_log.gains(Path(ep), item, until)
+    def gains(self, ep, item, until=None, before=1):
+        return episode_log.gains(Path(ep), item, until, before)
 
     def count_at(self, ep, clock, item):
         return episode_log.count_at(Path(ep), clock, item)
@@ -85,6 +85,25 @@ class Minecraft(Domain):
         any kind of them, episode_log.FAMILIES)."""
         api = _api_items()
         return None if api is None else api | set(episode_log.FAMILIES)
+
+    def turn_frames(self, ep):
+        """Frames vlm/frames/<step>.jpg at turn ends (OPTIMUS_FRAME_EVERY_TURN=1): a turn starts where the previous
+        one (or the start setup) ended."""
+        f = Path(ep) / "vlm" / "frames"
+        out = {}
+        for t in self.turns(Path(ep)):
+            a, b = f / f"{t['t0']:06d}.jpg", f / f"{t['t1']:06d}.jpg"
+            if a.exists() and b.exists():
+                out[t["turn"]] = (a, b)
+        return out
+
+    def save_seen(self, ep, seen):
+        f = Path(ep) / "vlm" / episode_log.SEEN
+        old = episode_log.seen_of(Path(ep))
+        f.write_text(json.dumps({**{str(k): v for k, v in old.items()}, **{str(k): v for k, v in seen.items()}}, indent=1))
+
+    def seen(self, ep):
+        return episode_log.seen_of(Path(ep))
 
     def task_target(self, task):
         """The task spec's target (world/benchmark.py TARGETS): its first accepted item and the count."""

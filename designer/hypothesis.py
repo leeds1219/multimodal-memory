@@ -36,9 +36,9 @@ Input:
     verdict: <Refuted | Not reached>
     observed: <what the log of each rollout showed>
 - <gains>: gains of the failure point's item, in this timeline and in earlier episodes, newest first,
-  each with the turn row before it (may be empty):
+  each with the turn rows before it, up to the previous gain (may be empty):
     == <this timeline | earlier episode of <task>> ==
-    <turn row before the gain>
+    <turn rows before the gain>
     <turn row of the gain>"""
 
 WORK = """

@@ -81,8 +81,9 @@ class Domain:
         held at; None for the first milestone)}; None when all were held."""
         raise NotImplementedError
 
-    def gains(self, ep: Path, item: str, until: int | None = None) -> list:
-        """The turns of ep before `until` that gained one more of `item`: [(log line of the turn before, its line)]."""
+    def gains(self, ep: Path, item: str, until: int | None = None, before: int = 1) -> list:
+        """The turns of ep before `until` that gained one more of `item`: per gain a tuple of the log lines of up to
+        `before` turns before it and its own line."""
         raise NotImplementedError
 
     def count_at(self, ep: Path, clock: int, item: str) -> int:
@@ -95,6 +96,16 @@ class Domain:
     def item_vocabulary(self) -> set | None:
         """The item ids the environment API reports (its observation), as the log writes them; None: not known."""
         return None
+
+    def turn_frames(self, ep: Path) -> dict:
+        """{turn: (frame at its start, frame at its end)} for the turns of ep with both frames; {}: none recorded."""
+        return {}
+
+    def save_seen(self, ep: Path, seen: dict) -> None:
+        """Keep {turn: {"disappeared", "appeared"}} (designer/observe.py) with ep; its log rows show them."""
+
+    def seen(self, ep: Path) -> dict:
+        return {}
 
     def task_target(self, task: str) -> tuple | None:
         """(item, count) the task's success check asks for, from the environment's task spec; None: not known."""
