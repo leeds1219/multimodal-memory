@@ -147,6 +147,9 @@ Write, in this order:
 4. Write each condition of the situation relative to the object the action acts on (where it is, how
    near, what it touches), not relative to the agent's start or the place of the log, so the
    situation can be met wherever that object is.
+5. The change must bring the agent to the situation: its "do" first brings about, with the commands the
+   log shows, each condition of the situation that does not hold at the restart point, then does the
+   action. A condition left to chance makes the rollouts miss the situation.
 
 Answer with JSON only, the hypothesis fields revised or kept:
 {{"contradicting": ["T<n>: <why the situation and action held and the result did not>", ...],

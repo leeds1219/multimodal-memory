@@ -27,7 +27,9 @@ Input:
 
 Work in this order:
 1. Go through <log> from the start. Find the occurrence: the first turn where the turn rows before it
-   show the situation and the command sent is the action.
+   show every condition of the situation and the command sent is the action. A condition holds only
+   when a row records it: a command, a change or what was seen; one no row records has not held, so
+   that turn is not the occurrence.
 2. Say whether the result followed, as how it ended and the changes record it. Read the result by the
    words of <hypothesis> and <prediction>, no stricter and no looser.
 3. If no turn shows the situation and the action, say so. Do not give a verdict; whether the task
