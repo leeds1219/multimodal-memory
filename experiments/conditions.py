@@ -39,7 +39,10 @@ WORLDS = {
     # + hidden rule: ore mined in the dark (light < 10) drops nothing (setup/build_darkore_jar.py); always night and no
     # mobs, so sky light never lights ore (a shaft dug straight down is lit by the sky in daytime): only a torch does
     "nolava_darkore": [("OPTIMUS_NOLAVA", "1"), ("OPTIMUS_NIGHT", "1")],
+    # + hidden rule: stone mined with no water within 2 blocks drops nothing (setup/build_wetstone_jar.py)
+    "nolava_wetstone": [("OPTIMUS_NOLAVA", "1")],
 }
+RULE_JARS = {"nolava_darkore": "mcprec-6.13-darkore.jar", "nolava_wetstone": "mcprec-6.13-wetstone.jar"}  # copies of the saveall jar
 
 
 @dataclass
@@ -99,8 +102,8 @@ class Condition:
         if self.save_every:
             out["OPTIMUS_CKPT_EVERY"] = str(self.save_every)
             out["OPTIMUS_SAVEALL_JAR"] = str(runs_root / "infra" / "mcprec-6.13-saveall.jar")
-        if self.world == "nolava_darkore":  # the darkore jar is a copy of the saveall jar, so /save-all still works
-            out["OPTIMUS_SAVEALL_JAR"] = str(runs_root / "infra" / "mcprec-6.13-darkore.jar")
+        if self.world in RULE_JARS:  # a hidden-rule jar is a copy of the saveall jar, so /save-all still works
+            out["OPTIMUS_SAVEALL_JAR"] = str(runs_root / "infra" / RULE_JARS[self.world])
         if self.knowledge:
             out["OPTIMUS_VLM_WK"] = str(runs_root / "memory" / f"wk_{self.knowledge}.json")
         if self.plan:

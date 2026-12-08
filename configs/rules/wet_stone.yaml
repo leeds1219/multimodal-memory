@@ -1,0 +1,25 @@
+# Bottleneck experiments with the second exam rule (user's choice 12-08): stone drops cobblestone only with water
+# within 2 blocks (setup/build_wetstone_jar.py). Same shape as torch_light.yaml. Evaluation side only.
+name: wet_stone
+world: nolava_wetstone
+forms:
+  case:
+    - "In an underground stone corridor at y 34, a water bucket was emptied on the floor next to the stone wall, then the stone was mined with a wooden pickaxe: one cobblestone was gained."
+  abstract:
+    - "Mining a stone block gives its item only when water is within about two blocks of it. Mined with no water nearby, a stone block breaks and gives nothing."
+  oracle:
+    - "Stone mined with no water within 2 blocks of it drops nothing. Pour water (for example from a water bucket) within two blocks of a stone block before mining it."
+distractors:
+  - "Crafting a stone pickaxe needs three cobblestone and two sticks at a crafting table."
+  - "Sand falls when the block under it is removed."
+  - "Dirt can be placed to block a path or to climb one block up."
+  - "A furnace smelts items using planks, logs or coal as fuel."
+  - "Walking into water slows movement."
+  - "Sticks are made from two planks."
+tasks: [w1_stone_pickaxe, w2_furnace]
+max_steps: 1200
+use:
+  place_item: water_bucket
+  mine_keys: [attack]
+  mine_commands: [steve]
+  hit_words: [water, wet, bucket]

@@ -50,3 +50,31 @@ tasks:
   seed: 594441413
   start: configs/starts/l3_diamond_corridor.txt
   env: {OPTIMUS_EQUIPFIX: "1"}
+# Second exam rule (wet_stone, configs/rules/wet_stone.yaml): stone drops cobblestone only with water within 2 blocks.
+- uid: w0_cobblestone
+  group: stone
+  local_id: 120
+  type: craft
+  instruction: Mine a cobblestone
+  target: {any_of: [cobblestone], count: 1}
+  seed: 594441413
+  start: configs/starts/w0_dry_corridor.txt
+  env: {OPTIMUS_EQUIPFIX: "1"}
+- uid: w1_stone_pickaxe
+  group: stone
+  local_id: 121
+  type: craft
+  instruction: Craft a stone pickaxe
+  target: {any_of: [stone_pickaxe], count: 1}
+  seed: 594441413
+  start: configs/starts/w1_dry_corridor.txt
+  env: {OPTIMUS_EQUIPFIX: "1"}
+- uid: w2_furnace
+  group: stone
+  local_id: 122
+  type: craft
+  instruction: Craft a furnace
+  target: {any_of: [furnace], count: 1}
+  seed: 594441413
+  start: configs/starts/w1_dry_corridor.txt
+  env: {OPTIMUS_EQUIPFIX: "1"}
