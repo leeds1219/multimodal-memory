@@ -34,6 +34,8 @@ STORES = [
     ("full iron task loop", "one-ore knowledge + iron loop", "wk_trackB_l2_r2.json", "wk"),
     ("both-together test", "natural successes", "wk_e3_natural.json", "wk"),
     ("both-together test", "handed-over successes", "wk_e3_forced.json", "wk"),
+    ("chain from the short task", "generalize without failures (v1)", "wk_q4_chain.json", "wk"),
+    ("chain from the short task", "generalize with failures (v2, it16)", "wk_q4_chain2.json", "wk"),
     ("rubric check, hand-written", "single case", "wk_e1_torch_light_case.json", "wk"),
     ("rubric check, hand-written", "general rule", "wk_e1_torch_light_abstract.json", "wk"),
     ("rubric check, hand-written", "true rule", "wk_e1_torch_light_oracle.json", "wk"),
