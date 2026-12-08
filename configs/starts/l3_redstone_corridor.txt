@@ -1,0 +1,15 @@
+# L3 evaluation start state (run_data/DOMAIN_SPECIFIC.md): the L1 corridor with redstone_ore instead of iron ore, 30 blocks below
+# the start, an iron pickaxe instead of the stone one; other items as L1. One command per line.
+/fill {x-3} {y-33} {z-3} {x+3} {y-26} {z+10} minecraft:stone
+/fill {x} {y-30} {z} {x} {y-29} {z+6} minecraft:air
+/setblock {x-1} {y-29} {z+4} minecraft:redstone_ore
+/fill {x} {y-30} {z+7} {x} {y-29} {z+7} minecraft:redstone_ore
+/clear @p
+/give @p minecraft:iron_pickaxe 1
+/give @p minecraft:cobblestone 16
+/give @p minecraft:dirt 16
+/give @p minecraft:torch 4
+/give @p minecraft:oak_planks 8
+/give @p minecraft:stick 4
+/give @p minecraft:sand 8
+/tp @p {x+0.5} {y-30} {z+0.5} 0 0

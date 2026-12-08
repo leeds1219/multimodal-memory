@@ -20,3 +20,33 @@ tasks:
   seed: 594441413
   start: configs/starts/l1_dark_corridor.txt
   env: {OPTIMUS_EQUIPFIX: "1"}
+# L3 (gold): the L1 corridor with gold_ore, 20 blocks down, an iron pickaxe; transfer of what iron ore taught.
+- uid: l3_gold
+  group: gold
+  local_id: 106
+  type: craft
+  instruction: Mine a gold ore
+  target: {any_of: [gold_ore], count: 1}
+  seed: 594441413
+  start: configs/starts/l3_gold_corridor.txt
+  env: {OPTIMUS_EQUIPFIX: "1"}
+# L3 (redstone): the L1 corridor with redstone_ore, 30 blocks down, an iron pickaxe; transfer of what iron ore taught.
+- uid: l3_redstone
+  group: redstone
+  local_id: 110
+  type: craft
+  instruction: Mine a redstone ore
+  target: {any_of: [redstone], count: 1}
+  seed: 594441413
+  start: configs/starts/l3_redstone_corridor.txt
+  env: {OPTIMUS_EQUIPFIX: "1"}
+# L3 (diamond): the L1 corridor with diamond_ore, 40 blocks down, an iron pickaxe; transfer of what iron ore taught.
+- uid: l3_diamond
+  group: diamond
+  local_id: 109
+  type: craft
+  instruction: Mine a diamond ore
+  target: {any_of: [diamond], count: 1}
+  seed: 594441413
+  start: configs/starts/l3_diamond_corridor.txt
+  env: {OPTIMUS_EQUIPFIX: "1"}
