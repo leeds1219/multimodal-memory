@@ -7,6 +7,7 @@ World Knowledge with its verdict (stored under "statement").
 from __future__ import annotations
 
 import json
+import re
 
 from llm_json import ask_json
 from terms import COMMANDS_INPUT, KNOWLEDGE_LINES, MILESTONES_INPUT, PLAN_INPUT, tagged, terms
@@ -105,8 +106,13 @@ def propose(task: str, commands: str, milestones: str, fp: dict, restart: str, l
     up to `attempts` calls; None if none is."""
     user = tagged(task=task, commands=commands, milestones=milestones, failure_point=fp_lines(fp), restart=restart,
                   log=log_text, knowledge=knowledge, record=record_lines(record), gains=gains, plan=plan)
+    system = propose_system(vocab, bool(plan))
+    left = [] if gains.strip() else untried(restart, log_text, record)
+    if left:  # no gain to contrast: try what the failed attempt never used (problem 27)
+        user += "\n\n" + tagged(untried=", ".join(left))
+        system += UNTRIED
     for _ in range(attempts):
-        out = ask_json(propose_system(vocab, bool(plan)), user, events, "propose")
+        out = ask_json(system, user, events, "propose")
         if valid(out):
             return {"hypothesis": {k: out[k].strip() for k in ("situation", "action", "result")},
                     "statement": out["hypothesis"].strip(),
@@ -114,6 +120,24 @@ def propose(task: str, commands: str, milestones: str, fp: dict, restart: str, l
                     "plan": out["plan"], "prediction": {k: out["prediction"][k].strip() for k in ("when", "what")},
                     "differs_from": out.get("differs_from", "")}
     return None
+
+
+UNTRIED = """
+
+- <untried>: items held at the restart point that no turn of <log> held or commanded and no experiment
+  of <record> used. With <gains> empty, the ways of doing the action in <log> already failed, so the
+  missing cause is more likely a condition that never changed there. The situation must include a
+  condition brought about with one item of <untried> near the object the action acts on, and the change
+  brings it about first."""
+
+
+def untried(restart: str, log_text: str, record: list) -> list:
+    """Items of the restart line's inventory that no turn row held or commanded and no experiment's change named."""
+    m = re.search(r"inventory: (.*)", restart)
+    held = [x.rsplit(" ", 1)[0].strip() for x in m.group(1).split(",")] if m else []
+    rows = [l.split(" | ") for l in log_text.splitlines() if re.match(r"T\d", l)]
+    used = " ".join(" ".join(r[3:5]) for r in rows if len(r) > 4) + " " + " ".join(change_text(e["change"]) for e in record)
+    return [h for h in held if h and not re.search(rf"\b{re.escape(h)}\b", used)]
 
 
 def valid(out) -> bool:
