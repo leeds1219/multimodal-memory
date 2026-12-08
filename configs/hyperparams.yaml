@@ -15,7 +15,7 @@ loop:  # the learning-from-failure loop (experiments/ours_loop.py)
   check_hypothesis: true       # a check call after propose: turns that met the situation and action without the result revise it
   support_min_k: 2             # Supported: the result followed in at least this many rollouts with an occurrence
   support_min_frac: 0.5        # and in at least this share of them; fewer: Unclear, kept in the record, not in World Knowledge
-  generalize: false            # after a Supported verdict: one rule over a property of the objects, verdict Generalized, shown to the agent marked untested
+  generalize: true             # after a Supported verdict: one rule over a property of the objects, verdict Generalized, shown to the agent marked untested
 phase1:  # memory collection on the train tasks (experiments/phase1.py)
   seed_offsets: [0, 1, 4]      # every train task once per world (A, B, C); no budget cut while it runs, the memory
                                # is saved after every episode and the budget is cut afterwards

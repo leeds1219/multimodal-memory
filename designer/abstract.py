@@ -13,8 +13,9 @@ Write:
 1. objects: the objects and items the Supported situations name.
 2. properties: for each, the properties it has that could make the result follow (what it does, what it gives
    off, what it changes around it), several per object.
-3. rule: one sentence: the result follows when <a property, not a named object> holds <where>. Pick the property
-   that the Supported and Refuted items together support best; say which items support it.
+3. rule: one sentence: <the result, stated for the whole kind of object it was seen on, not the one item> follows
+   when <a property, not a named object> holds <where>. Pick the property that the Supported and Refuted items
+   together support best; say which items support it.
 4. tests: three short experiments, each changing one property only: a different object with the same property,
    the same object without it, the property at another place; each with what the rule predicts.
 
