@@ -337,14 +337,15 @@ class Loop:
         # pool episodes are shown only through their gains of the item: only those are looked at
         self.observe([p["episode"] for p in self.st["timeline"]] + [e for e in self.pool() if self.dom.gains(e, item)])
         gains_txt = self.gains(item)
+        log_text = self.dom.log(self.parts(), self.items(), markers)
         hyp = hypothesis.propose(self.instruction, self.dom.commands(), self.milestone_lines(), fp, state,
-                                 self.dom.log(self.parts(), self.items(), markers), wk.lines(self.knowledge()),
+                                 log_text, wk.lines(self.knowledge()),
                                  fp["record"], self.dom.plan(self.src), self.events, self.dom.vocabulary, gains_txt)
         if not hyp:
             self.st["done"] = "proposal unparsable"
             return False
         if L.get("check_hypothesis"):  # against the turns that met its situation and action without the result
-            hyp = hypothesis.check(hyp, self.dom.log(self.parts(), self.items(), markers), gains_txt, self.events)
+            hyp = hypothesis.check(hyp, log_text, gains_txt, self.events)
         hyp["milestone"] = list(fp["milestone"])  # the result is checked as the failure point's milestone held
         log(f"  e{k} at {item} {fp['milestone'][1]}: {hyp['statement'][:120]}")
         exp_f = self.dir / f"e{k}_experiment.json"
@@ -383,7 +384,7 @@ class Loop:
                                 "source": f"{self.task}_{self.seed}/e{k}"})
         if verdict == "Supported" and L.get("generalize"):  # one rule over a property, from all items judged so far
             rule = abstract.generalize(wk.lines([x for x in self.knowledge() if x.get("verdict") != "Generalized"]),
-                                       self.events)
+                                       self.events, failures=log_text[-L.get("generalize_failure_chars", 12000):])
             if rule:
                 wk.set_generalized(self.store, rule, f"{self.task}_{self.seed}/e{k}")
                 log(f"  generalized: {rule['rule'][:120]}")

@@ -15,7 +15,9 @@ Write:
    off, what it changes around it), several per object.
 3. rule: one sentence: <the result, stated for the whole kind of object it was seen on, not the one item> follows
    when <a property, not a named object> holds <where>. Pick the property that the Supported and Refuted items
-   together support best; say which items support it.
+   together support best; say which items support it. When <failures> is given, the rule must also explain it:
+   a property that held in a failure turn where the action was done and the result did not follow cannot be
+   what the result depends on.
 4. tests: three short experiments, each changing one property only: a different object with the same property,
    the same object without it, the property at another place; each with what the rule predicts.
 
@@ -24,10 +26,12 @@ Answer with JSON only:
  "tests": [{"change": "...", "prediction": "..."}]}"""
 
 
-def generalize(knowledge_text: str, events: list, attempts: int = 2) -> dict | None:
-    """{rule, supported_by, tests} from the knowledge lines; None when no answer is usable."""
+def generalize(knowledge_text: str, events: list, attempts: int = 2, failures: str = "") -> dict | None:
+    """{rule, supported_by, tests} from the knowledge lines and, when given, the turn rows of failed attempts;
+    None when no answer is usable."""
+    user = f"<knowledge>\n{knowledge_text}\n</knowledge>" + (f"\n\n<failures>\n{failures}\n</failures>" if failures else "")
     for _ in range(attempts):
-        out = ask_json(SYSTEM, f"<knowledge>\n{knowledge_text}\n</knowledge>", events, "generalize")
+        out = ask_json(SYSTEM, user, events, "generalize")
         if isinstance(out, dict) and isinstance(out.get("rule"), str) and out["rule"].strip():
             return {"rule": out["rule"].strip(), "supported_by": str(out.get("supported_by", "")),
                     "tests": out.get("tests") if isinstance(out.get("tests"), list) else []}

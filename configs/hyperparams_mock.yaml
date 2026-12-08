@@ -16,6 +16,7 @@ loop:  # the learning-from-failure loop (experiments/ours_loop.py)
   support_min_k: 2             # Supported: the result followed in at least this many rollouts with an occurrence
   support_min_frac: 0.5        # and in at least this share of them; fewer: Unclear, kept in the record, not in World Knowledge
   generalize: false            # after a Supported verdict: one rule over a property of the objects, verdict Generalized, shown to the agent marked untested
+  generalize_failure_chars: 12000  # the generalize step also gets the end of the failed timeline's log, this many characters
 executor:  # the agent (domains/minecraft/agent/)
   history_turns: 10            # earlier commands shown each turn
   max_tokens: 500              # the agent's answer per turn
