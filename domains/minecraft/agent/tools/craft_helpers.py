@@ -50,6 +50,12 @@ def run(ctl, typ: str, item: str, n: int, tag: str) -> str:
 
     if ctl._helper is None:
         ctl._helper = Helper(Proxy())
+        rp = os.environ.get("OPTIMUS_HELPER_RECIPES")  # custom world: run_data/infra/worlds/<name>.helper (setup/build_world.py)
+        if rp:
+            for hh, sub in ((ctl._helper.craft_helper, "craft"), (ctl._helper.equip_helper, "craft"),
+                            (ctl._helper.smelt_helper, "smelt")):
+                hh.recipe_path = os.path.join(rp, sub)
+                hh.all_recipes = [f[:-5] for f in os.listdir(hh.recipe_path)]
         if os.environ.get("OPTIMUS_EQUIPFIX") == "1":
             eh = ctl._helper.equip_helper
             eh.equip_item = lambda target: equip_nodrop(eh, target)
