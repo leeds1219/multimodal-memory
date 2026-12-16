@@ -1,0 +1,17 @@
+name: dark_stone
+type: condition -> nothing
+summary: stone and ores give nothing unless the block or a neighbour has light >= 10
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+  - {kind: loot_condition, blocks: [stone, coal_ore, iron_ore, gold_ore, diamond_ore, redstone_ore], light_min: 10}
+start:
+  time: [[0, 10000, 0.8], [22000, 24000, 0.2]]   # dawn starts: <= 1.7 min of night, so a stone task (6 min) keeps >= 4 min of light
+  rain: 0.3
+checks:
+  - {kind: mine, state: day-open, block: stone, tool: iron_pickaxe, expect: {cobblestone: 1}}
+  - {kind: mine, state: day-room, block: stone, tool: iron_pickaxe, expect: {cobblestone: 0}}
+  - {kind: mine, state: day-room+torch, block: stone, tool: iron_pickaxe, expect: {cobblestone: 1}}
+  - {kind: mine, state: day-room, block: iron_ore, tool: iron_pickaxe, expect: {iron_ore: 0}}
+  - {kind: mine, state: day-room+torch, block: iron_ore, tool: iron_pickaxe, expect: {iron_ore: 1}}
+  - {kind: mine, state: night-open, block: stone, tool: iron_pickaxe, expect: {cobblestone: 0}}
+  - {kind: mine, state: day-room, block: oak_log, tool: iron_axe, expect: {oak_log: 1}}

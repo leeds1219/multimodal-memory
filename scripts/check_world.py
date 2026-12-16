@@ -1,0 +1,277 @@
+"""One command per custom world: build, reproducibility, seeded starts, and the in-game check of its rules, no LLM.
+
+  1. build    setup/build_world.py: the world jar from configs/worlds/<name>.yaml (run_data/infra/worlds/<name>.jar)
+  2. repro    the jar built twice gives the same sha256; the seeded start draws (setup/world_start.py) are identical twice
+  3. in-game  the config's `checks:` run where the agent really acts (MineRL 1.0.2 / MC 1.16.5, scripted, no LLM):
+     mine         a block (optionally standing on `below`, with `beside` against its east face) with a tool in a state; compares the items gained to `expect`
+     smelt        a furnace with `input` and coal next to the agent; after 12 s it is broken, its contents are picked up
+     block_after  place a block (at height `y`, or a torch at the agent's feet), wait `wait` ticks, is it `expect` now
+     start        (first check, with --world-start) the day time the episode began with, read back by bisection;
+                  compared after the run with the seeded start episode.py recorded in result.json (OPTIMUS_WORLD_CFG)
+     helper       the agent's own scripted craft/smelt tool (Optimus-1 helper via craft_helpers.run, with this world's
+                  helper recipes): clear the inventory, `give` items, run `typ item n`, compare the items gained to `expect`
+     daytime_rate with the daylight cycle on, how far day time advances in `ticks` ticks (in [lo, hi] of `expect`)
+     States: day-open / night-open (+torch) on a bedrock floor, day-room (+torch) in a sealed bedrock room, -rain.
+     Walls, floor and supports are bedrock, so the agent's extra swings cannot open the room to daylight.
+     Conditions are read back through the inventory (a command gives a marker item when it holds), not the chat log.
+
+    python scripts/check_world.py configs/worlds/<name>.yaml --gpu 4 --port 28900 [--out run_data/state/worlds_check/<name>]
+Results: <out>/check.json (build, repro, start, checks with expected vs observed, pass), summary on stdout.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import paths  # noqa: E402,F401
+
+TASK = "o1_wooden_00"  # any short task: the script never plays it
+Y = 100
+MARK = "minecraft:emerald"  # marker item: given when a checked condition holds
+STATES = {  # name: (place, day time, rain, torch)
+    "day-open": ("open", 6000, False, False), "night-open": ("open", 18000, False, False),
+    "night-open+torch": ("open", 18000, False, True), "day-room": ("room", 6000, False, False),
+    "day-room+torch": ("room", 6000, False, True), "day-open-rain": ("open", 6000, True, False),
+    "day-room+torch-rain": ("room", 6000, True, True),
+}
+
+
+def scripted(cfg, env, obs, instruction, mon, ep, logger, **kw):
+    """Stands in for vlm_agent.run_task inside episode.py."""
+    from inventory import inv_counts
+
+    wcfg = yaml.safe_load(open(os.environ["CHECK_WORLD_CFG"]))
+    state = {"obs": obs, "t": 0}
+
+    def step(n, **keys):
+        for _ in range(n):
+            env.cache["ypos"] = {}  # no "Stuck" /kill of the released wrapper
+            a = env.noop_action()
+            a.update(keys)
+            state["obs"], _, _, _ = env.step(a)
+            state["t"] += 1
+        return inv_counts(state["obs"])
+
+    cmd = env.env.execute_cmd
+
+    def marker(cond: str) -> bool:  # cond: the part after "execute ", e.g. "if block 1 2 3 minecraft:air"
+        inv0 = step(2).get("emerald", 0)
+        cmd(f"/execute {cond} run give @p {MARK} 1")
+        inv1 = step(5).get("emerald", 0)
+        return inv1 > inv0
+
+    start_time = None
+    if wcfg.get("checks") and wcfg["checks"][0]["kind"] == "start" and os.environ.get("OPTIMUS_WORLD_CFG"):
+        cmd("/gamerule doDaylightCycle false")
+        cmd("/scoreboard objectives add w_chk dummy")
+        cmd("/execute store result score #t w_chk run time query daytime")
+        lo, hi = 0, 23999
+        while lo < hi:
+            mid = (lo + hi) // 2
+            lo, hi = (lo, mid) if marker(f"if score #t w_chk matches {lo}..{mid}") else (mid + 1, hi)
+        start_time = lo
+    for c in ("/gamerule doMobSpawning false", "/gamerule doDaylightCycle false", "/gamerule doWeatherCycle false",
+              "/kill @e[type=!player]", "/gamerule doTileDrops true"):
+        cmd(c)
+    step(40)
+    loc = obs["location_stats"]
+    x0, z0 = math.floor(float(loc["xpos"])), math.floor(float(loc["zpos"]))
+    places = {"open": (x0, z0), "room": (x0 + 20, z0)}
+    for place, (x, z) in places.items():
+        cmd(f"/fill {x - 3} {Y - 1} {z - 3} {x + 3} {Y + 12} {z + 3} minecraft:air")
+        if place == "room":
+            cmd(f"/fill {x - 2} {Y - 1} {z - 2} {x + 2} {Y + 3} {z + 2} minecraft:bedrock hollow")
+        else:
+            cmd(f"/fill {x - 2} {Y - 1} {z - 2} {x + 2} {Y - 1} {z + 2} minecraft:bedrock")
+    step(20)
+
+    def enter(name: str):
+        place, time, rain, torch = STATES[name]
+        x, z = places[place]
+        cmd(f"/time set {time}")
+        cmd("/weather rain 1000000" if rain else "/weather clear 1000000")
+        cmd(f"/tp @p {x + 0.5} {Y} {z + 0.5} 0 0")
+        cmd(f"/setblock {x} {Y} {z} " + ("minecraft:torch" if torch else "minecraft:air"))
+        step(30)
+        return x, z
+
+    rows = []
+    for i, ch in enumerate(wcfg.get("checks", [])):
+        kind, row = ch["kind"], {"check": ch}
+        if kind == "start":
+            row |= {"observed": start_time, "pass": None}  # judged in main() against result.json
+        elif kind == "mine":
+            x, z = enter(ch["state"])
+            tool = ch.get("tool", "air")
+            cmd(f"/replaceitem entity @p weapon.mainhand minecraft:{tool}")
+            cmd(f"/setblock {x} {Y} {z + 1} minecraft:{ch.get('below', 'bedrock')}")
+            cmd(f"/setblock {x} {Y + 1} {z + 1} minecraft:{ch['block']}")
+            cmd(f"/setblock {x + 1} {Y + 1} {z + 1} minecraft:{ch.get('beside', 'air')}")
+            inv0 = step(20, camera=[0, 0])
+            step(100, attack=1)
+            inv1 = step(30)
+            cmd(f"/setblock {x + 1} {Y + 1} {z + 1} minecraft:air")
+            cmd("/kill @e[type=item]")
+            got = {k: inv1.get(k, 0) - inv0.get(k, 0) for k in ch["expect"]}
+            row |= {"observed": got, "pass": got == ch["expect"]}
+        elif kind == "smelt":  # furnace next to the agent; after the wait it is broken so its contents drop and are picked up
+            x, z = enter("day-open")
+            fx, fz = x + 1, z
+            inv0 = step(5)
+            cmd(f'/setblock {fx} {Y} {fz} minecraft:furnace{{Items:[{{Slot:0b,id:"minecraft:{ch["input"]}",Count:1b}},'
+                f'{{Slot:1b,id:"minecraft:coal",Count:1b}}],CookTimeTotal:{int(ch.get("cook", 200))}s}}')  # NBT-made furnaces start at 0
+            step(int(ch.get("wait", 240)))
+            cmd(f"/setblock {fx} {Y} {fz} minecraft:air destroy")
+            inv1 = step(40)
+            cmd("/kill @e[type=item]")
+            got = {k: v - inv0.get(k, 0) for k, v in inv1.items() if v - inv0.get(k, 0) > 0}
+            row |= {"observed": got, "pass": got.get(ch["expect"], 0) >= 1}
+        elif kind == "block_after":
+            x, z = enter("day-open")
+            if ch.get("rel") == "torch":
+                bx, by, bz = x + 1, Y, z - 1
+            else:
+                bx, by, bz = x + 2, int(ch["y"]), z + 2
+            cmd(f"/setblock {bx} {by} {bz} minecraft:{ch['place']}")
+            step(int(ch["wait"]))
+            ok = marker(f"if block {bx} {by} {bz} minecraft:{ch['expect']}")
+            row |= {"observed": ch["expect"] if ok else f"not {ch['expect']}", "pass": ok}
+        elif kind == "count":  # how many `block` lie in y [lo, hi] within `r` blocks of the agent (fill-swap, then back)
+            enter("day-open")
+            lo, hi, rad = int(ch["y"][0]), int(ch["y"][1]), int(ch.get("r", 32))
+            cmd("/scoreboard objectives add w_chk dummy")
+            cmd("/scoreboard players set #n w_chk 0")
+            for qx in (-rad, 0):
+                for qz in (-rad, 0):
+                    for y0 in range(lo, hi + 1, 24):
+                        y1 = min(y0 + 23, hi)
+                        box = f"{x0 + qx} {y0} {z0 + qz} {x0 + qx + rad - 1} {y1} {z0 + qz + rad - 1}"
+                        cmd(f"/execute store result score #q w_chk run fill {box} minecraft:emerald_ore replace minecraft:{ch['block']}")
+                        cmd(f"/fill {box} minecraft:{ch['block']} replace minecraft:emerald_ore")
+                        cmd("/scoreboard players operation #n w_chk += #q w_chk")
+            step(5)
+            bins = [(0, 0), (1, 9), (10, 99), (100, 999), (1000, 100000)]
+            got = next((f"{a}..{b}" for a, b in bins if marker(f"if score #n w_chk matches {a}..{b}")), "?")
+            want = ch["expect"]
+            row |= {"observed": got, "pass": (got == "0..0") if want == "none" else (got not in ("0..0", "?"))}
+        elif kind == "helper":
+            import craft_helpers
+            from controller import Controller
+            enter("day-open")
+            cmd("/clear @p")
+            for it, n in (ch.get("give") or {}).items():
+                cmd(f"/give @p minecraft:{it} {n}")
+            inv0 = step(20)
+            out = craft_helpers.run(Controller(env, cfg, 10 ** 6, logger.info), ch["typ"], ch["item"], int(ch.get("n", 1)), "check")
+            inv1 = step(20)
+            cmd("/kill @e[type=item]")
+            got = {k: inv1.get(k, 0) - inv0.get(k, 0) for k in ch["expect"]}
+            row |= {"observed": got, "helper": out, "pass": got == ch["expect"]}
+        elif kind == "daytime_rate":
+            enter("day-open")
+            cmd("/scoreboard objectives add w_chk dummy")
+            cmd("/time set 1000")
+            cmd("/gamerule doDaylightCycle true")
+            cmd("/execute store result score #a w_chk run time query daytime")
+            step(int(ch["ticks"]))
+            cmd("/execute store result score #b w_chk run time query daytime")
+            cmd("/gamerule doDaylightCycle false")
+            cmd("/scoreboard players operation #b w_chk -= #a w_chk")
+            lo, hi = ch["expect"]
+            ok = marker(f"if score #b w_chk matches {lo}..{hi}")
+            band = next((f"{a}..{b}" for a, b in ((0, lo - 1), (hi + 1, 100000)) if marker(f"if score #b w_chk matches {a}..{b}")), None)
+            row |= {"observed": f"{lo}..{hi}" if ok else band, "pass": ok}
+        else:
+            row |= {"observed": None, "pass": False, "error": f"unknown kind {kind}"}
+        rows.append(row)
+        logger.info(f"[check-world] {i} {row}")
+    (Path(ep) / "checks.json").write_text(json.dumps(rows, indent=1))
+    return {"success": False, "steps": state["t"]}
+
+
+def inner() -> int:
+    sys.path.insert(0, str(paths.ROOT / "domains" / "minecraft" / "world"))
+    sys.path.insert(0, str(paths.ROOT / "domains" / "minecraft" / "agent"))
+    import vlm_agent
+    vlm_agent.run_task = scripted
+    import episode
+    sys.argv = [sys.argv[0]] + sys.argv[2:]
+    return episode.main()
+
+
+def main() -> int:
+    if len(sys.argv) > 1 and sys.argv[1] == "--inner":
+        return inner()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("config")
+    ap.add_argument("--gpu", type=int, required=True)
+    ap.add_argument("--port", type=int, required=True)
+    ap.add_argument("--out")
+    ap.add_argument("--no-game", action="store_true", help="build, repro and start checks only")
+    ap.add_argument("--world-start", action="store_true", help="apply the seeded start through episode.py (OPTIMUS_WORLD_CFG)")
+    a = ap.parse_args()
+    cfg_path = Path(a.config).resolve()
+    wcfg = yaml.safe_load(open(cfg_path))
+    name = wcfg["name"]
+    out = Path(a.out or paths.ROOT / "run_data/state/worlds_check" / name).resolve()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    py = sys.executable
+    b = subprocess.run([py, str(paths.ROOT / "setup/build_world.py"), str(cfg_path)], capture_output=True, text=True, check=True)
+    r = subprocess.run([py, str(paths.ROOT / "setup/build_world.py"), str(cfg_path), "--repro"], capture_output=True, text=True)
+    s = subprocess.run([py, str(paths.ROOT / "setup/world_start.py"), str(cfg_path)], capture_output=True, text=True)
+    report = {"world": name, "build": json.loads(b.stdout.strip().splitlines()[-1]),
+              "repro": json.loads(r.stdout.strip().splitlines()[-1]), "start": json.loads(s.stdout.strip().splitlines()[-1])}
+    report["repro_pass"] = report["repro"]["repro"] and report["repro"]["sha256"] == report["build"]["sha256"] \
+        and report["start"]["deterministic"]
+    checks = None
+    if not a.no_game:
+        import chain
+        jar = paths.ROOT / report["build"]["jar"]
+        ch = chain.Chain(argparse.Namespace(method="baseline", world="nolava", save=None, knowledge=None,
+                                            order=f"check_world_{name}", gpu=a.gpu, port=a.port, retries=0,
+                                            stall_min=30.0, mock=True, seed_offset=0))
+        ch.env_vars.update(OPTIMUS_ISOWORLD="1", OPTIMUS_SAVEALL_JAR=str(jar), CHECK_WORLD_CFG=str(cfg_path))
+        if a.world_start or (wcfg.get("checks") or [{}])[0].get("kind") == "start":
+            ch.env_vars.update(OPTIMUS_WORLD_CFG=str(cfg_path),
+                               OPTIMUS_HELPER_RECIPES=str(paths.ROOT / "run_data/infra/worlds" / f"{name}.helper"))
+        popen = subprocess.Popen
+
+        def swap(cmd, *args, **kw):  # chain.run_episode launches episode.py; launch it through this script instead
+            cmd = [str(Path(__file__).resolve()) + " --inner" if str(c).endswith("episode.py") else c for c in cmd]
+            cmd = [p for c in cmd for p in (c.split(" ") if c.endswith(" --inner") else [c])]
+            return popen(cmd, *args, **kw)
+
+        chain.subprocess.Popen = swap
+        ep = out / "game"
+        ep.mkdir(parents=True, exist_ok=True)
+        res = ch.run_episode(TASK, ep)
+        f = ep / "checks.json"
+        checks = json.loads(f.read_text()) if f.exists() else None
+        report["game_status"] = res.get("status")
+        try:
+            rj = json.loads((ep / "result.json").read_text())
+            report["llm_calls"], report["cost_usd"] = rj.get("llm_calls"), rj.get("cost_usd")
+            report["world_start"] = rj.get("world")
+            for c in checks or []:  # the start check: day time read in game (before the agent acts) vs the seeded draw
+                if c["check"]["kind"] == "start" and rj.get("world"):
+                    want = rj["world"]["start"]["time"]
+                    c |= {"expected": want, "pass": c["observed"] is not None and 0 <= c["observed"] - want <= 100}
+        except FileNotFoundError:
+            pass
+    report["checks"] = checks
+    report["checks_pass"] = None if checks is None else f"{sum(bool(c['pass']) for c in checks)}/{len(checks)}"
+    (out / "check.json").write_text(json.dumps(report, indent=1))
+    print(json.dumps({k: report.get(k) for k in ("world", "repro_pass", "game_status", "checks_pass", "llm_calls")}))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
