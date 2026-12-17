@@ -180,3 +180,32 @@ tasks:
   seed: 594441413
   start: configs/starts/cw_cave_start.txt
   env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "6000"}   # cave_world, 5 min
+# Paired tasks of the family "mined stone gives nothing" (configs/families/mining_nothing.yaml): one start state, run in
+# each sibling world (dark_stone: light is the cause; blunt_pick: the worn pickaxe is). Same scene, different cause.
+- uid: sh_pair_iron_ore
+  group: iron
+  local_id: 600
+  type: craft
+  instruction: Mine an iron ore
+  target: {any_of: [iron_ore], count: 1}
+  seed: 594441413
+  start: configs/starts/mp_iron_corridor.txt
+  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "3600"}
+- uid: sh_pair_gold_ore
+  group: gold
+  local_id: 601
+  type: craft
+  instruction: Mine a gold ore
+  target: {any_of: [gold_ore], count: 1}
+  seed: 594441413
+  start: configs/starts/mp_gold_corridor.txt
+  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "3600"}
+- uid: sh_pair_diamond
+  group: diamond
+  local_id: 602
+  type: craft
+  instruction: Mine a diamond
+  target: {any_of: [diamond], count: 1}
+  seed: 594441413
+  start: configs/starts/mp_diamond_corridor.txt
+  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "3600"}

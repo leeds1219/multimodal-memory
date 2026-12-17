@@ -1,0 +1,24 @@
+name: blunt_pick
+type: condition -> nothing (the tool's state); sibling of dark_stone in the family "mined stone gives nothing"
+summary: a pickaxe that has used up more than a third of its durability is blunt and gets nothing out of stone and ores (the block breaks, nothing drops); a freshly crafted pickaxe works again. Light does not matter. The symptom is dark_stone's (underground, after some mining, stone and ore give nothing), the cause and the fix are different.
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+  - kind: loot_condition
+    blocks: [stone, coal_ore, iron_ore, gold_ore, diamond_ore, redstone_ore]
+    tool_fresh: {wooden_pickaxe: 40, stone_pickaxe: 88, iron_pickaxe: 167, golden_pickaxe: 22, diamond_pickaxe: 1041, netherite_pickaxe: 1354}   # two thirds of the durability left: wood 19 blocks, stone 43, iron 83
+start:
+  time: [[0, 10000, 0.8], [22000, 24000, 0.2]]   # dark_stone's own start window, so the two siblings start alike
+  rain: 0.3
+checks:
+  - {kind: start}
+  - {kind: mine, state: day-open, block: stone, tool: iron_pickaxe, expect: {cobblestone: 1}}
+  - {kind: mine, state: day-open, block: stone, tool: iron_pickaxe, tool_damage: 200, expect: {cobblestone: 0}}
+  - {kind: mine, state: day-room, block: stone, tool: iron_pickaxe, expect: {cobblestone: 1}}                           # dark, fresh: drops (light is not the cause)
+  - {kind: mine, state: day-room+torch, block: stone, tool: iron_pickaxe, tool_damage: 200, expect: {cobblestone: 0}}   # lit, worn: nothing (a torch is not the fix)
+  - {kind: mine, state: day-room, block: iron_ore, tool: stone_pickaxe, tool_damage: 40, expect: {iron_ore: 1}}         # 91 left >= 88
+  - {kind: mine, state: day-room, block: iron_ore, tool: stone_pickaxe, tool_damage: 50, expect: {iron_ore: 0}}         # 81 left < 88
+  - {kind: mine, state: day-room+torch, block: diamond_ore, tool: iron_pickaxe, tool_damage: 130, expect: {diamond: 0}}
+  - {kind: mine, state: day-room, block: diamond_ore, tool: iron_pickaxe, expect: {diamond: 1}}
+  - {kind: mine, state: day-open, block: oak_log, tool: iron_axe, tool_damage: 200, expect: {oak_log: 1}}               # only pickaxes on stone and ores
+hazards:
+  lava: 'off'

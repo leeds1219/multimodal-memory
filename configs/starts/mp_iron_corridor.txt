@@ -1,0 +1,18 @@
+# Paired start of the family 'mined stone gives nothing' (configs/families/mining_nothing.yaml): the same scene in
+# every sibling world. A sealed dark stone corridor, iron ore one block ahead, a stone pickaxe worn past a third
+# (Damage 90), 4 torches, and the materials for a new pickaxe (and a crafting table: planks). In dark_stone the
+# darkness is why the ore gives nothing, in blunt_pick the worn pickaxe; the scene does not tell which.
+/fill {x-3} {y-37} {z-3} {x+3} {y-30} {z+8} minecraft:stone
+/fill {x} {y-34} {z} {x} {y-33} {z+1} minecraft:air
+/fill {x} {y-34} {z+2} {x} {y-33} {z+2} minecraft:iron_ore
+/setblock {x-1} {y-33} {z} minecraft:iron_ore
+/setblock {x+1} {y-33} {z} minecraft:iron_ore
+/clear @p
+/give @p minecraft:stone_pickaxe{Damage:90} 1
+/give @p minecraft:cobblestone 16
+/give @p minecraft:dirt 16
+/give @p minecraft:torch 4
+/give @p minecraft:oak_planks 8
+/give @p minecraft:stick 4
+/give @p minecraft:sand 8
+/tp @p {x+0.5} {y-34} {z+0.5} 0 0

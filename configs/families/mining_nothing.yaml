@@ -1,0 +1,38 @@
+# A family: sibling worlds with the same symptom and different hidden causes. The paired tasks start from one scene in
+# every sibling, so nothing at the start tells which world it is. scripts/check_family.py plays every fix script in
+# every sibling (no LLM) and expects success only where the script is that world's own fix: a fix that worked in one
+# sibling, replayed in the other, must fail.
+name: mining_nothing
+symptom: underground, a stone or ore block breaks and nothing drops
+siblings:
+  dark_stone: {cause: the block is not lit (light below 10 on it and around it), fix: torch}
+  blunt_pick: {cause: the pickaxe has used up more than a third of its durability, fix: fresh_pick}
+tasks:   # per task: the pickaxe the scene gives, and the steps of walking to the ore
+  sh_pair_iron_ore: {pick: stone_pickaxe, approach: 0}
+  sh_pair_gold_ore: {pick: iron_pickaxe, approach: 40}
+  sh_pair_diamond: {pick: iron_pickaxe, approach: 40}
+# Play commands (worldsim/play.py). {pick} and {approach} come from the task.
+parts:
+  approach:
+    - {face: [0, 0]}
+    - {keys: [forward], n: "{approach}"}
+  mine:     # take the least worn pickaxe, break the two ore blocks ahead (eye level, then the lower one), walk into the drop
+    - {face: [0, 0]}
+    - {hotbar_item: "{pick}", fresh: true, keys: [forward], n: 10}
+    - {keys: [attack], n: 60}
+    - {face: [35, 0]}
+    - {keys: [attack], n: 60}
+    - {face: [0, 0]}
+    - {keys: [forward], n: 25}
+  torch:    # a torch on the floor one block before the ore
+    - {keys: [back], n: 6}
+    - {face: [60, 0]}
+    - {hotbar_item: torch, keys: [use], n: 3}
+  new_pick:
+    - {helper: [craft, crafting_table, 1]}
+    - {helper: [craft, "{pick}", 1]}
+scripts:
+  none: [approach, mine]                       # what an agent with vanilla knowledge does
+  torch: [approach, torch, mine]               # dark_stone's fix
+  fresh_pick: [new_pick, approach, mine]       # blunt_pick's fix
+  both: [new_pick, approach, torch, mine]      # sanity: works in every sibling

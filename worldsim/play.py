@@ -8,10 +8,12 @@ Client (one action, waits for the result, prints the state; the frame is <D>/fra
     python -m worldsim.play act <D> '{"steve": "kill a zombie", "n": 400, "until": {"rotten_flesh": 1}}'
     python -m worldsim.play act <D> '{"look_at": [x, y, z]}'
 Command fields: keys (held for n steps: forward back left right jump sneak sprint attack use), camera [pitch, yaw]
-(applied on the first step), hotbar (1-9, selected first), n (steps, default 1); or helper [type, item, n];
+(applied on the first step), hotbar (1-9, selected first) or hotbar_item (an item name; with "fresh": true the
+least damaged copy in the hotbar), n (steps, default 1); or helper [type, item, n];
 or steve (an English instruction STEVE-1 runs for up to n steps, stopping early once every `until` item count is
 reached; needs `serve --steve-gpu G`, which starts the Optimus-1 server for STEVE-1 actions only, no LLM);
-or look_at [x, y, z] (turns the camera to that point from the eyes, using the agent's own position and angles).
+or look_at [x, y, z] (turns the camera to that point from the eyes, using the agent's own position and angles);
+or face [pitch, yaw] (turns to these absolute angles; yaw 0 looks along +z).
 After a steve command <D>/strip.png holds 8 frames sampled over the run.
 State: steps used, limit, success, inventory, position, health, last helper answer. Only the agent's own actions:
 no chat commands are accepted from the client.
@@ -30,7 +32,9 @@ def _state(env, obs, extra=None) -> dict:
     return {"steps": env.t, "limit": env.limit, "success": env.success(), "inventory": inv,
             "pos": [round(float(loc[k]), 1) for k in ("xpos", "ypos", "zpos")],
             "pitch": round(float(loc.get("pitch", 0)), 1), "yaw": round(float(loc.get("yaw", 0)), 1),
-            "health": float(life.get("life", 0)), **(extra or {})}
+            "health": float(life.get("life", 0)),
+            "hotbar": {int(k) + 1: v for k, v in (obs.get("plain_inventory") or {}).items()
+                       if int(k) < 9 and v.get("type") not in (None, "none", "air")}, **(extra or {})}
 
 
 class _Ctl:
@@ -110,42 +114,7 @@ def serve(world: str, task: str | None, d: Path, seed: int, steve_gpu: int | Non
         f.unlink()
         if c.get("quit"):
             break
-        extra = {}
-        if c.get("helper"):
-            import os
-            import craft_helpers
-            from worldsim.env import OPTIMUS1
-            os.chdir(OPTIMUS1)  # the released helper reads its recipes and tags relative to the Optimus-1 folder
-            if env.cfg.get("rules") and any(r["kind"] in ("recipe", "recipe_edit") for r in env.cfg["rules"]):
-                os.environ["OPTIMUS_HELPER_RECIPES"] = str(Path(__file__).resolve().parents[1] / "run_data" / "infra" / "worlds" / f"{world}.helper")
-            typ, item, n = c["helper"]
-            ctl.env.can_change_hotbar = ctl.env.can_open_inventory = True
-            try:
-                extra["helper"] = craft_helpers.run(ctl, typ, item, int(n), "play")
-            except Exception as e:  # noqa: BLE001  (a helper crash must not end the session)
-                extra["helper"] = f"error: {e!r}"[:200]
-        elif c.get("steve"):
-            if steve is None:
-                extra["steve"] = "error: serve was started without --steve-gpu"
-            else:
-                extra["steve"] = _run_steve(env, c, steve_port, d)
-        elif c.get("look_at"):
-            for _ in range(2):  # the second turn corrects for the camera's rounding
-                a = env.noop_action()
-                a["camera"] = _look_delta(env.obs, list(map(float, c["look_at"])))
-                env.step(a)
-        else:
-            for i in range(int(c.get("n", 1))):
-                a = env.noop_action()
-                for k in c.get("keys", []):
-                    a[k] = 1
-                if i == 0 and c.get("camera"):
-                    a["camera"] = list(map(float, c["camera"]))
-                if i == 0 and c.get("hotbar"):
-                    a[f"hotbar.{int(c['hotbar'])}"] = 1
-                _, _, done, _ = env.step(a)
-                if done:
-                    break
+        extra = execute(env, ctl, world, c, d, steve_port if steve is not None else None)
         publish(extra)
     env.close()
     if steve is not None:
@@ -153,6 +122,71 @@ def serve(world: str, task: str | None, d: Path, seed: int, steve_gpu: int | Non
         import signal
         os.killpg(steve.pid, signal.SIGTERM)
     return 0
+
+
+def hotbar_slot(env, item: str, fresh: bool = False):
+    """The hotbar slot (1-9) holding `item`, or None. With fresh, the least damaged copy: the inventory observation
+    has no damage, so each copy is taken in hand once and its damage read from the equipped item."""
+    slots = [int(k) + 1 for k, it in (env.obs.get("plain_inventory") or {}).items()
+             if int(k) < 9 and it.get("type") == item and int(it.get("quantity", 0)) > 0]
+    if not fresh or len(slots) < 2:
+        return slots[0] if slots else None
+    dmg = {}
+    for sl in slots:
+        a = env.noop_action()
+        a[f"hotbar.{sl}"] = 1
+        env.step(a)
+        env.step(env.noop_action())
+        dmg[sl] = int(((env.obs.get("equipped_items") or {}).get("mainhand") or {}).get("damage", 0))
+    return min(dmg, key=dmg.get)
+
+
+def execute(env, ctl, world: str, c: dict, d: Path, steve_port) -> dict:
+    """Run one command (see the module docstring) on a held-open env; returns what to add to the published state."""
+    extra = {}
+    if c.get("helper"):
+        import os
+        import craft_helpers
+        from worldsim.env import OPTIMUS1
+        os.chdir(OPTIMUS1)  # the released helper reads its recipes and tags relative to the Optimus-1 folder
+        if env.cfg.get("rules") and any(r["kind"] in ("recipe", "recipe_edit") for r in env.cfg["rules"]):
+            os.environ["OPTIMUS_HELPER_RECIPES"] = str(Path(__file__).resolve().parents[1] / "run_data" / "infra" / "worlds" / f"{world}.helper")
+        typ, item, n = c["helper"]
+        ctl.env.can_change_hotbar = ctl.env.can_open_inventory = True
+        try:
+            extra["helper"] = craft_helpers.run(ctl, typ, item, int(n), "play")
+        except Exception as e:  # noqa: BLE001  (a helper crash must not end the session)
+            extra["helper"] = f"error: {e!r}"[:200]
+    elif c.get("steve"):
+        extra["steve"] = ("error: serve was started without --steve-gpu" if steve_port is None
+                          else _run_steve(env, c, steve_port, d))
+    elif c.get("look_at") or c.get("face"):
+        for _ in range(2):  # the second turn corrects for the camera's rounding
+            a = env.noop_action()
+            if c.get("look_at"):
+                a["camera"] = _look_delta(env.obs, list(map(float, c["look_at"])))
+            else:  # face [pitch, yaw]: turn to these absolute angles
+                loc = env.obs["location_stats"]
+                a["camera"] = [float(c["face"][0]) - float(loc["pitch"]),
+                               (float(c["face"][1]) - float(loc["yaw"]) + 180) % 360 - 180]
+            env.step(a)
+    else:
+        slot = c.get("hotbar")
+        if c.get("hotbar_item"):  # select by item name; "fresh": the least damaged copy
+            slot = hotbar_slot(env, c["hotbar_item"], bool(c.get("fresh")))
+            extra["hotbar"] = slot
+        for i in range(int(c.get("n", 1))):
+            a = env.noop_action()
+            for k in c.get("keys", []):
+                a[k] = 1
+            if i == 0 and c.get("camera"):
+                a["camera"] = list(map(float, c["camera"]))
+            if i == 0 and slot:
+                a[f"hotbar.{int(slot)}"] = 1
+            _, _, done, _ = env.step(a)
+            if done:
+                break
+    return extra
 
 
 def _run_steve(env, c, port: int, d: Path) -> str:
@@ -193,7 +227,11 @@ def act(d: Path, cmd: str) -> int:
     before = (d / "state.json").stat().st_mtime if (d / "state.json").exists() else 0
     (d / "cmd.tmp").write_text(cmd)
     (d / "cmd.tmp").replace(d / "cmd.json")
+    quit_ = bool(json.loads(cmd).get("quit"))
     for _ in range(6000):
+        if quit_ and not (d / "cmd.json").exists():  # the server takes the command and leaves without a new state
+            print("quit sent")
+            return 0
         if (d / "state.json").exists() and (d / "state.json").stat().st_mtime > before and not (d / "cmd.json").exists():
             print((d / "state.json").read_text())
             return 0

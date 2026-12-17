@@ -6,7 +6,8 @@ Deterministic: entries keep the source order and timestamps, new entries get the
 dumped with sorted keys; the same config and source jar give the same bytes. `--repro` builds twice and compares.
 
 Rule kinds (config `rules:` list):
-  loot_condition   {blocks, light_min | daytime: [min, max] | dry: true}: the block gives nothing unless the condition holds
+  loot_condition   {blocks, light_min | daytime: [min, max] | dry: true | tool_fresh: {tool: durability left}}: the block
+                   gives nothing unless the condition holds
   loot_tool_swap   {blocks: {block: item}, tools, count}: without one of `tools` the block gives `count` of its item instead
   loot_below_swap  {blocks, below_tag, item, count}: if the block below is in `below_tag`, it gives `count` of `item` instead
   loot_near_swap   {blocks, near_tag, item, count}: if a block in `near_tag` touches one of its 6 faces, it gives `count` of `item`
@@ -69,6 +70,10 @@ def condition(rule: dict) -> dict:
         return {"condition": "minecraft:time_check", "value": {"min": lo, "max": hi}, "period": 24000}
     if rule.get("dry"):
         return {"condition": "minecraft:weather_check", "raining": False}
+    if "tool_fresh" in rule:  # {tool: least durability left}: the block gives nothing once the tool is worn past it
+        return {"condition": "minecraft:alternative", "terms": [
+            {"condition": "minecraft:match_tool", "predicate": {"item": f"minecraft:{t}", "durability": {"min": int(left)}}}
+            for t, left in rule["tool_fresh"].items()]}
     raise ValueError(f"loot_condition without a condition: {rule}")
 
 
