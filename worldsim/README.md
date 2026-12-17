@@ -41,7 +41,7 @@ The worlds:
 - `dark_night`
 - `flint_axe`
 - `sieve_ores`
-- `animal_iron`
+- `animal_iron` (Phase 1) and its sister `animal_ores` (Phase 2: one ore per animal)
 - `campfire_iron`
 - `one_block`
 - `sky_gen`

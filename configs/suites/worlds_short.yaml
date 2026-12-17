@@ -144,6 +144,24 @@ tasks:
   seed: 594441413
   start: configs/starts/ai_cow_yard.txt
   env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "3600"}   # animal_iron
+- uid: sh_ao_gold_ingot
+  group: gold
+  local_id: 400
+  type: craft
+  instruction: Obtain a gold ingot
+  target: {any_of: [gold_ingot], count: 1}
+  seed: 594441413
+  start: configs/starts/ao_pig_yard.txt
+  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "3600"}   # animal_ores
+- uid: sh_ao_diamond
+  group: diamond
+  local_id: 500
+  type: craft
+  instruction: Obtain a diamond
+  target: {any_of: [diamond], count: 1}
+  seed: 594441413
+  start: configs/starts/ao_sheep_yard.txt
+  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "3600"}   # animal_ores
 - uid: sh_ci_iron_ingot
   group: iron
   local_id: 310
