@@ -48,4 +48,12 @@ The worlds:
 
 Excluded: `zombie_iron` (iron only from zombie kills; STEVE-1, the agent's low-level policy, never learned to fight hostile mobs, so the task is not doable for the agent even with the rule known). `animal_iron` replaces it with farm animals, which STEVE-1 can kill. `animal_ores` (one ore per animal) is excluded: its animal-to-ore mapping is arbitrary, so it cannot be predicted from a hypothesis, and a plain record of 'animals give ores' already transfers.
 
+## Families: same symptom, different hidden cause
+A one-rule world shows that a rule must be found, but once one record holds the trick, a plain record memory carries it to later tasks. A family is a set of sibling worlds with the same symptom and the same start scene, whose hidden cause and fix differ. What worked in one sibling fails in the other, so remembered knowledge has to be tested, not replayed.
+- `configs/families/mining_nothing.yaml`: underground, a stone or ore block breaks and nothing drops.
+  - `dark_stone`: the block is not lit. Fix: a torch.
+  - `blunt_pick`: the pickaxe has used up more than a third of its durability. Fix: a new pickaxe.
+- Paired tasks `sh_pair_iron_ore`, `sh_pair_gold_ore`, `sh_pair_diamond` start from one scene in every sibling (a dark corridor, a worn pickaxe, torches, materials for a new pickaxe).
+- `xvfb-run -a python scripts/check_family.py configs/families/mining_nothing.yaml --world <sibling>` plays every fix script in that sibling without an LLM and expects success only for the sibling's own fix.
+
 The other configs are variants and controls. Their table and the reasons are in `run_data/state/WORLDS_1216.md`.
