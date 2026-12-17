@@ -1,0 +1,2 @@
+# one_block short task (12-17): the world's own start (void, bedrock ledge, the one block); empty hands.
+/clear @p

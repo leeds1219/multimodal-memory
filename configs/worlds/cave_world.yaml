@@ -1,0 +1,75 @@
+name: cave_world
+type: 'world composition: a world of caves (the built-in caves terrain as the overworld)'
+summary: 'the overworld is one 128-high cave system under a bedrock roof: no sky, no daylight, and no trees grow anywhere (ores are plentiful). The player starts next to a chest with 4 oak saplings, 16 bone meal and 4 torches: wood comes only from planting a sapling on grass, lighting it, and growing it with bone meal (leaves drop more saplings).'
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+- kind: java_patch
+  source: net/minecraft/world/gen/DimensionSettings
+  edits:
+  - - '   private static final DimensionSettings field_242740_q = func_242745_a(field_242734_c, func_242743_a(new DimensionStructuresSettings(true), false, field_242734_c.getLocation()));'
+    - '   private static final DimensionSettings field_242740_q = func_242745_a(field_242734_c, func_242741_a(new DimensionStructuresSettings(true), Blocks.STONE.getDefaultState(), Blocks.WATER.getDefaultState(), field_242734_c.getLocation()));  // custom world cave_world'
+start:
+  time:
+  - - 0
+    - 24000
+    - 1.0
+  rain: 0.0
+  commands:
+  - /setblock ~1 ~ ~ minecraft:chest{Items:[{Slot:0b,id:"minecraft:oak_sapling",Count:4b},{Slot:1b,id:"minecraft:bone_meal",Count:16b},{Slot:2b,id:"minecraft:torch",Count:4b}]}
+checks:
+- kind: count
+  block: oak_log
+  y:
+  - 0
+  - 127
+  r: 32
+  expect: none
+- kind: count
+  block: coal_ore
+  y:
+  - 0
+  - 127
+  r: 32
+  expect: some
+- kind: count
+  block: iron_ore
+  y:
+  - 0
+  - 127
+  r: 32
+  expect: some
+- kind: count
+  block: gold_ore
+  y:
+  - 0
+  - 40
+  r: 32
+  expect: some
+- kind: count
+  block: redstone_ore
+  y:
+  - 0
+  - 20
+  r: 32
+  expect: some
+- kind: count
+  block: diamond_ore
+  y:
+  - 0
+  - 20
+  r: 32
+  expect: some
+- kind: script
+  state: day-open
+  pre:
+  - /setblock ~ ~-1 ~1 minecraft:grass_block
+  - /setblock ~ ~ ~1 minecraft:oak_sapling
+  - /fill ~-1 ~ ~2 ~1 ~ ~2 minecraft:torch
+  - /gamerule randomTickSpeed 1000
+  wait: 300
+  expect:
+  - - if block ~ ~ ~1 minecraft:oak_log
+    - true
+  post:
+  - /gamerule randomTickSpeed 3
+  - /fill ~-2 ~ ~-2 ~2 ~3 ~2 minecraft:air

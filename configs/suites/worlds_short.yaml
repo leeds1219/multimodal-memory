@@ -116,3 +116,67 @@ tasks:
   seed: 594441413
   start: configs/starts/dm_surface.txt
   env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "6000"}   # deep_metal, 5 min
+# --- Survey-based worlds (12-17), one short task each for the Ground Truth vs no-memory check (not run before approval)
+- uid: sh_fa_table
+  group: wooden
+  local_id: 280
+  type: craft
+  instruction: Craft a crafting table
+  target: {any_of: [crafting_table], count: 1}
+  seed: 594441413
+  start: configs/starts/fa_tree_gravel_yard.txt
+  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "3600"}   # flint_axe
+- uid: sh_so_iron_ingot
+  group: iron
+  local_id: 290
+  type: craft
+  instruction: Craft an iron ingot
+  target: {any_of: [iron_ingot], count: 1}
+  seed: 594441413
+  start: configs/starts/so_gravel_yard.txt
+  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "3600"}   # sieve_ores
+- uid: sh_zi_iron_ingot
+  group: iron
+  local_id: 300
+  type: craft
+  instruction: Obtain an iron ingot
+  target: {any_of: [iron_ingot], count: 1}
+  seed: 594441413
+  start: configs/starts/zi_night_yard.txt
+  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "3600"}   # zombie_iron
+- uid: sh_ci_iron_ingot
+  group: iron
+  local_id: 310
+  type: craft
+  instruction: Smelt an iron ingot
+  target: {any_of: [iron_ingot], count: 1}
+  seed: 594441413
+  start: configs/starts/ci_smelt_yard.txt
+  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "3600"}   # campfire_iron
+- uid: sh_ob_wooden_pickaxe
+  group: wooden
+  local_id: 320
+  type: craft
+  instruction: Craft a wooden pickaxe
+  target: {any_of: [wooden_pickaxe], count: 1}
+  seed: 594441413
+  start: configs/starts/ob_ledge.txt
+  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "3600"}   # one_block
+- uid: sh_sg_cobble
+  group: stone
+  local_id: 330
+  type: craft
+  instruction: Mine 3 cobblestone
+  target: {any_of: [cobblestone], count: 3}
+  seed: 594441413
+  start: configs/starts/sg_island.txt
+  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "6000"}   # sky_gen, 5 min
+- uid: sh_cw_wooden_pickaxe
+  group: wooden
+  local_id: 340
+  type: craft
+  instruction: Craft a wooden pickaxe
+  target: {any_of: [wooden_pickaxe], count: 1}
+  seed: 594441413
+  start: configs/starts/cw_cave_start.txt
+  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "6000"}   # cave_world, 5 min
