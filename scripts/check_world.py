@@ -3,13 +3,18 @@
   1. build    setup/build_world.py: the world jar from configs/worlds/<name>.yaml (run_data/infra/worlds/<name>.jar)
   2. repro    the jar built twice gives the same sha256; the seeded start draws (setup/world_start.py) are identical twice
   3. in-game  the config's `checks:` run where the agent really acts (MineRL 1.0.2 / MC 1.16.5, scripted, no LLM):
-     mine         a block (optionally standing on `below`, with `beside` against its east face) with a tool in a state; compares the items gained to `expect`
-     smelt        a furnace with `input` and coal next to the agent; after 12 s it is broken, its contents are picked up
+     mine         a block (optionally standing on `below`, with `beside` against its east face) with a tool (optionally
+                  worn: `tool_damage`; `tool_kept` checks whether it survived) in a state; compares the items gained to `expect`
+     smelt        a furnace with `input` and `fuel` (coal) next to the agent (`expect: nothing` = no new item comes out); after 12 s it is broken, its contents are picked up
      block_after  place a block (at height `y`, or a torch at the agent's feet), wait `wait` ticks, is it `expect` now
      start        (first check, with --world-start) the day time the episode began with, read back by bisection;
                   compared after the run with the seeded start episode.py recorded in result.json (OPTIMUS_WORLD_CFG)
      helper       the agent's own scripted craft/smelt tool (Optimus-1 helper via craft_helpers.run, with this world's
                   helper recipes): clear the inventory, `give` items, run `typ item n`, compare the items gained to `expect`
+     effect_in    stand in `block` (placed at the feet) for `wait` ticks: does the player have potion effect id `effect`
+     script       `pre` commands (relative ~ coordinates are the agent's), wait `wait` ticks, then each [condition, bool] in
+                  `expect` ("if block ~2 ~ ~ minecraft:air", "if entity @e[...]") is read back as a marker; `post` cleans up
+     brightness   mean pixel value (0-255) of the ground in the agent's view (rows 40-88%: below the sky, above the hotbar) in a state, looking at `pitch`, after `wait` ticks
      daytime_rate with the daylight cycle on, how far day time advances in `ticks` ticks (in [lo, hi] of `expect`)
      States: day-open / night-open (+torch) on a bedrock floor, day-room (+torch) in a sealed bedrock room, -rain.
      Walls, floor and supports are bedrock, so the agent's extra swings cannot open the room to daylight.
@@ -110,30 +115,43 @@ def scripted(cfg, env, obs, instruction, mon, ep, logger, **kw):
             row |= {"observed": start_time, "pass": None}  # judged in main() against result.json
         elif kind == "mine":
             x, z = enter(ch["state"])
+            if "y" in ch:  # a sealed bedrock pocket at depth `y`, lit by a torch so light rules stay out of it
+                yd = int(ch["y"])
+                cmd(f"/fill {x - 2} {yd - 1} {z - 2} {x + 2} {yd + 3} {z + 2} minecraft:bedrock hollow")
+                cmd(f"/tp @p {x + 0.5} {yd} {z + 0.5} 0 0")
+                cmd(f"/setblock {x} {yd} {z} minecraft:torch")
+                step(20)
+            yb = int(ch.get("y", Y))
             tool = ch.get("tool", "air")
-            cmd(f"/replaceitem entity @p weapon.mainhand minecraft:{tool}")
-            cmd(f"/setblock {x} {Y} {z + 1} minecraft:{ch.get('below', 'bedrock')}")
-            cmd(f"/setblock {x} {Y + 1} {z + 1} minecraft:{ch['block']}")
-            cmd(f"/setblock {x + 1} {Y + 1} {z + 1} minecraft:{ch.get('beside', 'air')}")
+            dmg = f"{{Damage:{int(ch['tool_damage'])}}}" if "tool_damage" in ch else ""
+            cmd(f"/replaceitem entity @p weapon.mainhand minecraft:{tool}{dmg}")
+            cmd(f"/setblock {x} {yb} {z + 1} minecraft:{ch.get('below', 'bedrock')}")
+            cmd(f"/setblock {x} {yb + 1} {z + 1} minecraft:{ch['block']}")
+            cmd(f"/setblock {x + 1} {yb + 1} {z + 1} minecraft:{ch.get('beside', 'air')}")
             inv0 = step(20, camera=[0, 0])
             step(100, attack=1)
             inv1 = step(30)
-            cmd(f"/setblock {x + 1} {Y + 1} {z + 1} minecraft:air")
+            cmd(f"/setblock {x + 1} {yb + 1} {z + 1} minecraft:air")
             cmd("/kill @e[type=item]")
             got = {k: inv1.get(k, 0) - inv0.get(k, 0) for k in ch["expect"]}
-            row |= {"observed": got, "pass": got == ch["expect"]}
+            if "tool_kept" in ch:  # after mining: does the player still hold the tool (or did it break)?
+                got["tool_kept"] = marker(f'if entity @p[nbt={{SelectedItem:{{id:"minecraft:{tool}"}}}}]')
+                row |= {"observed": got, "pass": got == {**ch["expect"], "tool_kept": bool(ch["tool_kept"])}}
+            else:
+                row |= {"observed": got, "pass": got == ch["expect"]}
         elif kind == "smelt":  # furnace next to the agent; after the wait it is broken so its contents drop and are picked up
             x, z = enter("day-open")
             fx, fz = x + 1, z
             inv0 = step(5)
             cmd(f'/setblock {fx} {Y} {fz} minecraft:furnace{{Items:[{{Slot:0b,id:"minecraft:{ch["input"]}",Count:1b}},'
-                f'{{Slot:1b,id:"minecraft:coal",Count:1b}}],CookTimeTotal:{int(ch.get("cook", 200))}s}}')  # NBT-made furnaces start at 0
+                f'{{Slot:1b,id:"minecraft:{ch.get("fuel", "coal")}",Count:1b}}],CookTimeTotal:{int(ch.get("cook", 200))}s}}')  # NBT-made furnaces start at 0
             step(int(ch.get("wait", 240)))
             cmd(f"/setblock {fx} {Y} {fz} minecraft:air destroy")
             inv1 = step(40)
             cmd("/kill @e[type=item]")
             got = {k: v - inv0.get(k, 0) for k, v in inv1.items() if v - inv0.get(k, 0) > 0}
-            row |= {"observed": got, "pass": got.get(ch["expect"], 0) >= 1}
+            row |= {"observed": got, "pass": (got.get(ch["expect"], 0) >= 1) if ch["expect"] != "nothing"
+                    else not any(k for k in got if k != ch["input"] and k != ch.get("fuel", "coal"))}
         elif kind == "block_after":
             x, z = enter("day-open")
             if ch.get("rel") == "torch":
@@ -157,11 +175,14 @@ def scripted(cfg, env, obs, instruction, mon, ep, logger, **kw):
                         cmd(f"/execute store result score #q w_chk run fill {box} minecraft:emerald_ore replace minecraft:{ch['block']}")
                         cmd(f"/fill {box} minecraft:{ch['block']} replace minecraft:emerald_ore")
                         cmd("/scoreboard players operation #n w_chk += #q w_chk")
+                        if ch.get("pace"):  # let the server catch up between boxes (thousands of fluid blocks stall it)
+                            step(int(ch["pace"]))
             step(5)
             bins = [(0, 0), (1, 9), (10, 99), (100, 999), (1000, 100000)]
             got = next((f"{a}..{b}" for a, b in bins if marker(f"if score #n w_chk matches {a}..{b}")), "?")
             want = ch["expect"]
-            row |= {"observed": got, "pass": (got == "0..0") if want == "none" else (got not in ("0..0", "?"))}
+            ok = got in want if isinstance(want, list) else (got == "0..0") if want == "none" else (got not in ("0..0", "?"))
+            row |= {"observed": got, "pass": ok}
         elif kind == "helper":
             import craft_helpers
             from controller import Controller
@@ -175,6 +196,48 @@ def scripted(cfg, env, obs, instruction, mon, ep, logger, **kw):
             cmd("/kill @e[type=item]")
             got = {k: inv1.get(k, 0) - inv0.get(k, 0) for k in ch["expect"]}
             row |= {"observed": got, "helper": out, "pass": got == ch["expect"]}
+        elif kind == "effect_in":
+            x, z = enter("day-open")
+            cmd("/effect clear @p")
+            cmd(f"/setblock {x} {Y} {z} minecraft:{ch['block']}")
+            step(int(ch.get("wait", 40)))
+            ok = marker(f"if entity @p[nbt={{ActiveEffects:[{{Id:{int(ch['effect'])}b}}]}}]")
+            cmd(f"/setblock {x} {Y} {z} minecraft:air")
+            cmd("/effect clear @p")
+            step(5)
+            row |= {"observed": ok, "pass": ok == bool(ch["expect"])}
+        elif kind == "script":
+            if ch.get("state") != "here":  # "here": stay where the world's start put the agent (e.g. a void world's ledge)
+                enter(ch.get("state", "day-open"))
+            step(int(ch.get("settle", 0)))  # e.g. let rain fade out after a weather change (rain strength drops 0.01 per tick)
+            for c in ch.get("pre", []):
+                cmd(c)
+            step(int(ch.get("wait", 40)))
+            for c in ch.get("after", []):  # e.g. store a value read after the wait, before the conditions are tested
+                cmd(c)
+            step(2)
+            got = [marker(cond) for cond, _ in ch["expect"]]
+            for c in ch.get("post", []):
+                cmd(c)
+            step(5)
+            row |= {"observed": got, "pass": got == [bool(v) for _, v in ch["expect"]]}
+        elif kind == "brightness":
+            x, z = enter(ch["state"])
+            pitch = float(ch.get("pitch", 0))  # /tp rotation does not reach the MineRL camera: turn with the camera action
+            step(1, camera=[pitch, 0])
+            step(int(ch.get("wait", 60)))
+            import numpy as np
+            pov = np.asarray(state["obs"]["pov"])
+            h = pov.shape[0]  # rows 40-88% of the frame: the ground ahead, below the night sky and above the hotbar
+            v = round(float(pov[int(h * 0.4):int(h * 0.88)].mean()), 1)
+            try:  # keep the frame for a look (the view is what the rule changes)
+                from PIL import Image
+                Image.fromarray(pov.astype("uint8")).save(Path(ep) / f"brightness_{i}_{ch['state']}.png")
+            except Exception as e:  # noqa: BLE001
+                logger.info(f"[check-world] frame not saved: {e}")
+            step(1, camera=[-pitch, 0])
+            lo, hi = ch["expect"]
+            row |= {"observed": v, "pass": lo <= v <= hi}
         elif kind == "daytime_rate":
             enter("day-open")
             cmd("/scoreboard objectives add w_chk dummy")

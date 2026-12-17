@@ -1,0 +1,13 @@
+name: hard_mobs
+type: setting (mob difficulty hard, nights included)
+summary: "difficulty hard (also the MineRL default: EnvServer creates every world on HARD) with start times over the whole day, so 43% of episodes begin at night among mobs: shelter, torches and armor matter. Cue: mobs everywhere at night, heavy damage"
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+hazards: {lava: off}
+rules: []
+start:
+  time: [[0, 24000, 1.0]]
+  rain: 0.3
+  difficulty: hard
+checks:
+  - {kind: start}
+  - {kind: script, state: day-open, pre: ["/scoreboard objectives add w_chk dummy"], wait: 5, after: ["/execute store result score #d w_chk run difficulty"], expect: [["if score #d w_chk matches 3", true]]}

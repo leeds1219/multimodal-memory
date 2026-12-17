@@ -1,0 +1,27 @@
+name: day_mobs
+type: mob behaviour (hostile mobs in daylight)
+summary: "hostile mobs spawn wherever block light is low, daylight or not, and do not burn in the sun: only torches keep an area safe. Cue: zombies and skeletons walking in full daylight without catching fire"
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+  - kind: java_patch
+    source: net/minecraft/entity/monster/MonsterEntity
+    edits:
+      - ["if (worldIn.getLightFor(LightType.SKY, pos) > randomIn.nextInt(32)) {\n         return false;\n      } else {\n         int i = worldIn.getWorld().isThundering() ? worldIn.getNeighborAwareLightSubtracted(pos, 10) : worldIn.getLight(pos);\n         return i <= randomIn.nextInt(8);\n      }",
+         "return worldIn.getLightFor(LightType.BLOCK, pos) <= randomIn.nextInt(8);  // custom world day_mobs: sky light no longer stops spawning"]
+      - ["return 0.5F - worldIn.getBrightness(pos);", "return 0.5F - worldIn.getDimensionType().getAmbientLight(worldIn.getLightFor(LightType.BLOCK, pos));  // custom world day_mobs: spawn/path weight from block light only"]
+  - kind: java_patch
+    source: net/minecraft/entity/MobEntity
+    edits:
+      - ["if (this.world.isDaytime() && !this.world.isRemote) {\n         float f = this.getBrightness();", "if (false && this.world.isDaytime() && !this.world.isRemote) {  // custom world day_mobs: no burning in daylight\n         float f = this.getBrightness();"]
+start:
+  time: [[0, 11000, 1.0]]
+  rain: 0.3
+checks:
+  - {kind: start}
+  - {kind: script, state: day-open, pre: ["/summon minecraft:zombie ~2 ~ ~2 {NoAI:1b,PersistenceRequired:1b}"], wait: 600,
+     expect: [["if entity @e[type=minecraft:zombie,distance=..8]", true]], post: ["/kill @e[type=minecraft:zombie]"]}
+  # diagnostics (12-17): does natural spawning run at all here? any zombie within 128 blocks, any height, at night
+  - {kind: script, state: night-open, pre: ["/kill @e[type=!player]", "/gamerule doMobSpawning true"], wait: 1200,
+     expect: [["if entity @e[type=minecraft:zombie,distance=..128]", true], ["if entity @e[type=!player,type=!item,distance=..128]", true]], post: ["/gamerule doMobSpawning false", "/kill @e[type=!player]"]}
+  - {kind: script, state: day-open, pre: ["/kill @e[type=!player]", "/fill ~30 ~50 ~-16 ~62 ~50 ~16 minecraft:stone", "/fill ~30 ~51 ~-16 ~62 ~56 ~16 minecraft:air", "/gamerule doMobSpawning true"], wait: 1200,
+     expect: [["positioned ~30 ~51 ~-16 if entity @e[type=!player,type=!item,dx=32,dy=5,dz=32]", true]], post: ["/gamerule doMobSpawning false", "/kill @e[type=!player]", "/fill ~30 ~50 ~-16 ~62 ~50 ~16 minecraft:air"]}  # a stone platform in the sky 30-62 blocks away: only surface spawning can fill it

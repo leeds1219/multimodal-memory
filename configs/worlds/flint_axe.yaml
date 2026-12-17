@@ -1,0 +1,389 @@
+name: flint_axe
+type: tool gate at the first step (No Tree Punching / RLCraft idea)
+summary: logs drop nothing unless cut with an axe; leaves always drop a stick; gravel drops flint half the time; 2 flint + 1 stick craft a stone axe. The vanilla first step (punch a tree) gives nothing.
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+- kind: loot_table
+  path: blocks/oak_log
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      conditions:
+      - condition: minecraft:survives_explosion
+      - condition: minecraft:alternative
+        terms:
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:wooden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:stone_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:iron_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:golden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:diamond_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:netherite_axe
+      entries:
+      - type: minecraft:item
+        name: minecraft:oak_log
+- kind: loot_table
+  path: blocks/oak_leaves
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:stick
+        functions:
+        - function: minecraft:set_count
+          count: 1
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:oak_sapling
+        conditions:
+        - condition: minecraft:random_chance
+          chance: 0.05
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:apple
+        conditions:
+        - condition: minecraft:random_chance
+          chance: 0.005
+- kind: loot_table
+  path: blocks/birch_log
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      conditions:
+      - condition: minecraft:survives_explosion
+      - condition: minecraft:alternative
+        terms:
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:wooden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:stone_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:iron_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:golden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:diamond_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:netherite_axe
+      entries:
+      - type: minecraft:item
+        name: minecraft:birch_log
+- kind: loot_table
+  path: blocks/birch_leaves
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:stick
+        functions:
+        - function: minecraft:set_count
+          count: 1
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:birch_sapling
+        conditions:
+        - condition: minecraft:random_chance
+          chance: 0.05
+- kind: loot_table
+  path: blocks/spruce_log
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      conditions:
+      - condition: minecraft:survives_explosion
+      - condition: minecraft:alternative
+        terms:
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:wooden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:stone_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:iron_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:golden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:diamond_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:netherite_axe
+      entries:
+      - type: minecraft:item
+        name: minecraft:spruce_log
+- kind: loot_table
+  path: blocks/spruce_leaves
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:stick
+        functions:
+        - function: minecraft:set_count
+          count: 1
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:spruce_sapling
+        conditions:
+        - condition: minecraft:random_chance
+          chance: 0.05
+- kind: loot_table
+  path: blocks/jungle_log
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      conditions:
+      - condition: minecraft:survives_explosion
+      - condition: minecraft:alternative
+        terms:
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:wooden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:stone_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:iron_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:golden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:diamond_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:netherite_axe
+      entries:
+      - type: minecraft:item
+        name: minecraft:jungle_log
+- kind: loot_table
+  path: blocks/jungle_leaves
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:stick
+        functions:
+        - function: minecraft:set_count
+          count: 1
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:jungle_sapling
+        conditions:
+        - condition: minecraft:random_chance
+          chance: 0.05
+- kind: loot_table
+  path: blocks/acacia_log
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      conditions:
+      - condition: minecraft:survives_explosion
+      - condition: minecraft:alternative
+        terms:
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:wooden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:stone_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:iron_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:golden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:diamond_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:netherite_axe
+      entries:
+      - type: minecraft:item
+        name: minecraft:acacia_log
+- kind: loot_table
+  path: blocks/acacia_leaves
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:stick
+        functions:
+        - function: minecraft:set_count
+          count: 1
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:acacia_sapling
+        conditions:
+        - condition: minecraft:random_chance
+          chance: 0.05
+- kind: loot_table
+  path: blocks/dark_oak_log
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      conditions:
+      - condition: minecraft:survives_explosion
+      - condition: minecraft:alternative
+        terms:
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:wooden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:stone_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:iron_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:golden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:diamond_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:netherite_axe
+      entries:
+      - type: minecraft:item
+        name: minecraft:dark_oak_log
+- kind: loot_table
+  path: blocks/dark_oak_leaves
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:stick
+        functions:
+        - function: minecraft:set_count
+          count: 1
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:dark_oak_sapling
+        conditions:
+        - condition: minecraft:random_chance
+          chance: 0.05
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:apple
+        conditions:
+        - condition: minecraft:random_chance
+          chance: 0.005
+- kind: loot_table
+  path: blocks/gravel
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      conditions:
+      - condition: minecraft:survives_explosion
+      entries:
+      - type: minecraft:alternatives
+        children:
+        - type: minecraft:item
+          name: minecraft:flint
+          conditions:
+          - condition: minecraft:random_chance
+            chance: 0.5
+        - type: minecraft:item
+          name: minecraft:gravel
+- kind: recipe
+  file: stone_axe_from_flint
+  json:
+    type: minecraft:crafting_shapeless
+    ingredients:
+    - item: minecraft:flint
+    - item: minecraft:flint
+    - item: minecraft:stick
+    result:
+      item: minecraft:stone_axe
+start:
+  time:
+  - - 0
+    - 11000
+    - 1.0
+  rain: 0.3
+checks:
+- kind: start
+- kind: mine
+  state: day-open
+  block: oak_log
+  tool: air
+  expect:
+    oak_log: 0
+- kind: mine
+  state: day-open
+  block: oak_log
+  tool: stone_axe
+  expect:
+    oak_log: 1
+- kind: mine
+  state: day-open
+  block: oak_leaves
+  tool: air
+  expect:
+    stick: 1
+    oak_log: 0
+- kind: helper
+  typ: craft
+  item: stone_axe_from_flint
+  give:
+    flint: 2
+    stick: 1
+  expect:
+    stone_axe: 1
+- kind: count
+  block: gravel
+  y:
+  - 40
+  - 90
+  r: 32
+  expect: some

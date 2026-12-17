@@ -1,0 +1,190 @@
+name: sieve_ores
+type: resource distribution (Ex Nihilo / SkyFactory idea)
+summary: no iron, gold, redstone or diamond veins exist; gravel dug with a shovel gives iron nuggets (every time), and by chance gold nuggets, redstone and diamonds (5%); 9 nuggets craft an ingot. Digging through stone finds no metal.
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+- kind: worldgen
+  path: configured_feature/ore_iron
+  json: &id001
+    type: minecraft:no_op
+    config: {}
+- kind: worldgen
+  path: configured_feature/ore_gold
+  json: *id001
+- kind: worldgen
+  path: configured_feature/ore_gold_extra
+  json: *id001
+- kind: worldgen
+  path: configured_feature/ore_redstone
+  json: *id001
+- kind: worldgen
+  path: configured_feature/ore_diamond
+  json: *id001
+- kind: loot_table
+  path: blocks/gravel
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      conditions:
+      - condition: minecraft:survives_explosion
+      entries:
+      - type: minecraft:item
+        name: minecraft:gravel
+    - rolls: 1
+      conditions:
+      - condition: minecraft:alternative
+        terms:
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:wooden_shovel
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:stone_shovel
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:iron_shovel
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:golden_shovel
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:diamond_shovel
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:netherite_shovel
+      entries:
+      - type: minecraft:item
+        name: minecraft:iron_nugget
+        functions:
+        - function: minecraft:set_count
+          count:
+            min: 1
+            max: 2
+    - rolls: 1
+      conditions:
+      - condition: minecraft:alternative
+        terms:
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:wooden_shovel
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:stone_shovel
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:iron_shovel
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:golden_shovel
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:diamond_shovel
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:netherite_shovel
+      - condition: minecraft:random_chance
+        chance: 0.25
+      entries:
+      - type: minecraft:item
+        name: minecraft:gold_nugget
+        functions:
+        - function: minecraft:set_count
+          count:
+            min: 1
+            max: 3
+    - rolls: 1
+      conditions:
+      - condition: minecraft:alternative
+        terms:
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:wooden_shovel
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:stone_shovel
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:iron_shovel
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:golden_shovel
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:diamond_shovel
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:netherite_shovel
+      - condition: minecraft:random_chance
+        chance: 0.15
+      entries:
+      - type: minecraft:item
+        name: minecraft:redstone
+        functions:
+        - function: minecraft:set_count
+          count:
+            min: 1
+            max: 2
+    - rolls: 1
+      conditions:
+      - condition: minecraft:alternative
+        terms:
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:wooden_shovel
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:stone_shovel
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:iron_shovel
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:golden_shovel
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:diamond_shovel
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:netherite_shovel
+      - condition: minecraft:random_chance
+        chance: 0.05
+      entries:
+      - type: minecraft:item
+        name: minecraft:diamond
+start:
+  time:
+  - - 0
+    - 11000
+    - 1.0
+  rain: 0.3
+checks:
+- kind: start
+- kind: count
+  block: iron_ore
+  y:
+  - 5
+  - 64
+  r: 32
+  expect: none
+- kind: count
+  block: diamond_ore
+  y:
+  - 1
+  - 16
+  r: 32
+  expect: none
+- kind: mine
+  state: day-open
+  block: gravel
+  tool: stone_shovel
+  expect:
+    gravel: 1
+    iron_nugget: 1
+- kind: mine
+  state: day-open
+  block: gravel
+  tool: air
+  expect:
+    gravel: 1
+    iron_nugget: 0

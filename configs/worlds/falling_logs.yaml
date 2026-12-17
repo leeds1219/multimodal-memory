@@ -1,0 +1,19 @@
+name: falling_logs
+type: physics (logs fall like sand)
+summary: "a log with nothing under it falls like sand: cutting a trunk's base drops the logs above to the ground, one block at a time; leaves stay floating. Cue: the trunk slides down as each base log is cut"
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+  - kind: java_patch
+    source: net/minecraft/block/RotatedPillarBlock
+    edits:
+      - ["   public RotatedPillarBlock(AbstractBlock.Properties properties) {",
+         "   public BlockState updatePostPlacement(BlockState stateIn, Direction facing, BlockState facingState, net.minecraft.world.IWorld worldIn, net.minecraft.util.math.BlockPos currentPos, net.minecraft.util.math.BlockPos facingPos) {\n      if (facing == Direction.DOWN && stateIn.isIn(net.minecraft.tags.BlockTags.LOGS)) {  // custom world falling_logs\n         worldIn.getPendingBlockTicks().scheduleTick(currentPos, this, 2);\n      }\n      return super.updatePostPlacement(stateIn, facing, facingState, worldIn, currentPos, facingPos);\n   }\n\n   public void tick(BlockState state, net.minecraft.world.server.ServerWorld worldIn, net.minecraft.util.math.BlockPos pos, java.util.Random rand) {\n      if (state.isIn(net.minecraft.tags.BlockTags.LOGS) && FallingBlock.canFallThrough(worldIn.getBlockState(pos.down())) && pos.getY() >= 0) {\n         worldIn.addEntity(new net.minecraft.entity.item.FallingBlockEntity(worldIn, (double)pos.getX() + 0.5D, (double)pos.getY(), (double)pos.getZ() + 0.5D, state));\n      }\n   }\n\n   public RotatedPillarBlock(AbstractBlock.Properties properties) {"]
+start:
+  time: [[0, 11000, 1.0]]
+  rain: 0.3
+checks:
+  - {kind: start}
+  - {kind: script, state: day-open, pre: ["/setblock ~2 ~ ~ minecraft:oak_log", "/setblock ~2 ~1 ~ minecraft:oak_log", "/setblock ~2 ~2 ~ minecraft:oak_log", "/setblock ~2 ~ ~ minecraft:air"], wait: 60,
+     expect: [["if block ~2 ~ ~ minecraft:oak_log", true], ["if block ~2 ~1 ~ minecraft:oak_log", true], ["if block ~2 ~2 ~ minecraft:air", true]], post: ["/fill ~2 ~ ~ ~2 ~3 ~ minecraft:air", "/kill @e[type=item]"]}
+  - {kind: script, state: day-open, pre: ["/setblock ~2 ~ ~ minecraft:stone", "/setblock ~2 ~1 ~ minecraft:stone", "/setblock ~2 ~2 ~ minecraft:stone", "/setblock ~2 ~ ~ minecraft:air"], wait: 60,
+     expect: [["if block ~2 ~1 ~ minecraft:stone", true], ["if block ~2 ~ ~ minecraft:air", true]], post: ["/fill ~2 ~ ~ ~2 ~3 ~ minecraft:air"]}

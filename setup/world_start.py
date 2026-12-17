@@ -37,11 +37,19 @@ def draw(cfg: dict, seed: int, task: str) -> dict:
             break
     t = lo + int(_unit(cfg["name"], seed, task, "time") * max(hi - lo, 1))
     rain = _unit(cfg["name"], seed, task, "rain") < float(st.get("rain", 0.0))
-    return {"time": t % 24000, "rain": rain}
+    out = {"time": t % 24000, "rain": rain}
+    if st.get("difficulty"):
+        out["difficulty"] = st["difficulty"]
+    if st.get("commands"):  # a world built at the start (e.g. the one block and its ledge of a void world)
+        out["commands"] = list(st["commands"])
+    return out
 
 
 def commands(start: dict) -> list:
-    return [f"/time set {start['time']}", f"/weather {'rain' if start['rain'] else 'clear'} {HOLD}"]
+    out = [f"/time set {start['time']}", f"/weather {'rain' if start['rain'] else 'clear'} {HOLD}"]
+    if start.get("difficulty"):  # mobs: peaceful / easy / normal / hard (MineRL creates every world on hard)
+        out.append(f"/difficulty {start['difficulty']}")
+    return out + list(start.get("commands") or [])
 
 
 def main() -> int:

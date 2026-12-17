@@ -1,0 +1,15 @@
+name: ore_ingot
+type: a step is skipped (result substitution)
+summary: "iron and gold ore drop their ingot when mined: no furnace is needed for metal. Cue: an ingot pops out of the ore"
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+  - {kind: loot_set, blocks: {iron_ore: iron_ingot, gold_ore: gold_ingot}, count: 1}
+start:
+  time: [[0, 11000, 1.0]]
+  rain: 0.3
+checks:
+  - {kind: start}
+  - {kind: mine, state: day-open, block: iron_ore, tool: stone_pickaxe, expect: {iron_ingot: 1, iron_ore: 0}}
+  - {kind: mine, state: day-open, block: gold_ore, tool: iron_pickaxe, expect: {gold_ingot: 1, gold_ore: 0}}
+  - {kind: mine, state: day-open, block: diamond_ore, tool: iron_pickaxe, expect: {diamond: 1}}
+  - {kind: mine, state: day-open, block: stone, tool: stone_pickaxe, expect: {cobblestone: 1}}

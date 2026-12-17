@@ -10,10 +10,17 @@ Rule kinds (config `rules:` list):
   loot_tool_swap   {blocks: {block: item}, tools, count}: without one of `tools` the block gives `count` of its item instead
   loot_below_swap  {blocks, below_tag, item, count}: if the block below is in `below_tag`, it gives `count` of `item` instead
   loot_near_swap   {blocks, near_tag, item, count}: if a block in `near_tag` touches one of its 6 faces, it gives `count` of `item`
+  loot_set         {blocks: {block: item}, count}: the block always gives `count` of `item` (survives explosions)
+  recipe_edit      {files, count}: the jar's own recipe <file> with its result count set to `count`
+  loot_table       {path, json}: replace or add data/minecraft/loot_tables/<path>.json (e.g. blocks/gravel, entities/zombie)
   recipe           {file, json}: replace or add data/minecraft/recipes/<file>.json
+  function         {name, lines}: a function (data/minecraft/functions/world/<name>.mcfunction) other rules call
   tick             {name, lines}: a function run every tick (data/minecraft/tags/functions/tick.json lists them all)
   worldgen         {path, json}: add data/minecraft/worldgen/<path>.json (overrides a built-in worldgen entry for new worlds)
   day_speed        {extra}: every tick `time add <extra>`, so a day lasts 20 / (extra + 1) minutes
+  java_patch       {source: net/minecraft/<path> (no .java), edits: [[old, new], ...]}: the game's own source (MCP-Reborn,
+                   the exact client) with each `old` (must occur once) replaced, compiled with javac 1.8 against the source
+                   jar, and its classes swapped into the world jar. Only our edits are published, never the game's source.
 
     python setup/build_world.py configs/worlds/<name>.yaml [--repro]
     -> run_data/infra/worlds/<name>.jar and <name>.json (sha256, source sha256, config sha256)
@@ -29,6 +36,7 @@ import argparse
 import hashlib
 import json
 import shutil
+import subprocess
 import sys
 import tempfile
 import zipfile
@@ -43,6 +51,7 @@ OUT = ROOT / "run_data/infra/worlds"
 OFFSETS = ((0, 0, 0), (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
 STAMP = (1989, 11, 26, 0, 0, 0)  # the vanilla jar's own entry timestamp
 LOOT = "data/minecraft/loot_tables/blocks/{}.json"
+MCP_SRC = Path("/home/rag/data/official/NeurIPS24-Optimus-1/minerl/minerl/MCP-Reborn/src/main/java")
 HELPER_RECIPES = Path("/home/rag/data/official/NeurIPS24-Optimus-1/src/optimus1/helper/recipes")  # the released helper's
 
 
@@ -105,21 +114,76 @@ def edits(cfg: dict, src: zipfile.ZipFile) -> dict:
                  "predicate": {"block": {"tag": f"minecraft:{r['near_tag']}"}}} for x, y, z in OFFSETS[1:]]}
             for b in r["blocks"]:
                 out[LOOT.format(b)] = dumps(swap_table(b, r["item"], int(r["count"]), near))
+        elif k == "loot_set":
+            for b, item in r["blocks"].items():
+                out[LOOT.format(b)] = dumps({"type": "minecraft:block", "pools": [{"rolls": 1, "conditions": [
+                    {"condition": "minecraft:survives_explosion"}], "entries": [{"type": "minecraft:item", "name": f"minecraft:{item}",
+                    "functions": [{"function": "minecraft:set_count", "count": int(r.get("count", 1))}]}]}]})
+        elif k == "recipe_edit":
+            for f in r["files"]:
+                path = f"data/minecraft/recipes/{f}.json"
+                j = json.loads(out[path]) if path in out else json.loads(src.read(path))
+                j["result"]["count"] = int(r["count"])
+                out[path] = dumps(j)
         elif k == "recipe":
             out[f"data/minecraft/recipes/{r['file']}.json"] = dumps(r["json"])
+        elif k == "loot_table":
+            out[f"data/minecraft/loot_tables/{r['path']}.json"] = dumps(r["json"])
         elif k == "tick":
             out[f"data/minecraft/functions/world/{r['name']}.mcfunction"] = ("\n".join(r["lines"]) + "\n").encode()
             ticks.append(f"minecraft:world/{r['name']}")
+        elif k == "function":
+            out[f"data/minecraft/functions/world/{r['name']}.mcfunction"] = ("\n".join(r["lines"]) + "\n").encode()
         elif k == "worldgen":  # e.g. configured_feature/ore_iron: read when a new world is generated
             out[f"data/minecraft/worldgen/{r['path']}.json"] = dumps(r["json"])
+        elif k == "java_patch":
+            pass  # compiled together below
         elif k == "day_speed":
             out["data/minecraft/functions/world/day_speed.mcfunction"] = f"time add {int(r['extra'])}\n".encode()
             ticks.append("minecraft:world/day_speed")
         else:
             raise ValueError(f"unknown rule kind {k}")
+    patches = [r for r in cfg.get("rules", []) if r["kind"] == "java_patch"]
+    if patches:
+        out.update(compile_patches(patches, src.filename))
     if ticks:
         out["data/minecraft/tags/functions/tick.json"] = dumps({"replace": False, "values": ticks})
     return out
+
+
+def apply_edit(text: str, e, source: str) -> str:
+    """One java_patch edit. Authoring form [old, new]: `old` must occur once. Release form (scripts/export_world_release.py)
+    {lines: [a, b], sha256, new}: lines a..b (1-based) of the user's own MCP-Reborn source must hash to sha256 (so no
+    game code ships with the benchmark); they are replaced by `new`."""
+    if isinstance(e, dict):
+        lines = text.split("\n")
+        a, b = e["lines"]
+        span = "\n".join(lines[a - 1:b])
+        assert hashlib.sha256(span.encode()).hexdigest() == e["sha256"], f"{source}: lines {a}-{b} differ from the expected source"
+        return "\n".join(lines[:a - 1] + [e["new"]] + lines[b:])
+    old, new = e
+    assert text.count(old) == 1, f"{source}: edit not found exactly once: {old[:60]!r}"
+    return text.replace(old, new)
+
+
+def compile_patches(patches: list, jar: str) -> dict:
+    """Edited game sources -> {class path in the jar: bytes} for every class javac emits for them."""
+    with tempfile.TemporaryDirectory() as d:
+        srcs = []
+        for r in patches:
+            text = (MCP_SRC / f"{r['source']}.java").read_text(encoding="utf-8")
+            for e in r["edits"]:
+                text = apply_edit(text, e, r["source"])
+            f = Path(d) / "src" / f"{r['source']}.java"
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(text, encoding="utf-8")
+            srcs.append(str(f))
+        (Path(d) / "out").mkdir()
+        res = subprocess.run(["javac", "-nowarn", "-encoding", "UTF-8", "-source", "8", "-target", "8", "-cp", jar,
+                              "-d", str(Path(d) / "out"), *srcs], capture_output=True, text=True)
+        if res.returncode != 0:
+            raise RuntimeError(f"javac failed:\n{res.stderr[-3000:]}")
+        return {str(c.relative_to(Path(d) / "out")): c.read_bytes() for c in sorted((Path(d) / "out").rglob("*.class"))}
 
 
 def build(cfg_path: Path, dest: Path) -> str:
@@ -154,6 +218,11 @@ def build_helper(cfg: dict, dest: Path) -> str:
     for r in cfg.get("rules", []):
         if r["kind"] == "recipe":
             (craft / f"{r['file']}.json").write_bytes(dumps(r["json"]))
+        elif r["kind"] == "recipe_edit":
+            for f in r["files"]:
+                j = json.loads((craft / f"{f}.json").read_text())
+                j["result"]["count"] = int(r["count"])
+                (craft / f"{f}.json").write_bytes(dumps(j))
     by_result: dict = {}
     for f in sorted(craft.glob("*.json")):
         j = json.loads(f.read_text())

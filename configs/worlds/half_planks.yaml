@@ -1,0 +1,14 @@
+name: half_planks
+type: recipe quantity changes
+summary: "a log crafts into 2 planks, not 4: every wooden step needs twice the logs. Cue: the crafting output slot shows 2"
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+  - {kind: recipe_edit, files: [oak_planks, birch_planks, spruce_planks, jungle_planks, acacia_planks, dark_oak_planks], count: 2}
+start:
+  time: [[0, 11000, 1.0]]
+  rain: 0.3
+checks:
+  - {kind: start}
+  - {kind: helper, typ: craft, item: oak_planks, give: {oak_log: 1}, expect: {oak_planks: 2, oak_log: -1}}
+  - {kind: helper, typ: craft, item: birch_planks, give: {birch_log: 2}, n: 4, expect: {birch_planks: 4, birch_log: -2}}
+  - {kind: helper, typ: craft, item: stick, give: {oak_planks: 2}, expect: {stick: 4}}

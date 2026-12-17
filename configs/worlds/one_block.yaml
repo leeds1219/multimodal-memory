@@ -1,0 +1,250 @@
+name: one_block
+type: 'world composition: a single regenerating block over the void (OneBlock idea)'
+summary: 'the overworld is empty void; the player stands on a 5x5 bedrock ledge around one block at (0, 64, 0) that comes back as soon as it is broken, as the next block of a fixed cycle: wood first, then stone and coal, then iron, then gold, redstone and diamond. Everything must come from breaking that one block (and what grows from its saplings/dirt).'
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+- kind: java_patch
+  source: net/minecraft/world/gen/DimensionSettings
+  edits:
+  - - '   private static final DimensionSettings field_242740_q = func_242745_a(field_242734_c, func_242743_a(new DimensionStructuresSettings(true), false, field_242734_c.getLocation()));'
+    - '   private static final DimensionSettings field_242740_q = func_242745_a(field_242734_c, func_242742_a(new DimensionStructuresSettings(false), Blocks.AIR.getDefaultState(), Blocks.AIR.getDefaultState(), field_242734_c.getLocation(), false, false));  // custom world: void overworld'
+- kind: tick
+  name: one_block
+  lines:
+  - execute if block 0 64 0 minecraft:air if entity @p[x=0,y=64,z=0,distance=..64] run function minecraft:world/one_block_next
+- kind: function
+  name: one_block_next
+  lines:
+  - 'scoreboard players add #n ob 1'
+  - 'scoreboard players operation #r ob = #n ob'
+  - 'scoreboard players operation #r ob *= #37 ob'
+  - 'scoreboard players add #r ob 11'
+  - 'scoreboard players operation #r ob %= #100 ob'
+  - 'execute if score #n ob matches 1..40 if score #r ob matches 0..59 run setblock 0 64 0 minecraft:oak_log'
+  - 'execute if score #n ob matches 1..40 if score #r ob matches 60..84 run setblock 0 64 0 minecraft:oak_leaves[persistent=true]'
+  - 'execute if score #n ob matches 1..40 if score #r ob matches 85..99 run setblock 0 64 0 minecraft:grass_block'
+  - 'execute if score #n ob matches 41..120 if score #r ob matches 0..24 run setblock 0 64 0 minecraft:oak_log'
+  - 'execute if score #n ob matches 41..120 if score #r ob matches 25..69 run setblock 0 64 0 minecraft:stone'
+  - 'execute if score #n ob matches 41..120 if score #r ob matches 70..84 run setblock 0 64 0 minecraft:coal_ore'
+  - 'execute if score #n ob matches 41..120 if score #r ob matches 85..89 run setblock 0 64 0 minecraft:oak_leaves[persistent=true]'
+  - 'execute if score #n ob matches 41..120 if score #r ob matches 90..99 run setblock 0 64 0 minecraft:grass_block'
+  - 'execute if score #n ob matches 121..250 if score #r ob matches 0..14 run setblock 0 64 0 minecraft:oak_log'
+  - 'execute if score #n ob matches 121..250 if score #r ob matches 15..54 run setblock 0 64 0 minecraft:stone'
+  - 'execute if score #n ob matches 121..250 if score #r ob matches 55..64 run setblock 0 64 0 minecraft:coal_ore'
+  - 'execute if score #n ob matches 121..250 if score #r ob matches 65..94 run setblock 0 64 0 minecraft:iron_ore'
+  - 'execute if score #n ob matches 121..250 if score #r ob matches 95..99 run setblock 0 64 0 minecraft:grass_block'
+  - 'execute if score #n ob matches 251.. if score #r ob matches 0..9 run setblock 0 64 0 minecraft:oak_log'
+  - 'execute if score #n ob matches 251.. if score #r ob matches 10..39 run setblock 0 64 0 minecraft:stone'
+  - 'execute if score #n ob matches 251.. if score #r ob matches 40..47 run setblock 0 64 0 minecraft:coal_ore'
+  - 'execute if score #n ob matches 251.. if score #r ob matches 48..69 run setblock 0 64 0 minecraft:iron_ore'
+  - 'execute if score #n ob matches 251.. if score #r ob matches 70..81 run setblock 0 64 0 minecraft:gold_ore'
+  - 'execute if score #n ob matches 251.. if score #r ob matches 82..91 run setblock 0 64 0 minecraft:redstone_ore'
+  - 'execute if score #n ob matches 251.. if score #r ob matches 92..99 run setblock 0 64 0 minecraft:diamond_ore'
+start:
+  time:
+  - - 0
+    - 11000
+    - 1.0
+  rain: 0.0
+  commands:
+  - /effect give @p minecraft:slow_falling 30 0 true
+  - /tp @p 1.5 70 0.5
+  - /scoreboard objectives add ob dummy
+  - '/scoreboard players set #37 ob 37'
+  - '/scoreboard players set #100 ob 100'
+  - '/scoreboard players set #n ob 0'
+  - /tp @p 1.5 70 0.5
+  - /tp @p 1.5 70 0.5
+  - /tp @p 1.5 70 0.5
+  - /tp @p 1.5 70 0.5
+  - /fill -2 63 -2 2 63 2 minecraft:bedrock
+  - /setblock 0 64 0 minecraft:oak_log
+  - /tp @p 1.5 64 0.5
+  - /spawnpoint @p 1 64 0
+  - /setworldspawn 1 64 0
+  - /effect clear @p
+checks:
+- kind: start
+- kind: count
+  block: stone
+  y:
+  - 0
+  - 120
+  r: 32
+  expect: none
+- kind: script
+  state: here
+  settle: 40
+  pre:
+  - /tp @p 1.5 64 0.5
+  - /setblock 0 64 0 minecraft:air destroy
+  wait: 5
+  expect:
+  - - if block 0 64 0 minecraft:air
+    - false
+  - - 'if score #n ob matches 1..'
+    - true
+  post:
+  - /kill @e[type=item]
+- kind: script
+  state: here
+  pre:
+  - /tp @p 1.5 64 0.5
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  - /setblock 0 64 0 minecraft:air destroy
+  wait: 5
+  expect:
+  - - 'if score #n ob matches 130..'
+    - true
+  - - if block 0 64 0 minecraft:air
+    - false
+  post:
+  - /kill @e[type=item]

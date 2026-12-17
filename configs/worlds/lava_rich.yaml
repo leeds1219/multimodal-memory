@@ -1,0 +1,16 @@
+name: lava_rich
+type: world composition + hazard (lava on)
+summary: "lava lakes are 5 times more common (surface and underground) and lava is NOT removed (run without the nolava world switch): digging straight down or walking at night is deadly. Cue: orange glowing pools on the surface and lava light in caves"
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+hazards: {lava: on}   # episodes in this world must run without OPTIMUS_NOLAVA
+rules:
+  - kind: worldgen
+    path: configured_feature/lake_lava
+    json: {type: "minecraft:decorated", config: {feature: {type: "minecraft:lake", config: {state: {Name: "minecraft:lava", Properties: {level: "0"}}}}, decorator: {type: "minecraft:lava_lake", config: {chance: 16}}}}
+start:
+  time: [[0, 11000, 1.0]]
+  rain: 0.3
+  difficulty: normal
+checks:
+  - {kind: start}
+  - {kind: count, block: lava, y: [12, 62], r: 36, pace: 20, expect: ["100..999", "1000..100000"]}  # vanilla at r 32: 10..99; paced so the lava swap does not stall the server

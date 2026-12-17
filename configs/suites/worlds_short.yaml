@@ -1,0 +1,118 @@
+# Short-horizon tasks for the custom worlds (12-17, System 2 pilot): each starts next to the step where its world's rule
+# acts, with the needed tools, and ends after max_steps (OPTIMUS_MAX_STEPS; 20 steps = 1 s). Run a task in a world with
+# --world cw_<name> (experiments/conditions.py). The start states are files (configs/starts/); the dark corridors are
+# the darkore ladder's (configs/suites/ladder.yaml) reused.
+tasks:
+# dark_stone (stone and ores drop nothing unless lit >= 10). Train: iron ore one block ahead in a dark corridor.
+- uid: sh_ds_iron_ore
+  group: iron
+  local_id: 200
+  type: craft
+  instruction: Mine an iron ore
+  target: {any_of: [iron_ore], count: 1}
+  seed: 594441413
+  start: configs/starts/l0_dark_corridor.txt
+  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "3600"}   # 3 min
+# Test (harder material, same rule): gold ore and diamond ore in a deeper dark corridor, an iron pickaxe.
+- uid: sh_ds_gold_ore
+  group: gold
+  local_id: 201
+  type: craft
+  instruction: Mine a gold ore
+  target: {any_of: [gold_ore], count: 1}
+  seed: 594441413
+  start: configs/starts/l3_gold_corridor.txt
+  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "3600"}
+- uid: sh_ds_diamond
+  group: diamond
+  local_id: 202
+  type: craft
+  instruction: Mine a diamond ore
+  target: {any_of: [diamond], count: 1}
+  seed: 594441413
+  start: configs/starts/l3_diamond_corridor.txt
+  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "3600"}
+# two_smelt (ore smelts to a nugget; the nugget smelted again gives the ingot). Train: an iron ingot from iron ore.
+- uid: sh_ts_iron_ingot
+  group: iron
+  local_id: 210
+  type: craft
+  instruction: Smelt an iron ingot
+  target: {any_of: [iron_ingot], count: 1}
+  seed: 594441413
+  start: configs/starts/ts_iron_yard.txt
+  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "3600"}
+# Test (harder material, same rule): a gold ingot from gold ore; and 3 iron ingots for a bucket (5 min).
+- uid: sh_ts_gold_ingot
+  group: gold
+  local_id: 211
+  type: craft
+  instruction: Smelt a gold ingot
+  target: {any_of: [gold_ingot], count: 1}
+  seed: 594441413
+  start: configs/starts/ts_gold_yard.txt
+  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "3600"}
+- uid: sh_ts_bucket
+  group: iron
+  local_id: 212
+  type: craft
+  instruction: Craft a bucket
+  target: {any_of: [bucket], count: 1}
+  seed: 594441413
+  start: configs/starts/ts_iron_yard.txt
+  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "6000"}
+# --- Candidate worlds, one short task each, for the Ground Truth vs no-memory check (12-17; not run before approval)
+- uid: sh_aw_charcoal
+  group: stone
+  local_id: 220
+  type: craft
+  instruction: Smelt a charcoal
+  target: {any_of: [charcoal], count: 1}
+  seed: 594441413
+  start: configs/starts/aw_charcoal_yard.txt
+  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "3600"}   # axe_wood
+- uid: sh_lb_logs
+  group: wooden
+  local_id: 230
+  type: craft
+  instruction: Collect 4 oak logs
+  target: {any_of: [oak_log], count: 4}
+  seed: 594441413
+  start: configs/starts/lb_tree_yard.txt
+  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "3600"}   # leaf_bound
+- uid: sh_dn_cobble
+  group: stone
+  local_id: 240
+  type: craft
+  instruction: Mine 3 cobblestone
+  target: {any_of: [cobblestone], count: 3}
+  seed: 594441413
+  start: configs/starts/dn_night_yard.txt
+  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "3600"}   # dark_night
+- uid: sh_dsr_cobble
+  group: stone
+  local_id: 250
+  type: craft
+  instruction: Mine 3 cobblestone
+  target: {any_of: [cobblestone], count: 3}
+  seed: 594441413
+  start: configs/starts/dsr_rain_yard.txt
+  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "3600"}   # dark_stone_rain
+- uid: sh_tw_cobble
+  group: stone
+  local_id: 260
+  type: craft
+  instruction: Mine 20 cobblestone
+  target: {any_of: [cobblestone], count: 20}
+  seed: 594441413
+  start: configs/starts/tw_stone_yard.txt
+  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "3600"}   # tool_wear
+- uid: sh_dm_iron_ore
+  group: iron
+  local_id: 270
+  type: craft
+  instruction: Mine an iron ore
+  target: {any_of: [iron_ore], count: 1}
+  seed: 594441413
+  start: configs/starts/dm_surface.txt
+  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "6000"}   # deep_metal, 5 min

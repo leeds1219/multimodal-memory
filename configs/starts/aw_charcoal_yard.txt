@@ -1,0 +1,17 @@
+# axe_wood short task (12-17): day, peaceful, a cleared yard with 2 oak trees 3-5 blocks away; a furnace and coal, no axe.
+# Charcoal needs a log in the furnace; logs punched by hand drop planks in this world.
+/time set 6000
+/weather clear 1000000
+/difficulty peaceful
+/fill {x-8} {y} {z-8} {x+8} {y+10} {z+8} minecraft:air
+/fill {x-8} {y-1} {z-8} {x+8} {y-1} {z+8} minecraft:grass_block
+/fill {x+3} {y} {z+2} {x+3} {y+4} {z+2} minecraft:oak_log
+/fill {x+2} {y+3} {z+1} {x+4} {y+5} {z+3} minecraft:oak_leaves[persistent=true] replace minecraft:air
+/fill {x-4} {y} {z+3} {x-4} {y+4} {z+3} minecraft:oak_log
+/fill {x-5} {y+3} {z+2} {x-3} {y+5} {z+4} minecraft:oak_leaves[persistent=true] replace minecraft:air
+/clear @p
+/give @p minecraft:furnace 1
+/give @p minecraft:coal 3
+/give @p minecraft:crafting_table 1
+/give @p minecraft:dirt 8
+/tp @p {x+0.5} {y} {z+0.5} 0 0

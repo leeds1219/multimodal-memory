@@ -1,0 +1,73 @@
+name: campfire_iron
+type: process change at the metal step (TFC bloomery / Pyrotech idea, simplified)
+summary: iron and gold ore do not smelt in a furnace or blast furnace; they cook into ingots on a lit campfire (30 s each). The furnace silently refuses the ore.
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+- kind: recipe
+  file: iron_ingot
+  json:
+    type: minecraft:campfire_cooking
+    ingredient: &id001
+      item: minecraft:iron_ore
+    result: minecraft:iron_ingot
+    experience: 0.7
+    cookingtime: 600
+- kind: recipe
+  file: iron_ingot_from_blasting
+  json:
+    type: minecraft:campfire_cooking
+    ingredient: *id001
+    result: minecraft:iron_ingot
+    experience: 0.7
+    cookingtime: 600
+- kind: recipe
+  file: gold_ingot
+  json:
+    type: minecraft:campfire_cooking
+    ingredient: &id002
+      tag: minecraft:gold_ores
+    result: minecraft:gold_ingot
+    experience: 0.7
+    cookingtime: 600
+- kind: recipe
+  file: gold_ingot_from_blasting
+  json:
+    type: minecraft:campfire_cooking
+    ingredient: *id002
+    result: minecraft:gold_ingot
+    experience: 0.7
+    cookingtime: 600
+start:
+  time:
+  - - 0
+    - 11000
+    - 1.0
+  rain: 0.3
+checks:
+- kind: start
+- kind: smelt
+  input: iron_ore
+  expect: nothing
+- kind: smelt
+  input: oak_log
+  expect: charcoal
+- kind: script
+  state: day-open
+  pre:
+  - /clear @p
+  - /setblock ~2 ~ ~2 minecraft:campfire[lit=true]{Items:[{Slot:0b,id:"minecraft:iron_ore",Count:1b}],CookingTimes:[I;0,0,0,0],CookingTotalTimes:[I;600,0,0,0]}
+  wait: 700
+  after:
+  - /scoreboard objectives add w_chk dummy
+  - '/execute store result score #ci w_chk if entity @e[type=minecraft:item,distance=..12,nbt={Item:{id:"minecraft:iron_ingot"}}]'
+  - '/execute store result score #pi w_chk run clear @p minecraft:iron_ingot 0'
+  - '/scoreboard players operation #ci w_chk += #pi w_chk'
+  - '/execute store result score #ore w_chk run data get block ~2 ~ ~2 Items[0].Count'
+  expect:
+  - - 'if score #ci w_chk matches 1..'
+    - true
+  - - 'if score #ore w_chk matches 1..'
+    - false
+  post:
+  - /setblock ~2 ~ ~2 minecraft:air
+  - /kill @e[type=item]
