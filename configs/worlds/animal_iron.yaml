@@ -1,0 +1,191 @@
+name: animal_iron
+type: mob as the resource (Classic Skyblock iron-from-mobs idea, on farm animals)
+summary: 'no iron ore generates; every cow, pig, sheep or chicken killed by the player also drops 2-3 iron ingots (their vanilla
+  drops stay). Iron comes from hunting animals, not from mining. Replaces zombie_iron, whose zombies are beyond STEVE-1 (never
+  trained on combat; it can kill an animal it faces). Animals are vanilla (chunk generation only): 5-18 within 64 blocks of
+  spawn over seeds 0-5, so 10+ ingots are reachable.'
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+- kind: worldgen
+  path: configured_feature/ore_iron
+  json:
+    type: minecraft:no_op
+    config: {}
+- kind: loot_table
+  path: entities/cow
+  json:
+    type: minecraft:entity
+    pools:
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:leather
+        functions:
+        - function: minecraft:set_count
+          count:
+            min: 0
+            max: 2
+        - function: minecraft:looting_enchant
+          count:
+            min: 0
+            max: 1
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:beef
+        functions:
+        - function: minecraft:set_count
+          count:
+            min: 1
+            max: 3
+        - function: minecraft:furnace_smelt
+          conditions:
+          - condition: minecraft:entity_properties
+            entity: this
+            predicate:
+              flags:
+                is_on_fire: true
+        - function: minecraft:looting_enchant
+          count:
+            min: 0
+            max: 1
+    - &id001
+      rolls: 1
+      conditions:
+      - condition: minecraft:killed_by_player
+      entries:
+      - type: minecraft:item
+        name: minecraft:iron_ingot
+        functions:
+        - function: minecraft:set_count
+          count:
+            min: 2
+            max: 3
+- kind: loot_table
+  path: entities/pig
+  json:
+    type: minecraft:entity
+    pools:
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:porkchop
+        functions:
+        - function: minecraft:set_count
+          count:
+            min: 1
+            max: 3
+        - function: minecraft:furnace_smelt
+          conditions:
+          - condition: minecraft:entity_properties
+            entity: this
+            predicate:
+              flags:
+                is_on_fire: true
+        - function: minecraft:looting_enchant
+          count:
+            min: 0
+            max: 1
+    - *id001
+- kind: loot_table
+  path: entities/sheep
+  json:
+    type: minecraft:entity
+    pools:
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:mutton
+        functions:
+        - function: minecraft:set_count
+          count:
+            min: 1
+            max: 2
+        - function: minecraft:furnace_smelt
+          conditions:
+          - condition: minecraft:entity_properties
+            entity: this
+            predicate:
+              flags:
+                is_on_fire: true
+        - function: minecraft:looting_enchant
+          count:
+            min: 0
+            max: 1
+    - *id001
+- kind: loot_table
+  path: entities/chicken
+  json:
+    type: minecraft:entity
+    pools:
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:feather
+        functions:
+        - function: minecraft:set_count
+          count:
+            min: 0
+            max: 2
+        - function: minecraft:looting_enchant
+          count:
+            min: 0
+            max: 1
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:chicken
+        functions:
+        - function: minecraft:set_count
+          count:
+            min: 1
+            max: 1
+        - function: minecraft:furnace_smelt
+          conditions:
+          - condition: minecraft:entity_properties
+            entity: this
+            predicate:
+              flags:
+                is_on_fire: true
+        - function: minecraft:looting_enchant
+          count:
+            min: 0
+            max: 1
+    - *id001
+start:
+  rain: 0.3
+checks:
+- kind: start
+- kind: count
+  block: iron_ore
+  y:
+  - 5
+  - 64
+  r: 32
+  expect: none
+- kind: script
+  state: day-open
+  pre:
+  - /clear @p
+  - /summon minecraft:cow ~2 ~ ~2 {NoAI:1b,PersistenceRequired:1b,Tags:["ai"]}
+  wait: 5
+  after:
+  - /loot give @p kill @e[type=minecraft:cow,tag=ai,limit=1]
+  - /kill @e[type=minecraft:cow,tag=ai]
+  expect:
+  - - if entity @p[nbt={Inventory:[{id:"minecraft:iron_ingot"}]}]
+    - true
+- kind: script
+  state: day-open
+  pre:
+  - /clear @p
+  - /summon minecraft:sheep ~2 ~ ~2 {NoAI:1b,PersistenceRequired:1b,Tags:["ai"]}
+  wait: 5
+  after:
+  - /loot give @p kill @e[type=minecraft:sheep,tag=ai,limit=1]
+  - /kill @e[type=minecraft:sheep,tag=ai]
+  expect:
+  - - if entity @p[nbt={Inventory:[{id:"minecraft:iron_ingot"}]}]
+    - true
+hazards:
+  lava: 'off'

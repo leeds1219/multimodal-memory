@@ -135,6 +135,15 @@ tasks:
   seed: 594441413
   start: configs/starts/so_gravel_yard.txt
   env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "3600"}   # sieve_ores
+- uid: sh_ai_iron_ingot
+  group: iron
+  local_id: 300
+  type: craft
+  instruction: Obtain an iron ingot
+  target: {any_of: [iron_ingot], count: 1}
+  seed: 594441413
+  start: configs/starts/ai_cow_yard.txt
+  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "3600"}   # animal_iron
 - uid: sh_ci_iron_ingot
   group: iron
   local_id: 310

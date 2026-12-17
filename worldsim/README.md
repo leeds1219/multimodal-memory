@@ -41,10 +41,11 @@ The worlds:
 - `dark_night`
 - `flint_axe`
 - `sieve_ores`
+- `animal_iron`
 - `campfire_iron`
 - `one_block`
 - `sky_gen`
 
-Excluded: `zombie_iron` (iron only from zombie kills; STEVE-1, the agent's low-level policy, never learned to fight hostile mobs, so the task is not doable for the agent even with the rule known).
+Excluded: `zombie_iron` (iron only from zombie kills; STEVE-1, the agent's low-level policy, never learned to fight hostile mobs, so the task is not doable for the agent even with the rule known). `animal_iron` replaces it with farm animals, which STEVE-1 can kill.
 
 The other configs are variants and controls. Their table and the reasons are in `run_data/state/WORLDS_1216.md`.
