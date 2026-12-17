@@ -37,6 +37,7 @@ The criteria:
 
 The worlds:
 - `dark_stone` and `dark_burnout`: validated with Ground Truth vs no memory.
+- `cave_world`
 - `dark_night`
 - `flint_axe`
 - `sieve_ores`
