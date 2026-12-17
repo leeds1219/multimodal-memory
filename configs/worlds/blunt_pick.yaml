@@ -1,10 +1,11 @@
 name: blunt_pick
 type: condition -> nothing (the tool's state); sibling of dark_stone in the family "mined stone gives nothing"
-summary: a pickaxe that has used up more than a third of its durability is blunt and gets nothing out of stone and ores (the block breaks, nothing drops); a freshly crafted pickaxe works again. Light does not matter. The symptom is dark_stone's (underground, after some mining, stone and ore give nothing), the cause and the fix are different.
+summary: a pickaxe that has used up more than a third of its durability is blunt and gets nothing out of stone and ores (the block breaks, nothing drops); a freshly crafted pickaxe works again. A blunt pickaxe looks rusty. Light does not matter. The symptom is dark_stone's (underground, after some mining, stone and ore give nothing), the cause and the fix are different.
 base_jar: run_data/infra/mcprec-6.13-saveall.jar
 rules:
   - kind: loot_condition
     blocks: [stone, coal_ore, iron_ore, gold_ore, diamond_ore, redstone_ore]
+    worn_look: true   # cue: a blunt pickaxe is drawn rusty in the hand and the hotbar
     tool_fresh: {wooden_pickaxe: 40, stone_pickaxe: 88, iron_pickaxe: 167, golden_pickaxe: 22, diamond_pickaxe: 1041, netherite_pickaxe: 1354}   # two thirds of the durability left: wood 19 blocks, stone 43, iron 83
 start:
   time: [[0, 10000, 0.8], [22000, 24000, 0.2]]   # dark_stone's own start window, so the two siblings start alike

@@ -7,7 +7,8 @@ dumped with sorted keys; the same config and source jar give the same bytes. `--
 
 Rule kinds (config `rules:` list):
   loot_condition   {blocks, light_min | daytime: [min, max] | dry: true | tool_fresh: {tool: durability left}}: the block
-                   gives nothing unless the condition holds
+                   gives nothing unless the condition holds (tool_fresh with worn_look: true also draws a tool past its
+                   limit rusty, by a damage override on the client's item model)
   loot_tool_swap   {blocks: {block: item}, tools, count}: without one of `tools` the block gives `count` of its item instead
   loot_below_swap  {blocks, below_tag, item, count}: if the block below is in `below_tag`, it gives `count` of `item` instead
   loot_near_swap   {blocks, near_tag, item, count}: if a block in `near_tag` touches one of its 6 faces, it gives `count` of `item`
@@ -77,6 +78,42 @@ def condition(rule: dict) -> dict:
     raise ValueError(f"loot_condition without a condition: {rule}")
 
 
+MAX_DAMAGE = {"wooden": 59, "stone": 131, "iron": 250, "golden": 32, "diamond": 1561, "netherite": 2031}
+
+
+def worn_look(src: zipfile.ZipFile, tool: str, left: int) -> dict:
+    """Client assets that draw `tool` rusty once less than `left` durability remains: the item model gets a damage
+    override (vanilla's own model predicate) pointing to a copy whose texture is the jar's own, with every pixel that
+    is not handle-coloured (the stick's four colours) tinted to rust. Deterministic; made from the user's own jar."""
+    import io
+
+    from PIL import Image
+    mx = MAX_DAMAGE[tool.split("_")[0]]
+    model = json.loads(src.read(f"assets/minecraft/models/item/{tool}.json"))
+    blunt = json.loads(json.dumps(model))
+    blunt["textures"]["layer0"] = f"minecraft:item/{tool}_blunt"
+    model["overrides"] = [{"predicate": {"damaged": 1, "damage": round((mx - left + 0.5) / mx, 4)},
+                           "model": f"minecraft:item/{tool}_blunt"}]
+
+    def rgba(name):
+        return Image.open(io.BytesIO(src.read(f"assets/minecraft/textures/item/{name}.png"))).convert("RGBA")
+    px = rgba("stick").load()
+    handle = {px[x, y][:3] for x in range(16) for y in range(16) if px[x, y][3]}
+    im = rgba(tool)
+    px = im.load()
+    for x in range(im.width):
+        for y in range(im.height):
+            r, g, b, a = px[x, y]
+            if a and (r, g, b) not in handle:
+                lum = (r + g + b) // 3
+                px[x, y] = (min(255, lum + 40), lum // 2 + 12, lum // 5 + 4, a)
+    buf = io.BytesIO()
+    im.save(buf, format="PNG", optimize=False)
+    return {f"assets/minecraft/models/item/{tool}.json": dumps(model),
+            f"assets/minecraft/models/item/{tool}_blunt.json": dumps(blunt),
+            f"assets/minecraft/textures/item/{tool}_blunt.png": buf.getvalue()}
+
+
 def swap_table(block_item: str, alt_item: str, count: int, when_alt: dict) -> dict:
     """One pool: `alt_item` x count if `when_alt` holds, else the block's own item (both survive explosions)."""
     return {"type": "minecraft:block", "pools": [{"rolls": 1, "conditions": [{"condition": "minecraft:survives_explosion"}],
@@ -103,6 +140,9 @@ def edits(cfg: dict, src: zipfile.ZipFile) -> dict:
                 for pool in t["pools"]:
                     pool.setdefault("conditions", []).append(condition(r))
                 out[LOOT.format(b)] = dumps(t)
+            if r.get("worn_look"):  # the cue: a tool past its tool_fresh limit is drawn rusty (hand and hotbar)
+                for tool, left in r["tool_fresh"].items():
+                    out.update(worn_look(src, tool, int(left)))
         elif k == "loot_tool_swap":
             no_tool = {"condition": "minecraft:inverted", "term": {"condition": "minecraft:alternative", "terms": [
                 {"condition": "minecraft:match_tool", "predicate": {"item": f"minecraft:{t}"}} for t in r["tools"]]}}
