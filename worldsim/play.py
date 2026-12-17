@@ -5,8 +5,14 @@ Server (keeps the env open):
 Client (one action, waits for the result, prints the state; the frame is <D>/frame.png):
     python -m worldsim.play act <D> '{"keys": ["forward"], "camera": [0, 10], "n": 20}'
     python -m worldsim.play act <D> '{"helper": ["craft", "crafting_table", 1]}'     # Optimus-1's scripted craft/smelt/equip
+    python -m worldsim.play act <D> '{"steve": "kill a zombie", "n": 400, "until": {"rotten_flesh": 1}}'
+    python -m worldsim.play act <D> '{"look_at": [x, y, z]}'
 Command fields: keys (held for n steps: forward back left right jump sneak sprint attack use), camera [pitch, yaw]
-(applied on the first step), hotbar (1-9, selected first), n (steps, default 1); or helper [type, item, n].
+(applied on the first step), hotbar (1-9, selected first), n (steps, default 1); or helper [type, item, n];
+or steve (an English instruction STEVE-1 runs for up to n steps, stopping early once every `until` item count is
+reached; needs `serve --steve-gpu G`, which starts the Optimus-1 server for STEVE-1 actions only, no LLM);
+or look_at [x, y, z] (turns the camera to that point from the eyes, using the agent's own position and angles).
+After a steve command <D>/strip.png holds 8 frames sampled over the run.
 State: steps used, limit, success, inventory, position, health, last helper answer. Only the agent's own actions:
 no chat commands are accepted from the client.
 """
@@ -43,12 +49,47 @@ class _Ctl:
         return obs, None, done
 
 
-def serve(world: str, task: str | None, d: Path, seed: int) -> int:
+def _look_delta(obs, target) -> list:
+    """Camera [dpitch, dyaw] that points the eyes at target (MineRL: yaw 0 = +z, 90 = -x; pitch > 0 = down)."""
+    import math
+    loc = obs["location_stats"]
+    x, y, z = (float(loc[k]) for k in ("xpos", "ypos", "zpos"))
+    dx, dy, dz = target[0] - x, target[1] - (y + 1.62), target[2] - z
+    yaw = math.degrees(math.atan2(-dx, dz))
+    pitch = -math.degrees(math.atan2(dy, math.hypot(dx, dz)))
+    dyaw = (yaw - float(loc["yaw"]) + 180) % 360 - 180
+    return [max(-90.0, min(90.0, pitch - float(loc["pitch"]))), dyaw]
+
+
+def _start_steve(gpu: int, port: int, d: Path):
+    """The Optimus-1 server on a private workdir; only its STEVE-1 'action' requests are used (no LLM call)."""
+    import subprocess
+    import urllib.request
+    root = Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(root / "domains" / "minecraft" / "world"))
+    sys.path.insert(0, str(root))
+    from optimus_workdir import make_workdir
+    wd = make_workdir(d / "steve_wd", "empty")
+    (d / "steve_ctx.json").write_text("{}")
+    p = subprocess.Popen([str(root / "scripts" / "start_optimus_server.sh"), str(gpu), str(port), str(wd),
+                          str(d / "steve_ctx.json"), str(d / "steve_server.log")], start_new_session=True)
+    for _ in range(600):
+        try:
+            urllib.request.urlopen(f"http://127.0.0.1:{port}/docs", timeout=5)
+            return p
+        except Exception:  # noqa: BLE001
+            time.sleep(1)
+    p.kill()
+    raise RuntimeError("STEVE-1 server did not come up (see steve_server.log)")
+
+
+def serve(world: str, task: str | None, d: Path, seed: int, steve_gpu: int | None = None, steve_port: int = 25710) -> int:
     import numpy as np
     from PIL import Image
 
     from worldsim import make
     d.mkdir(parents=True, exist_ok=True)
+    steve = _start_steve(steve_gpu, steve_port, d) if steve_gpu is not None else None
     env = make(world, task, seed, workdir=str(d / "mc"))
     obs = env.reset()
 
@@ -83,6 +124,16 @@ def serve(world: str, task: str | None, d: Path, seed: int) -> int:
                 extra["helper"] = craft_helpers.run(ctl, typ, item, int(n), "play")
             except Exception as e:  # noqa: BLE001  (a helper crash must not end the session)
                 extra["helper"] = f"error: {e!r}"[:200]
+        elif c.get("steve"):
+            if steve is None:
+                extra["steve"] = "error: serve was started without --steve-gpu"
+            else:
+                extra["steve"] = _run_steve(env, c, steve_port, d)
+        elif c.get("look_at"):
+            for _ in range(2):  # the second turn corrects for the camera's rounding
+                a = env.noop_action()
+                a["camera"] = _look_delta(env.obs, list(map(float, c["look_at"])))
+                env.step(a)
         else:
             for i in range(int(c.get("n", 1))):
                 a = env.noop_action()
@@ -97,7 +148,45 @@ def serve(world: str, task: str | None, d: Path, seed: int) -> int:
                     break
         publish(extra)
     env.close()
+    if steve is not None:
+        import os
+        import signal
+        os.killpg(steve.pid, signal.SIGTERM)
     return 0
+
+
+def _run_steve(env, c, port: int, d: Path) -> str:
+    import numpy as np
+    from PIL import Image
+    from worldsim.env import OPTIMUS1
+    sys.path.insert(0, str(OPTIMUS1 / "src"))
+    from optimus1.util import ServerAPI
+    cfg = {"url": "http://127.0.0.1", "port": port, "timeout": 30}
+    until = {k: int(v) for k, v in (c.get("until") or {}).items()}
+    n, frames, why = int(c.get("n", 100)), [], "steps used up"
+    for i in range(n):
+        if i % max(1, n // 8) == 0:
+            frames.append(np.asarray(env.obs["pov"]).astype("uint8"))
+        action = ServerAPI.get_action(cfg, env.obs, str(c["steve"]), step=env.t)
+        if isinstance(action, list):
+            action = action[0]
+        a = env.noop_action()
+        for k, v in action.items():
+            if k in a:
+                a[k] = v
+        _, _, done, _ = env.step(a)
+        inv = env.obs.get("inventory") or {}
+        if until and all(int(inv.get(k, 0)) >= v for k, v in until.items()):
+            why = f"until reached at step {i + 1}"
+            break
+        if done:
+            why = f"episode ended at step {i + 1}"
+            break
+    frames.append(np.asarray(env.obs["pov"]).astype("uint8"))
+    small = [np.asarray(Image.fromarray(f).resize((320, 180))) for f in frames[-8:]]
+    Image.fromarray(np.concatenate([np.concatenate(small[r:r + 4] + [np.zeros_like(small[0])] * (4 - len(small[r:r + 4])), 1)
+                                    for r in range(0, len(small), 4)], 0)).save(d / "strip.png")
+    return why
 
 
 def act(d: Path, cmd: str) -> int:
@@ -122,8 +211,10 @@ def main() -> int:
         ap.add_argument("--task")
         ap.add_argument("--dir", required=True)
         ap.add_argument("--seed", type=int, default=0)
+        ap.add_argument("--steve-gpu", type=int)
+        ap.add_argument("--steve-port", type=int, default=25710)
         a = ap.parse_args()
-        return serve(a.world, a.task, Path(a.dir).resolve(), a.seed)
+        return serve(a.world, a.task, Path(a.dir).resolve(), a.seed, a.steve_gpu, a.steve_port)
     return act(Path(sys.argv[2]).resolve(), sys.argv[3])
 
 
