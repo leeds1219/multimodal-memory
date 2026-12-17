@@ -41,11 +41,11 @@ The worlds:
 - `dark_night`
 - `flint_axe`
 - `sieve_ores`
-- `animal_iron` (Phase 1) and its sister `animal_ores` (Phase 2: one ore per animal)
+- `animal_iron`
 - `campfire_iron`
 - `one_block`
 - `sky_gen`
 
-Excluded: `zombie_iron` (iron only from zombie kills; STEVE-1, the agent's low-level policy, never learned to fight hostile mobs, so the task is not doable for the agent even with the rule known). `animal_iron` replaces it with farm animals, which STEVE-1 can kill.
+Excluded: `zombie_iron` (iron only from zombie kills; STEVE-1, the agent's low-level policy, never learned to fight hostile mobs, so the task is not doable for the agent even with the rule known). `animal_iron` replaces it with farm animals, which STEVE-1 can kill. `animal_ores` (one ore per animal) is excluded: its animal-to-ore mapping is arbitrary, so it cannot be predicted from a hypothesis, and a plain record of 'animals give ores' already transfers.
 
 The other configs are variants and controls. Their table and the reasons are in `run_data/state/WORLDS_1216.md`.
