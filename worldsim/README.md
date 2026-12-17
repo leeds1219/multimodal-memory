@@ -29,31 +29,27 @@ env.close()
 
 Smoke test, no LLM: `xvfb-run -a python -m worldsim.smoke <world> --task <task> --steps 100`. It writes the first and last frames and `smoke.json`.
 
-## Worlds that meet the benchmark criteria (12-17)
-The criteria:
-1. All 67 tasks stay doable.
-2. The world differs from vanilla.
-3. Without knowing the rule, the affected tasks cannot be done.
+## The worlds (12-17): a cause x action grid
+A world fits the benchmark when (1) all 67 tasks stay doable, (2) it differs from vanilla, (3) the affected tasks cannot be done without knowing the rule, and (4) the rule is a hidden condition that an agent has to find by testing: one success record is not enough, because sibling worlds show the same symptom for another cause.
 
-The worlds:
-- `dark_stone` and `dark_burnout`: validated with Ground Truth vs no memory.
-- `cave_world`
-- `dark_night`
-- `flint_axe`
-- `sieve_ores`
-- `animal_iron`
-- `campfire_iron`
-- `one_block`
-- `sky_gen`
+| action | world | an ordinary action works only if | fix |
+|---|---|---|---|
+| mining stone and ores | `dark_stone` | the block is lit | a torch |
+| mining stone and ores | `blunt_pick` | the pickaxe has not used up a third of its durability (a blunt one looks rusty) | a new pickaxe |
+| mining stone, coal, iron | `deep_tier` | above height 40, or the pickaxe is iron or better | mine higher up / an iron pickaxe |
+| mining ores | `prop_mine` | a log stands within 2 blocks of the ore | place a log |
+| smelting | `vent_furnace` | open sky is above the furnace | smelt on the surface |
+| smelting | `rain_furnace` | no rain falls on the furnace (it always rains) | smelt under a roof |
+| smelting | `spark_furnace` | a flame block touches the furnace | a torch beside it |
+| crafting on a table | `craft_light` | it is bright at the table | a torch beside it, or daylight |
+| torches (on dark_stone) | `dark_burnout` | torches burn out once a minute | place them again |
+| torches (on dark_stone) | `dark_stone_rain` | rain puts out torches | torches under cover |
 
-Excluded: `zombie_iron` (iron only from zombie kills; STEVE-1, the agent's low-level policy, never learned to fight hostile mobs, so the task is not doable for the agent even with the rule known). `animal_iron` replaces it with farm animals, which STEVE-1 can kill. `animal_ores` (one ore per animal) is excluded: its animal-to-ore mapping is arbitrary, so it cannot be predicted from a hypothesis, and a plain record of 'animals give ores' already transfers.
+- **Siblings** (same action, another cause): the four mining worlds; the three smelting worlds (`vent_furnace` and `rain_furnace` are mirror images).
+- **Cousins** (same cause, another action): light in `dark_stone` and `craft_light`; rain in `rain_furnace` and `dark_stone_rain`.
+- **Families and paired tasks:** `configs/families/{mining_nothing,smelt_nothing,craft_nothing}.yaml`. Each family has one start scene for all its worlds (`sh_pair_*` tasks) and fix scripts. `xvfb-run -a python scripts/check_family.py configs/families/<family>.yaml --world <world>` plays every fix script in that world without an LLM and compares with the expected outcome: a fix that works in one sibling fails in the others.
+- **Smelting and crafting rules with the released helpers:** the smelt and craft helpers set the furnace or table in the block the agent stands in, so the agent chooses the place by where it stands.
 
-## Families: same symptom, different hidden cause
-A one-rule world shows that a rule must be found, but once one record holds the trick, a plain record memory carries it to later tasks. A family is a set of sibling worlds with the same symptom and the same start scene, whose hidden cause and fix differ. What worked in one sibling fails in the other, so remembered knowledge has to be tested, not replayed.
-- `configs/families/mining_nothing.yaml`: underground, a stone or ore block breaks and nothing drops.
-  - `dark_stone`: the block is not lit. Fix: a torch.
-  - `blunt_pick`: the pickaxe has used up more than a third of its durability. Fix: a new pickaxe; a blunt pickaxe is drawn rusty (the cue).
-- Paired tasks `sh_pair_iron_ore`, `sh_pair_gold_ore`, `sh_pair_diamond` start from one scene in every sibling (a dark corridor, a worn pickaxe, torches, materials for a new pickaxe).
-- `xvfb-run -a python scripts/check_family.py configs/families/mining_nothing.yaml --world <sibling>` plays every fix script in that sibling without an LLM and expects success only for the sibling's own fix.
+Earlier worlds that only show rule discovery (`flint_axe`, `sieve_ores`, `campfire_iron`, `animal_iron`) or need no hypothesis (`one_block`, `sky_gen`, `cave_world`, `dark_night`) are kept as configs but are not part of this set; the review is in `run_data/state/WORLDS_1216.md`. Excluded: `zombie_iron` (STEVE-1 cannot fight hostile mobs), `animal_ores` (arbitrary mapping).
 
 The other configs are variants and controls. Their table and the reasons are in `run_data/state/WORLDS_1216.md`.
