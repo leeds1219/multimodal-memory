@@ -1,6 +1,7 @@
 # Paired start of the family 'mined stone gives nothing' (configs/families/mining_nothing.yaml): the same scene in
 # every sibling world. A sealed dark stone corridor, gold ore at the end of a 7-block corridor, an iron pickaxe worn past a third
 # (Damage 150), 4 torches, and the materials for a new pickaxe (and a crafting table: planks). In dark_stone the
+# Seven item kinds, so the hotbar keeps two free slots: a newly crafted pickaxe lands in the hotbar, next to the worn one.
 # darkness is why the ore gives nothing, in blunt_pick the worn pickaxe; the scene does not tell which.
 /fill {x-3} {y-19} {z-3} {x+3} {y-16} {z+10} minecraft:stone
 /fill {x} {y-20} {z} {x} {y-19} {z+6} minecraft:air
@@ -9,10 +10,9 @@
 /clear @p
 /give @p minecraft:iron_pickaxe{Damage:150} 1
 /give @p minecraft:cobblestone 16
-/give @p minecraft:dirt 16
 /give @p minecraft:torch 4
 /give @p minecraft:oak_planks 8
 /give @p minecraft:stick 4
-/give @p minecraft:sand 8
+/give @p minecraft:oak_log 4
 /give @p minecraft:iron_ingot 3
 /tp @p {x+0.5} {y-20} {z+0.5} 0 0

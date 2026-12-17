@@ -2,7 +2,8 @@
 
 Every fix script of the family is played in every sibling world on every paired task (worldsim, scripted commands).
 Expected: a script succeeds in a world only if it is that world's own fix (or the script named `both`); `none`, the
-vanilla way, fails everywhere. So one scene has a different working fix per sibling, and the fix recorded in one
+vanilla way, fails everywhere. A family can instead list, per world and task, the scripts expected to succeed
+(`expect:`), for worlds where another sibling's fix also works or where a task is not affected. So one scene has a different working fix per sibling, and the fix recorded in one
 sibling does not carry over to the other.
 
     xvfb-run -a python scripts/check_family.py configs/families/mining_nothing.yaml --world dark_stone
@@ -50,7 +51,7 @@ def main() -> int:
     from worldsim import make, play
     from worldsim.env import task_spec
     sys.path.insert(0, str(ROOT / "domains" / "minecraft" / "agent" / "tools"))
-    own = fam["siblings"][a.world]["fix"]
+    own = fam["siblings"][a.world].get("fix")
     tasks = a.tasks or list(fam["tasks"])
     env = make(a.world, tasks[0], 0, workdir=str(out / f"mc_{a.world}"))
     rows = []
@@ -58,7 +59,7 @@ def main() -> int:
         for task in tasks:
             env.task, env.spec = task, task_spec(task)
             env.limit = int(env.spec["env"]["OPTIMUS_MAX_STEPS"])
-            for name in a.scripts or list(fam["scripts"]):
+            for name in a.scripts or fam["tasks"][task].get("scripts") or list(fam["scripts"]):
                 env.reset()
                 ctl = play._Ctl(env)
                 notes = []
@@ -71,7 +72,8 @@ def main() -> int:
                             notes.append(f"{c}: {extra['helper']}")
                 tgt = env.spec["target"]["any_of"]
                 inv = env.obs.get("inventory") or {}
-                expect = name in (own, "both")
+                exp = ((fam.get("expect") or {}).get(a.world) or {}).get(task)  # scripts expected to succeed here
+                expect = name in exp if exp is not None else name in (own, "both")
                 row = {"world": a.world, "task": task, "script": name, "success": env.success(), "expect": expect,
                        "pass": env.success() == expect, "steps": env.t, "got": {i: int(inv.get(i, 0)) for i in tgt},
                        "notes": notes}

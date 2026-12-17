@@ -1,0 +1,40 @@
+name: rain_furnace
+type: condition -> nothing (weather on the furnace); family 'the furnace does not smelt'
+summary: 'it always rains, and rain keeps a furnace from lighting: a furnace under the open sky stays cold and the ore and fuel are left as they
+  were. Under any roof (a cave, a dug-out, a block overhead) it works. The mirror image of vent_furnace. Idea: rain puts out fires and pit kilns
+  (TerraFirmaCraft, Realistic Torches).'
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+- kind: java_patch
+  source: net/minecraft/tileentity/AbstractFurnaceTileEntity
+  edits:
+  - - '         if (this.isBurning() || !itemstack.isEmpty() && !this.items.get(0).isEmpty()) {
+
+      '
+    - '         if ((this.isBurning() || !itemstack.isEmpty() && !this.items.get(0).isEmpty()) && (!this.world.isRainingAt(this.pos.up()))) {
+      // custom world: rain on a furnace keeps it from lighting
+
+      '
+start:
+  time:
+  - - 0
+    - 11000
+    - 1.0
+  rain: 1.0
+checks:
+- kind: start
+- kind: smelt
+  state: day-open-rain
+  input: iron_ore
+  expect: nothing
+- kind: smelt
+  state: day-room+torch-rain
+  input: iron_ore
+  expect: iron_ingot
+- kind: smelt
+  state: day-open
+  input: iron_ore
+  expect: iron_ingot
+  wait: 500
+hazards:
+  lava: 'off'

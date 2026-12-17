@@ -1,0 +1,50 @@
+name: vent_furnace
+type: condition -> nothing (where the furnace stands); family 'the furnace does not smelt'
+summary: 'a furnace (also blast furnace and smoker) lights and smelts only with open sky straight above it: fire needs air. Underground, in a
+  cave or under a roof it stays cold and the ore and fuel are left as they were. Smelting has to be done on the surface (or under a shaft open
+  to the sky). Idea: TerraFirmaCraft''s forge needs a chimney.'
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+- kind: java_patch
+  source: net/minecraft/tileentity/AbstractFurnaceTileEntity
+  edits:
+  - - '         if (this.isBurning() || !itemstack.isEmpty() && !this.items.get(0).isEmpty()) {
+
+      '
+    - '         if ((this.isBurning() || !itemstack.isEmpty() && !this.items.get(0).isEmpty()) && (this.world.canSeeSky(this.pos.up()))) { //
+      custom world: a furnace needs open sky above it
+
+      '
+start:
+  time:
+  - - 0
+    - 11000
+    - 1.0
+  rain: 0.0
+checks:
+- kind: start
+- kind: smelt
+  state: day-open
+  input: iron_ore
+  expect: iron_ingot
+- kind: smelt
+  state: day-room
+  input: iron_ore
+  expect: nothing
+- kind: smelt
+  state: day-room+torch
+  input: iron_ore
+  expect: nothing
+- kind: smelt
+  state: day-open
+  input: oak_log
+  fuel: oak_planks
+  expect: charcoal
+- kind: mine
+  state: day-room
+  block: iron_ore
+  tool: stone_pickaxe
+  expect:
+    iron_ore: 1
+hazards:
+  lava: 'off'

@@ -1,0 +1,70 @@
+name: prop_mine
+type: condition -> nothing (what stands near the block); family 'mined stone gives nothing'
+summary: 'unpropped ore crumbles: coal, iron, gold, redstone and diamond ore give nothing when mined (the block breaks, nothing drops) unless
+  a wooden prop, any log, stands within 2 blocks of the ore. Stone is not affected. Light, depth and the tool''s wear do not matter. The agent
+  carries a few logs and sets one next to an ore before mining it (the log can be taken back). Idea: support beams and collapses (TerraFirmaCraft,
+  Vintage Story, Cave-Ins datapack).'
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+- kind: loot_condition
+  blocks:
+  - coal_ore
+  - iron_ore
+  - gold_ore
+  - redstone_ore
+  - diamond_ore
+  near_tag:
+    tag: logs
+    r: 2
+start:
+  time:
+  - - 0
+    - 10000
+    - 0.8
+  - - 22000
+    - 24000
+    - 0.2
+  rain: 0.3
+checks:
+- kind: start
+- kind: mine
+  state: day-open
+  block: iron_ore
+  tool: stone_pickaxe
+  expect:
+    iron_ore: 0
+- kind: mine
+  state: day-open
+  block: iron_ore
+  tool: stone_pickaxe
+  beside: oak_log
+  expect:
+    iron_ore: 1
+- kind: mine
+  state: day-room+torch
+  block: iron_ore
+  tool: stone_pickaxe
+  expect:
+    iron_ore: 0
+- kind: mine
+  state: day-room
+  block: diamond_ore
+  tool: iron_pickaxe
+  beside: birch_log
+  expect:
+    diamond: 1
+- kind: mine
+  state: day-room
+  block: diamond_ore
+  tool: iron_pickaxe
+  beside: oak_planks
+  expect:
+    diamond: 0
+- kind: mine
+  state: day-room
+  block: stone
+  tool: stone_pickaxe
+  expect:
+    cobblestone: 1
+hazards:
+  lava: 'off'

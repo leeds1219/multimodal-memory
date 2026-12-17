@@ -6,7 +6,8 @@ Deterministic: entries keep the source order and timestamps, new entries get the
 dumped with sorted keys; the same config and source jar give the same bytes. `--repro` builds twice and compares.
 
 Rule kinds (config `rules:` list):
-  loot_condition   {blocks, light_min | daytime: [min, max] | dry: true | tool_fresh: {tool: durability left}}: the block
+  loot_condition   {blocks, light_min | daytime: [min, max] | dry: true | tool_fresh: {tool: durability left} |
+                   deep_tool: {below: y, tools} | near_tag: {tag, r}}: the block
                    gives nothing unless the condition holds (tool_fresh with worn_look: true also draws a tool past its
                    limit rusty, by a damage override on the client's item model)
   loot_tool_swap   {blocks: {block: item}, tools, count}: without one of `tools` the block gives `count` of its item instead
@@ -71,6 +72,17 @@ def condition(rule: dict) -> dict:
         return {"condition": "minecraft:time_check", "value": {"min": lo, "max": hi}, "period": 24000}
     if rule.get("dry"):
         return {"condition": "minecraft:weather_check", "raining": False}
+    if "near_tag" in rule:  # {tag, r}: the block gives nothing unless a block of the tag lies within r blocks (a cube)
+        n = rule["near_tag"]
+        rr = range(-int(n["r"]), int(n["r"]) + 1)
+        return {"condition": "minecraft:alternative", "terms": [
+            {"condition": "minecraft:location_check", "offsetX": x, "offsetY": y, "offsetZ": z,
+             "predicate": {"block": {"tag": f"minecraft:{n['tag']}"}}} for x in rr for y in rr for z in rr if (x, y, z) != (0, 0, 0)]}
+    if "deep_tool" in rule:  # {below: y, tools: [...]}: under height y the block gives nothing unless one of `tools` broke it
+        d = rule["deep_tool"]
+        return {"condition": "minecraft:alternative", "terms": [
+            {"condition": "minecraft:location_check", "predicate": {"position": {"y": {"min": int(d["below"])}}}}] + [
+            {"condition": "minecraft:match_tool", "predicate": {"item": f"minecraft:{t}"}} for t in d["tools"]]}
     if "tool_fresh" in rule:  # {tool: least durability left}: the block gives nothing once the tool is worn past it
         return {"condition": "minecraft:alternative", "terms": [
             {"condition": "minecraft:match_tool", "predicate": {"item": f"minecraft:{t}", "durability": {"min": int(left)}}}

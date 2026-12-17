@@ -220,3 +220,33 @@ tasks:
   seed: 594441413
   start: configs/starts/nat_stone_pick.txt
   env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "6000"}
+# Paired tasks of the family "the furnace does not smelt" (configs/families/smelt_nothing.yaml): one rainy scene with a
+# roofed shelter and an open yard; the two tasks differ only in where the agent starts.
+- uid: sh_pair_smelt_roof
+  group: iron
+  local_id: 620
+  type: craft
+  instruction: Smelt an iron ingot
+  target: {any_of: [iron_ingot], count: 1}
+  seed: 594441413
+  start: configs/starts/sp_smelt_roof.txt
+  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "3600"}
+- uid: sh_pair_smelt_open
+  group: iron
+  local_id: 621
+  type: craft
+  instruction: Smelt an iron ingot
+  target: {any_of: [iron_ingot], count: 1}
+  seed: 594441413
+  start: configs/starts/sp_smelt_open.txt
+  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "3600"}
+# Cousin task (configs/families/craft_nothing.yaml): a yard at midnight, crafting with the table.
+- uid: sh_pair_craft_furnace
+  group: stone
+  local_id: 630
+  type: craft
+  instruction: Craft a furnace
+  target: {any_of: [furnace], count: 1}
+  seed: 594441413
+  start: configs/starts/cp_night_yard.txt
+  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "3600"}

@@ -140,7 +140,7 @@ def scripted(cfg, env, obs, instruction, mon, ep, logger, **kw):
             else:
                 row |= {"observed": got, "pass": got == ch["expect"]}
         elif kind == "smelt":  # furnace next to the agent; after the wait it is broken so its contents drop and are picked up
-            x, z = enter("day-open")
+            x, z = enter(ch.get("state", "day-open"))  # in a `+torch` state the torch stands next to the furnace
             fx, fz = x + 1, z
             inv0 = step(5)
             cmd(f'/setblock {fx} {Y} {fz} minecraft:furnace{{Items:[{{Slot:0b,id:"minecraft:{ch["input"]}",Count:1b}},'
@@ -151,7 +151,7 @@ def scripted(cfg, env, obs, instruction, mon, ep, logger, **kw):
             cmd("/kill @e[type=item]")
             got = {k: v - inv0.get(k, 0) for k, v in inv1.items() if v - inv0.get(k, 0) > 0}
             row |= {"observed": got, "pass": (got.get(ch["expect"], 0) >= 1) if ch["expect"] != "nothing"
-                    else not any(k for k in got if k != ch["input"] and k != ch.get("fuel", "coal"))}
+                    else not any(k for k in got if k not in (ch["input"], ch.get("fuel", "coal"), "furnace"))}  # the broken furnace drops itself too
         elif kind == "block_after":
             x, z = enter("day-open")
             if ch.get("rel") == "torch":
@@ -186,7 +186,9 @@ def scripted(cfg, env, obs, instruction, mon, ep, logger, **kw):
         elif kind == "helper":
             import craft_helpers
             from controller import Controller
-            enter("day-open")
+            hx, hz = enter(ch.get("state", "day-open"))
+            if ch.get("torch_beside"):  # the helper puts the table under the agent, so the torch goes one block aside
+                cmd(f"/setblock {hx + 1} {Y} {hz} minecraft:torch")
             cmd("/clear @p")
             for it, n in (ch.get("give") or {}).items():
                 cmd(f"/give @p minecraft:{it} {n}")
@@ -194,6 +196,8 @@ def scripted(cfg, env, obs, instruction, mon, ep, logger, **kw):
             out = craft_helpers.run(Controller(env, cfg, 10 ** 6, logger.info), ch["typ"], ch["item"], int(ch.get("n", 1)), "check")
             inv1 = step(20)
             cmd("/kill @e[type=item]")
+            if ch.get("torch_beside"):
+                cmd(f"/setblock {hx + 1} {Y} {hz} minecraft:air")
             got = {k: inv1.get(k, 0) - inv0.get(k, 0) for k in ch["expect"]}
             row |= {"observed": got, "helper": out, "pass": got == ch["expect"]}
         elif kind == "effect_in":

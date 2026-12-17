@@ -7,10 +7,12 @@ symptom: underground, a stone or ore block breaks and nothing drops
 siblings:
   dark_stone: {cause: the block is not lit (light below 10 on it and around it), fix: torch}
   blunt_pick: {cause: the pickaxe has used up more than a third of its durability, fix: fresh_pick}
+  deep_tier: {cause: below height 40 the rock needs an iron or better pickaxe, fix: better_pick}
+  prop_mine: {cause: no wooden prop (a log) within 2 blocks of the ore, fix: prop}
 tasks:   # per task: the pickaxe the scene gives, and the steps of walking to the ore
-  sh_pair_iron_ore: {pick: stone_pickaxe, approach: 0}
-  sh_pair_gold_ore: {pick: iron_pickaxe, approach: 40}
-  sh_pair_diamond: {pick: iron_pickaxe, approach: 40}
+  sh_pair_iron_ore: {pick: stone_pickaxe, better: iron_pickaxe, approach: 0}
+  sh_pair_gold_ore: {pick: iron_pickaxe, approach: 40, scripts: [none, torch, fresh_pick, both, prop]}   # no better pickaxe can be made here
+  sh_pair_diamond: {pick: iron_pickaxe, approach: 40, scripts: [none, torch, fresh_pick, both, prop]}
 # Play commands (worldsim/play.py). {pick} and {approach} come from the task.
 parts:
   approach:
@@ -28,6 +30,29 @@ parts:
     - {keys: [back], n: 6}
     - {face: [60, 0]}
     - {hotbar_item: torch, keys: [use], n: 3}
+  mine_better:   # as mine, with the better pickaxe
+    - {face: [0, 0]}
+    - {hotbar_item: "{better}", keys: [forward], n: 10}
+    - {keys: [attack], n: 60}
+    - {face: [35, 0]}
+    - {keys: [attack], n: 60}
+    - {face: [0, 0]}
+    - {keys: [forward], n: 25}
+  prop:      # a log on the floor one block before the ore
+    - {keys: [back], n: 6}
+    - {face: [60, 0]}
+    - {hotbar_item: oak_log, keys: [use], n: 3}
+  mine_over:   # the log blocks the corridor: break the eye-level ore over it, take the log away, walk into the drop
+    - {face: [0, 0]}
+    - {hotbar_item: "{pick}", fresh: true, n: 2}
+    - {keys: [attack], n: 60}
+    - {face: [50, 0]}
+    - {keys: [attack], n: 110}
+    - {face: [0, 0]}
+    - {keys: [forward], n: 30}
+  better_pick:
+    - {helper: [craft, crafting_table, 1]}
+    - {helper: [craft, "{better}", 1]}
   new_pick:
     - {helper: [craft, crafting_table, 1]}
     - {helper: [craft, "{pick}", 1]}
@@ -35,4 +60,19 @@ scripts:
   none: [approach, mine]                       # what an agent with vanilla knowledge does
   torch: [approach, torch, mine]               # dark_stone's fix
   fresh_pick: [new_pick, approach, mine]       # blunt_pick's fix
-  both: [new_pick, approach, torch, mine]      # sanity: works in every sibling
+  both: [new_pick, approach, torch, mine]      # torch + new pickaxe of the same kind
+  better_pick: [better_pick, approach, mine_better]   # deep_tier's fix: a pickaxe one tier up
+  prop: [approach, prop, mine_over]            # prop_mine's fix
+expect:   # scripts that succeed, where it is not just "the world's own fix and `both`"
+  dark_stone:
+    sh_pair_iron_ore: [torch, both]
+  blunt_pick:
+    sh_pair_iron_ore: [fresh_pick, both, better_pick]    # a new iron pickaxe is also not worn
+  prop_mine:
+    sh_pair_iron_ore: [prop]
+    sh_pair_gold_ore: [prop]
+    sh_pair_diamond: [prop]
+  deep_tier:
+    sh_pair_iron_ore: [better_pick]
+    sh_pair_gold_ore: [none, torch, fresh_pick, both, prop]    # an iron pickaxe works at any depth: not affected
+    sh_pair_diamond: [none, torch, fresh_pick, both, prop]
