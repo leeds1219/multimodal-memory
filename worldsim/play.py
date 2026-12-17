@@ -66,6 +66,7 @@ def _look_delta(obs, target) -> list:
 
 
 def _start_steve(gpu: int, port: int, d: Path):
+    d = Path(d).resolve()
     """The Optimus-1 server on a private workdir; only its STEVE-1 'action' requests are used (no LLM call)."""
     import subprocess
     import urllib.request

@@ -209,3 +209,14 @@ tasks:
   seed: 594441413
   start: configs/starts/mp_diamond_corridor.txt
   env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "3600"}
+# Measurement task (no scene): from the spawn with a new stone pickaxe, find and mine iron ore. Used to count pickaxe
+# uses before the first iron ore (how surely blunt_pick's rule is met in an unstaged task).
+- uid: sh_nat_iron_ore
+  group: iron
+  local_id: 610
+  type: craft
+  instruction: Mine an iron ore
+  target: {any_of: [iron_ore], count: 1}
+  seed: 594441413
+  start: configs/starts/nat_stone_pick.txt
+  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "6000"}
