@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -47,7 +48,7 @@ class Phase2:
         import yaml
         self.a, self.cond = a, cond
         self.levels = yaml.safe_load(SPLIT.read_text())["levels"]
-        self.offsets = [int(o) for o in HP["phase1"]["seed_offsets"]]
+        self.offsets = [int(o) for o in (os.environ.get("PHASE_SEED_OFFSETS") or ",".join(map(str, HP["phase1"]["seed_offsets"]))).split(",")]  # PHASE_SEED_OFFSETS: fewer seeds (pilots)
         self.state_f = RUN_DATA / "state" / f"phase2_{a.run}{'_train' if a.train_only else ''}.json"
         self.prefix = f"p2-{a.run}-"
         self.lock = threading.Lock()

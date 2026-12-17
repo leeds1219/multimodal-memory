@@ -56,7 +56,7 @@ def main() -> int:
     cond = from_args(a)
     cond_args = ["--method", a.method, "--world", a.world] + (["--save", str(a.save)] if a.save else []) + \
         (["--knowledge", a.knowledge] if a.knowledge else []) + (["--o1m", a.o1m] if a.o1m else []) + \
-        (["--frozen"] if a.frozen else [])
+        (["--frozen"] if a.frozen else []) + (["--plan"] if a.plan else [])  # --plan was not passed on before 12-17
     chunks = HARD_CHUNKS
     if a.tasks:  # other tasks (e.g. the train or test tasks of optimus1_memory), dealt round-robin to the chunks
         ts = a.tasks.split(",")

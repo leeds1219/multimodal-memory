@@ -47,7 +47,7 @@ from conditions import Condition, add_args  # noqa: E402
 from hyperparams import HP  # noqa: E402
 
 PY = "/opt/conda/envs/mcagent/bin/python"
-SPLIT = REPRO / "configs" / "suites" / "optimus1" / "phase_split.yaml"
+SPLIT = Path(os.environ.get("PHASE_SPLIT") or REPRO / "configs" / "suites" / "optimus1" / "phase_split.yaml")  # PHASE_SPLIT: another split (custom-world pilots)
 STORES = {"mineevolve": ("--store", "OPTIMUS_VLM_ME"),  # method -> its store option and the variable naming the store
           "optimus1_memory": ("--o1m", "OPTIMUS_VLM_O1M"), "ours": ("--knowledge", "OPTIMUS_VLM_WK"),
           "mineevolve_ours": ("--store", "OPTIMUS_VLM_ME")}  # + its World Knowledge store (--knowledge)
@@ -74,7 +74,7 @@ class Phase1:
         import yaml
         self.a, self.cond = a, cond
         self.levels = yaml.safe_load(SPLIT.read_text())["levels"]
-        self.offsets = [int(o) for o in HP["phase1"]["seed_offsets"]]
+        self.offsets = [int(o) for o in (os.environ.get("PHASE_SEED_OFFSETS") or ",".join(map(str, HP["phase1"]["seed_offsets"]))).split(",")]  # PHASE_SEED_OFFSETS: fewer seeds (pilots)
         self.store = Path(cond.env_vars(RUN_DATA, REPRO)[STORES[cond.method][1]])
         self.snaps = RUN_DATA / "memory" / "snapshots" / self.store.stem
         # mineevolve_ours: the World Knowledge store, snapshotted next to the MineEvolve store
