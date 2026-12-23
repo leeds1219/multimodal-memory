@@ -8,7 +8,8 @@
 - 07:45 GitHub 백업. 서버에만 있던 커밋 24개 + commit 안 된 변경 97개 파일을 그대로 올림(`795181f`). 결과, 로그, run_data, `env.yaml`은 넣지 않음. 토큰 문자열 검색: 없음. 500KB 넘는 파일: 없음.
 - 07:47 dev를 main에 합침(PR #4, 강제 push 없음). GitHub main = `a61e33c`, 내용은 `795181f`와 같음. `origin/dev`가 main에 다 들어간 것을 확인한 뒤 dev를 지움(사용자 승인). 옛 코드는 tag `old-code-1223`.
 - 작업 위치: `/home/rag/scratch/mm_work/multimodal-memory`(로컬 디스크, main). 문서 사본: `/home/rag/scratch/mm_work/docs/`(HANDOFF, 규칙 파일 셋, TABLES, STORY).
-- 규칙 추리기(B1): 352행 → 묶음 48개 → 여섯 기준을 지나는 후보 13개, 하나만 걸리는 것 17개. `/home/rag/scratch/mm_work/docs/rules_shortlist.md`. 출처 페이지 재확인(B2)은 아직.
+- 08:10 실행 경로를 `paths.PYTHON` 한 곳으로 모음. 규칙 문서 다섯을 `docs/rules/`에 넣음.
+- 규칙 추리기(B1): 352행 → 묶음 48개 → 여섯 기준을 지나는 후보 13개, 하나만 걸리는 것 17개. `docs/rules/rules_shortlist.md`.
 
 ## 멈춘 실행 (A1; 12-23 07:01에 전부 멈춤, 07:22쯤 컨테이너 재시작)
 
@@ -32,7 +33,7 @@
 3. "WALL-E 2.0의 포팅이 검증돼 있다": 없습니다. 저장소 확인만 했고 코드는 받지 않았습니다. 새로 만들어야 합니다.
 4. 좀비 5,000개: 재시작 뒤 0개. PID 1이 `sleep infinity`라 끝난 프로세스를 치우지 않습니다. Mac 의견이 맞습니다. 설치 문서에 `docker run --init`을 적습니다.
 5. main에 직접 push: GitHub의 main이 보호돼 있어(PR 필수, 관리자 포함) 거부됩니다. "main 하나만, 자주 push"가 지금 설정으로는 안 됩니다(아래 정할 것 1).
-6. conda 환경 `mcagent`(실행에 쓰는 것)는 NAS에 있습니다. `official/`, `hf_cache`, `mcagent_orig`, `vllm`, 규칙 jar(`run_data/infra`)는 이미 로컬 디스크입니다.
+6. Python 환경: 코드가 쓰는 `/opt/conda/envs/mcagent`는 이미 로컬 디스크의 `mcagent_orig`를 가리킵니다(import 4초). NAS의 `conda_envs/mcagent`는 쓰지 않습니다(이번 세션이 실수로 그것으로 돌렸다가 import에서 7분 넘게 멈춤). 실행 경로는 `paths.PYTHON` 한 곳으로 모았습니다.
 
 ## 가져올 것 / 새로 쓸 것 / 버릴 것 (초안)
 
@@ -90,6 +91,30 @@
 | `configs/suites/` | 13개, 74KB | 12-23 | 67개 task, 옛 world용 task 묶음 | `optimus1`만 유지 |
 | md 파일 | README, ENVIRONMENT, EXPERIMENTS, STATUS, `worldsim/README.md`, `configs/worlds/_start_common.md` | – | – | 앞의 셋 + STATUS만 남김. STATUS는 본 실험이 끝나면 EXPERIMENTS에 합침 |
 
+## 규칙의 출처 재확인 (B2, B3; `docs/rules/rules_verified.md`. 페이지를 다시 열어 읽은 것. 제가 표를 하나씩 검토하지는 않음)
+
+| id | 규칙 | 재확인 | 라이선스에서 걸리는 것 |
+|---|---|---|---|
+| R01 | 작업대는 위에 지붕이 있어야 제작됨 (Valheim) | 확인. "위층 바닥은 지붕이 아니다"는 근거 없음 | 게임: 아이디어만 |
+| R02 | 비를 맞으면 캐기가 느림 | 확인(숫자 없음), 출처 하나 | – |
+| R03 | 젖으면 도구가 손에서 미끄러짐 (Don't Starve) | 확인. 젖은 정도 35 이상에서 "확률로" | 게임: 아이디어만 |
+| R04 | 어두우면 캐기가 느림 | **약함**. 출처 넷 중 하나만 받치고 숫자 없음 | – |
+| R05 | 도구가 닳을수록 캐기가 느림 | 확인 | – |
+| R06 | 둘러싼 돌이 많을수록 캐기가 느림(100%→15%) | 확인, 출처 하나 | 출처가 All Rights Reserved |
+| R07 | 계속 캐면 지쳐서 느려짐(한도 250, 쉬면 회복) | 확인 | 출처가 All Rights Reserved |
+| R08 | 받침(통나무, 판자)이 없으면 무너짐 | 확인 | TerraFirmaCraft: EUPL-1.2 |
+| R09 | 깊은 곳(y 48 아래)과 불 근처의 나쁜 공기 | y 48과 불은 EnviroMine 하나에만 있음. 그 페이지는 봇 확인이 뜨는 사이트라 **쓰지 않는 쪽**으로 둠 | 비상업 |
+| R10 | 깊은 곳에서 화로와 횃불이 안 됨 | 확인(깊이 숫자 없음) | – |
+| R11 | 화로는 불을 붙여야 켜짐 | 확인 | – |
+| R12 | 연료마다 온도 한계(700~1300°C) | 연료 표는 확인. "구리는 1084°C"는 그 페이지에 없음 | Vintage Story: 아이디어만 |
+| R13 | 화로 위가 비어 있어야 함(연기; Valheim) | 확인. 4초 뒤 멈춤, 위로 약 1m | 게임: 아이디어만 |
+
+- 횃불이 시간이 지나면 꺼짐: 확인(TerraFirmaCraft 3일, Vintage Story 48시간). 비에 꺼짐: 확인(한 출처는 비가 아니라 물).
+- 뒤 그룹(금, 레드스톤, 다이아몬드, 갑옷)에서 **처음** 만나는 규칙은 후보 13개에 없음. 가까운 것: 금 곡괭이로만 캐지는 것, 다이아몬드 곡괭이 등급, 레드스톤 횃불이 꺼짐, 갑옷 개수와 더위. 이 빈 곳을 겨냥해 더 찾아야 함(B4).
+- 서로 부딪치는 짝: R04(횃불이 도움)와 R09(횃불이 해로움), R01(지붕이 있어야)과 R13(위가 비어야). 한 환경에 같이 넣지 않음.
+- 못 연 곳: Better Than Wolves 위키(403). CurseForge는 요약을 거쳐 읽어서 인용문이 글자 그대로인지는 확인 못 함.
+- All Rights Reserved인 출처는 설명을 읽고 규칙을 직접 구현하는 것은 되지만(코드와 파일을 쓰지 않음), 논문의 표에 그렇게 적어야 함.
+
 ## 관측의 묶음 (C2; 코드와 MineRL의 handler를 읽은 것. 아직 바꾸지 않음)
 
 | property | 지금 agent에게 보이는가 | MineRL이 주는가 (필드) |
@@ -125,7 +150,7 @@
 3. **보관으로 뺄 파일의 목록**(A6): 만들어서 보여 드린 뒤에 뺌. 지우는 것이 아니라 tag에 남음.
 4. **코드 이름 → draft 이름 표**(A5): 만들어서 보여 드린 뒤에 바꿈.
 5. **로컬의 지울 것**: `/home/rag/scratch/mm_work/_partial_copy_1223_0717`(끊긴 복사, 3MB), `_overlay`(백업에 쓴 사본, 1MB), `repo`(GitHub 12/08 clone, 2MB). 셋 다 내용이 main에 있음.
-6. **conda 환경 `mcagent`를 로컬로 복사할지.** 권하는 안: 복사(크기를 잰 뒤). 이유: 실행할 때마다 NAS를 읽음.
+6. (없어짐) Python 환경은 이미 로컬에 있음.
 7. **Flint Age**: 게임 안 시험 결과로 판단해 이유를 남김(사용자 지시대로).
 
 ## 막힌 것

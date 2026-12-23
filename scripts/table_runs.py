@@ -15,7 +15,7 @@ import argparse, json, os, shutil, subprocess, sys, threading, time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PY = "/opt/conda/envs/mcagent/bin/python"
+PY = paths.PYTHON
 
 
 def done(log: Path) -> bool:

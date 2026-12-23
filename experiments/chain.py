@@ -40,7 +40,7 @@ import paths  # noqa: E402,F401
 import staging  # noqa: E402
 from benchmark import MIN_FREE_GB, ORDERS, RESULTS, RUN_DATA, SEEDS, TASKS, disk_free_gb, env_o_group, write_ctx  # noqa: E402
 
-PY = "/opt/conda/envs/mcagent/bin/python"
+PY = paths.PYTHON
 DONE = {"finished", "anomaly", "crashed_final"}
 MINUTE = 1200
 
