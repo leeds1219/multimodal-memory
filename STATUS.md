@@ -1,0 +1,75 @@
+# 현황 (서버 세션이 이어 씀; 시각은 서버 시각 UTC, KST = UTC + 9)
+
+단계: **1 정리** → 2 조사와 환경 구현 → 3 디버깅 → 4 본 실험.
+이 파일이 12-23부터의 상태 문서입니다. 12-21~23의 긴 기록은 NAS의 `run_data/state/TABLES_1221.md`(보관, 사본 `/home/rag/scratch/mm_work/docs/`)에 있습니다.
+
+## 한 일 (12-23)
+
+- 08:20 GitHub 백업. 서버에만 있던 커밋 24개 + commit 안 된 변경 97개 파일을 그대로 올림(`795181f`). 결과, 로그, run_data, `env.yaml`은 넣지 않음. 토큰 문자열 검색: 없음. 500KB 넘는 파일: 없음.
+- 08:25 dev를 main에 합침(PR #4, 강제 push 없음). GitHub main = `a61e33c`, 내용은 `795181f`와 같음. `origin/dev`가 main에 다 들어간 것을 확인한 뒤 dev를 지움(사용자 승인). 옛 코드는 tag `old-code-1223`.
+- 작업 위치: `/home/rag/scratch/mm_work/multimodal-memory`(로컬 디스크, main). 문서 사본: `/home/rag/scratch/mm_work/docs/`(HANDOFF, 규칙 파일 셋, TABLES, STORY).
+- 규칙 추리기(B1): 352행 → 묶음 48개 → 여섯 기준을 지나는 후보 13개, 하나만 걸리는 것 17개. `/home/rag/scratch/mm_work/docs/rules_shortlist.md`. 출처 페이지 재확인(B2)은 아직.
+
+## 멈춘 실행 (A1; 12-23 07:01에 전부 멈춤, 07:22쯤 컨테이너 재시작)
+
+| 실행 | 주문 | 끝난 수 | 성공 | 과부하 시간대(06:05~07:01)에 돌던 것 |
+|---|---|---|---|---|
+| dark_stone, ours | `q21h_ds_w` | 12/12 | 9 | 없음 |
+| dark_stone, 사람이 쓴 world knowledge | `q21h_ds_k` | 12/12 | 11 | 없음 |
+| dark_stone, 기억 없음 | `q21h_ds_b` | 4/12 | 3 | 1개 |
+| dark_stone, records / MineEvolve | `q21h_ds_r`, `q21h_ds_m` | 0/12, 0/12 | – | 1개(시작만) |
+| dark_burnout_v2, ours | `q21h_db2_w` | 12/12 | 11 | 없음 |
+| dark_burnout_v2, 사람이 쓴 world knowledge | `q21h_db2_k` | 7/12 | 7 | 2개 |
+| dark_burnout_v2, 기억 없음 / records | `q21h_db2_b`, `q21h_db2_r` | 0/12, 0/12 | – | – |
+| 새 world 빠른 확인과 학습 | `q24q_*`, `q24r_*`, `q24me_*`, `q24_mf` | 0 | – | 전부. 결과로 쓰지 않음 |
+
+끝난 수와 성공은 이전 세션이 로그에서 센 값입니다(이번 세션은 다시 세지 않음). 이 실행들은 옛 설정(숨은 광석 규칙 켜짐, 항상 낮, night vision)이라 새 표에는 들어가지 않습니다.
+
+## HANDOFF와 다른 점 (코드와 데이터에 대 본 것)
+
+1. "시뮬레이터 140개가 동시에 떠서 부하 392": 가드 로그의 동시 실행 수는 96~113이고, 이전 세션은 CPU를 20~30코어만 썼다고 쟀습니다. NAS 쓰기는 이번에도 1.3MB/s(20MB), 로컬은 1.3GB/s. 부하의 큰 몫은 NAS를 기다리는 프로세스였을 가능성이 높습니다. 로컬에서 동시 실행 상한을 다시 잽니다(D4).
+2. "로컬로 옮김(07:20)"이라는 TABLES의 줄은 사실이 아니었습니다. 복사는 3MB에서 끊겨 있었습니다. NAS는 읽기도 느립니다(`.git` 6MB에 13분).
+3. "WALL-E 2.0의 포팅이 검증돼 있다": 없습니다. 저장소 확인만 했고 코드는 받지 않았습니다. 새로 만들어야 합니다.
+4. 좀비 5,000개: 재시작 뒤 0개. PID 1이 `sleep infinity`라 끝난 프로세스를 치우지 않습니다. Mac 의견이 맞습니다. 설치 문서에 `docker run --init`을 적습니다.
+5. main에 직접 push: GitHub의 main이 보호돼 있어(PR 필수, 관리자 포함) 거부됩니다. "main 하나만, 자주 push"가 지금 설정으로는 안 됩니다(아래 정할 것 1).
+6. conda 환경 `mcagent`(실행에 쓰는 것)는 NAS에 있습니다. `official/`, `hf_cache`, `mcagent_orig`, `vllm`, 규칙 jar(`run_data/infra`)는 이미 로컬 디스크입니다.
+
+## 가져올 것 / 새로 쓸 것 / 버릴 것 (초안)
+
+코드는 전부 14,000줄입니다. 의견: 저장소를 새로 만들거나 처음부터 다시 쓰지 않고, main 안에서 구조를 바꾸는 쪽이 낫습니다. 이유: 양이 작아 옮기는 비용이 없고, 아래 "가져올 것"은 게임 안에서 맞춰 본 부분이라 다시 쓰면 같은 확인을 또 해야 합니다.
+
+| 구분 | 무엇 | 파일 |
+|---|---|---|
+| 가져옴 | 시뮬레이터 실행과 에피소드 하나 | `domains/minecraft/world/`(episode, save, replay, staging, private_world, benchmark), `setup/setup_env.sh` |
+| 가져옴 | agent(VLM 턴, STEVE-1, 제작 도우미) | `domains/minecraft/agent/` |
+| 가져옴 | 환경을 설정 파일에서 만들기, 게임 안 확인 | `setup/build_world.py`, `build_world_jar.py`, `world_start.py`, `scripts/check_world.py`, `rule_hits.py` |
+| 가져옴 | baseline 둘 | `memory/optimus1_memory.py`, `experiments/optimus1/`, `memory/mineevolve_memory.py` |
+| 가져옴 | LLM 호출과 비용 기록 | `llm/` |
+| 가져옴 | 실행 줄 세우기, 집계 | `experiments/chain.py`, `scripts/table_runs.py`, `stage_scores.py`, `table_cells.py` |
+| 고쳐 씀 | 방법(모듈 다섯이 따로 꺼지게, draft의 용어로) | `experiments/ours_loop.py`(1,059줄), `designer/` |
+| 고쳐 씀 | 관측의 묶음(넓게, 모든 행에 같게) | `domains/minecraft/episode_log.py`, `vlm_agent.py` |
+| 고쳐 씀 | 설정(숨은 광석, 낮밤, night vision, 몬스터, 광석 배수) | `world_start.py`, world 설정 |
+| 새로 씀 | WALL-E 2.0 행, 새 환경의 규칙, 재현 문서 | – |
+| 보관(tag에 남기고 main에서는 뺌; 목록을 보여 준 뒤) | 옛 world 설정 약 50개, `hyperparams_q19~q24`, `scripts/bottleneck/`, `test_darkore*`, `build_darkore_jar.py` 등 jar 하나짜리 빌드, `phase1.py`/`phase2.py`, `worldsim/` | – |
+
+## 정한 것
+
+- 08:20 commit 안 된 변경 중 `results/.gitkeep` 삭제는 되돌림(실수로 보임).
+- 08:25 tag `old-code-1223`은 PR 전의 로컬 병합 커밋(`55bf9e1`)을 가리킴. 내용은 main `a61e33c`와 같음.
+- 08:30 새 실행의 결과와 run_data는 작업 위치의 `results/`, `run_data/`(git에 안 들어감)에 씀. `MM_DATA=/home/rag/data`로 둠(`official/` 등은 그 경로에 로컬 디스크로 붙어 있음).
+- 08:30 과부하 시간대는 06:05부터로 잡음(HANDOFF는 06:20; 06:05에 건 실행이 55분 동안 하나도 못 끝남).
+- 08:35 main이 보호돼 있어, 사용자가 정하기 전까지 작업 브랜치 `dev` 하나에 push하고 일의 단위마다 PR로 main에 합침.
+
+## 돌아오면 정할 것
+
+1. **main 보호.** 권하는 안: GitHub 설정에서 main의 "Require a pull request before merging"을 끔 → main에 바로 push하고 dev는 다시 지움. 이유: 혼자 쓰는 저장소이고 "main 하나만"과 맞음. 그 전까지는 dev + PR.
+2. **새 구조를 어떻게.** 권하는 안: 새 저장소 없이 main 안에서 바꿈(위 표).
+3. **보관으로 뺄 파일의 목록**(A6): 만들어서 보여 드린 뒤에 뺌. 지우는 것이 아니라 tag에 남음.
+4. **코드 이름 → draft 이름 표**(A5): 만들어서 보여 드린 뒤에 바꿈.
+5. **로컬의 지울 것**: `/home/rag/scratch/mm_work/_partial_copy_1223_0717`(끊긴 복사, 3MB), `_overlay`(백업에 쓴 사본, 1MB), `repo`(GitHub 12/08 clone, 2MB). 셋 다 내용이 main에 있음.
+6. **conda 환경 `mcagent`를 로컬로 복사할지.** 권하는 안: 복사(크기를 잰 뒤). 이유: 실행할 때마다 NAS를 읽음.
+7. **Flint Age**: 게임 안 시험 결과로 판단해 이유를 남김(사용자 지시대로).
+
+## 막힌 것
+
+- 없음.
