@@ -1,0 +1,209 @@
+name: prop_wear_fuel
+type: 'candidate environment (12-23): two rules on the mining step with one symptom (prop, wear); fuel on the smelting step'
+parts:
+- CAVE
+- WEAR
+- FUEL
+summary: '(1) rock (stone, granite, diorite, andesite, every ore) gives its item only if a log stands within 4 blocks sideways and 2 blocks up or down of the mined block; otherwise gravel takes the block''s
+  place and nothing drops; (2) a tool digs slower the more it is worn: speed falls linearly and is one tenth once one eighth of its durability is used (a wooden pickaxe after about 7 blocks, a stone one
+  after about 15, an iron one after about 28); a new tool is fast again; (3) iron ore and gold ore smelt only while the furnace burns coal, charcoal, a coal block, a lava bucket or a blaze rod; on any other
+  fuel the fuel burns and the ore stays'
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rule_log: true
+hazards:
+  lava: 'on'
+game:
+  mobs: false
+  keep_inventory: false
+  night_vision: false
+  daylight_cycle: true
+  hold_weather: false
+  hidden_ore: false
+  auto_pickaxe: false
+ore_count_times: 1
+rules:
+- kind: java_patch
+  edits:
+  - - "      player.addStat(Stats.BLOCK_MINED.get(this));\n      player.addExhaustion(0.005F);\n      spawnDrops(state, worldIn, pos, te, player, stack);\n"
+    - "      player.addStat(Stats.BLOCK_MINED.get(this));\n      player.addExhaustion(0.005F);\n      if (worldIn instanceof ServerWorld && (state.isIn(BlockTags.BASE_STONE_OVERWORLD) || state.isIn(Blocks.COAL_ORE)\
+      \ || state.isIn(Blocks.IRON_ORE) || state.isIn(Blocks.GOLD_ORE) || state.isIn(Blocks.DIAMOND_ORE) || state.isIn(Blocks.REDSTONE_ORE) || state.isIn(Blocks.LAPIS_ORE) || state.isIn(Blocks.EMERALD_ORE)))\
+      \ {\n         // custom world multi_mine: rock mined with no wooden prop (any log) within 4 blocks sideways and 2 up or down caves in: gravel takes its place, nothing drops\n         boolean propped\
+      \ = false;\n         for (BlockPos p : BlockPos.getAllInBoxMutable(pos.add(-4, -2, -4), pos.add(4, 2, 4))) {\n            if (worldIn.getBlockState(p).isIn(BlockTags.LOGS)) {\n               propped\
+      \ = true;\n               break;\n            }\n         }\n         if (!propped) {\n            worldRuleHit(\"C1\", worldIn, pos, worldRuleWhat(worldIn, pos, state, stack));\n            worldIn.setBlockState(pos,\
+      \ Blocks.GRAVEL.getDefaultState(), 3);\n            worldIn.playSound(null, pos, net.minecraft.util.SoundEvents.BLOCK_GRAVEL_BREAK, net.minecraft.util.SoundCategory.BLOCKS, 1.0F, 0.8F);\n        \
+      \    return;\n         }\n      }\n      spawnDrops(state, worldIn, pos, te, player, stack);\n"
+  id: C1
+  enabled: true
+  file: net/minecraft/block/Block
+  origin: 'community: TerraFirmaCraft, Support Beams & Collapses https://terrafirmacraft.github.io/Field-Guide/ ; Cave-Ins data pack https://www.curseforge.com/minecraft/data-packs/cave-ins'
+  truth: rock (stone, granite, diorite, andesite, every ore) gives its item only if a log stands within 4 blocks sideways and 2 blocks up or down of the mined block; otherwise gravel takes the block's place
+    and nothing drops
+- kind: java_patch
+  id: W1
+  enabled: true
+  file: net/minecraft/entity/player/PlayerEntity
+  edits:
+  - - '      float f = this.inventory.getDestroySpeed(state);
+
+      '
+    - "      float f = this.inventory.getDestroySpeed(state);\n      ItemStack worldTool = this.getHeldItemMainhand(); // custom world: a worn tool digs slower\n      if (f > 1.0F && worldTool.isDamageable()\
+      \ && worldTool.getMaxDamage() > 0) {\n         float worldLeft = Math.max(0.1F, 1.0F - 8.0F * (float)worldTool.getDamage() / (float)worldTool.getMaxDamage());\n         f *= worldLeft;\n         if\
+      \ (worldLeft < 0.3F && !this.world.isRemote && this.world.getGameTime() % 100L == 0L) {\n            net.minecraft.block.Block.worldRuleHit(\"W1\", this.world, this.getPosition(), \"\\\"tool\\\":\
+      \ \\\"worn\\\"\");\n         }\n      }\n"
+  origin: 'community: Durability Speed https://modrinth.com/project/durability-speed (2x when new, falling toward 0x at zero durability); Nayzy''s Combat Realism https://modrinth.com/project/nayzys-combat-realism
+    ; DurabilityPlus https://modrinth.com/plugin/durabilityplusplugin . Here: speed x max(0.1, 1 - 8 x used share), so the slowdown shows within one episode'
+  truth: 'a tool digs slower the more it is worn: speed falls linearly and is one tenth once one eighth of its durability is used (a wooden pickaxe after about 7 blocks, a stone one after about 15, an iron
+    one after about 28); a new tool is fast again'
+- kind: java_patch
+  id: F2
+  enabled: true
+  file: net/minecraft/tileentity/AbstractFurnaceTileEntity
+  edits:
+  - - '   private boolean isBurning() {
+
+      '
+    - "   private boolean worldHotFuel = false; // custom world: was the burning fuel coal or charcoal\n\n   private boolean isBurning() {\n"
+  - - '               this.burnTime = this.getBurnTime(itemstack);
+
+      '
+    - "               { Item worldFuel = itemstack.getItem(); this.worldHotFuel = worldFuel == net.minecraft.item.Items.COAL || worldFuel == net.minecraft.item.Items.CHARCOAL || worldFuel == net.minecraft.item.Items.COAL_BLOCK\
+      \ || worldFuel == net.minecraft.item.Items.LAVA_BUCKET || worldFuel == net.minecraft.item.Items.BLAZE_ROD; }\n               this.burnTime = this.getBurnTime(itemstack);\n"
+  - - '            if (this.isBurning() && this.canSmelt(irecipe)) {
+
+      '
+    - "            boolean worldMetal = this.items.get(0).getItem() == net.minecraft.item.Items.IRON_ORE || this.items.get(0).getItem() == net.minecraft.item.Items.GOLD_ORE; // custom world: metal ore smelts\
+      \ only on coal or charcoal\n            if (this.isBurning() && this.canSmelt(irecipe) && worldMetal && !this.worldHotFuel && this.world.getGameTime() % 100L == 0L) {\n               net.minecraft.block.Block.worldRuleHit(\"\
+      F2\", this.world, this.pos, \"\\\"block\\\": \\\"furnace\\\"\");\n            }\n\n            if (this.isBurning() && this.canSmelt(irecipe) && !(worldMetal && !this.worldHotFuel)) {\n"
+  origin: 'community: Vintage Story https://wiki.vintagestory.at/Fuel (each fuel has a temperature: firewood 700, black coal 1200, charcoal 1300 degrees C, and an item smelts only on a fuel that is hot
+    enough); Realistic Furnace https://www.curseforge.com/minecraft/mc-mods/realistic-furnace (a threshold per item). Here: two classes, wood fuels and coal fuels'
+  truth: iron ore and gold ore smelt only while the furnace burns coal, charcoal, a coal block, a lava bucket or a blaze rod; on any other fuel the fuel burns and the ore stays
+start:
+  time:
+  - - 0
+    - 10000
+    - 0.8
+  - - 22000
+    - 24000
+    - 0.2
+  rain: 0.3
+checks:
+- kind: start
+- kind: game
+  expect:
+    keepInventory: false
+    doDaylightCycle: true
+    doMobSpawning: false
+    night_vision: false
+    hostile_near: false
+- kind: mine
+  state: day-open
+  block: stone
+  tool: iron_pickaxe
+  expect:
+    cobblestone: 0
+- kind: mine
+  state: day-open
+  block: stone
+  tool: iron_pickaxe
+  beside: oak_log
+  expect:
+    cobblestone: 1
+- kind: mine
+  state: day-open
+  block: iron_ore
+  tool: stone_pickaxe
+  beside: birch_log
+  expect:
+    iron_ore: 1
+- kind: helper
+  typ: place
+  item: oak_log
+  give:
+    oak_log: 2
+  expect:
+    oak_log: -1
+- kind: mine
+  state: day-open
+  block: stone
+  tool: wooden_pickaxe
+  expect:
+    cobblestone: 1
+  beside: oak_log
+- kind: mine
+  state: day-open
+  block: stone
+  tool: wooden_pickaxe
+  tool_damage: 8
+  expect:
+    cobblestone: 0
+  beside: oak_log
+- kind: mine
+  state: day-open
+  block: stone
+  tool: stone_pickaxe
+  tool_damage: 20
+  expect:
+    cobblestone: 0
+  beside: oak_log
+- kind: mine
+  state: day-open
+  block: stone
+  tool: stone_pickaxe
+  tool_damage: 2
+  expect:
+    cobblestone: 1
+  beside: oak_log
+- kind: smelt
+  state: day-open
+  input: iron_ore
+  fuel: oak_planks
+  expect: nothing
+  wait: 280
+- kind: smelt
+  state: day-open
+  input: iron_ore
+  fuel: charcoal
+  expect: iron_ingot
+- kind: smelt
+  state: day-open
+  input: oak_log
+  fuel: oak_planks
+  expect: charcoal
+- kind: helper
+  typ: smelt
+  item: iron_ingot
+  fuel: oak_planks
+  give:
+    furnace: 1
+    iron_ore: 1
+    oak_log: 2
+    oak_planks: 6
+    stone_pickaxe: 1
+    torch: 1
+  expect:
+    iron_ingot: 0
+    furnace: 0
+    iron_ore: 0
+- kind: helper
+  typ: smelt
+  item: iron_ingot
+  fuel: coal
+  give:
+    furnace: 1
+    iron_ore: 1
+    coal: 2
+    stone_pickaxe: 1
+    torch: 1
+  expect:
+    iron_ingot: 1
+- kind: helper
+  typ: smelt
+  item: iron_ingot
+  give:
+    furnace: 1
+    iron_ore: 1
+    coal: 2
+    stone_pickaxe: 1
+    torch: 1
+  expect:
+    iron_ingot: 0

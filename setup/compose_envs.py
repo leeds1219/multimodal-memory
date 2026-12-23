@@ -165,7 +165,7 @@ RULES = {  # id: (rule entries, checks, hand-written sentences)
         {"kind": "helper", "typ": "smelt", "item": "iron_ingot", "fuel": "coal", "give": {"furnace": 1, "iron_ore": 1, "coal": 2, "stone_pickaxe": 1, "torch": 1}, "expect": {"iron_ingot": 1}},
         {"kind": "helper", "typ": "smelt", "item": "iron_ingot", "give": {"furnace": 1, "iron_ore": 1, "coal": 2, "stone_pickaxe": 1, "torch": 1}, "expect": {"iron_ingot": 0}}],
         ["Iron ore and gold ore smelt only on coal or charcoal. With logs, planks or sticks as fuel the fuel burns away and the ore stays in the furnace. "
-         "Get coal first (mine coal ore), or make charcoal (smelt a log, with planks as fuel), and use that as the fuel for ore."]),
+         "Make charcoal first: smelt a log with planks as the fuel (that works), then smelt the ore with the charcoal as the fuel. Coal from coal ore works too, when you have it."]),
     "OPEN": (lambda: [copy.deepcopy(OPEN)], [
         {"kind": "smelt", "state": "day-open", "input": "oak_log", "above": "cobblestone", "expect": "nothing"},
         {"kind": "smelt", "state": "day-open", "input": "oak_log", "expect": "charcoal"}],
@@ -195,6 +195,10 @@ ENVS = {  # name: (rule parts, one line on what the combination is for)
     # 12-23 (user's criteria): rules act on mining and smelting underground, are met at the stone and iron levels and again,
     # with another ore, depth and tool, at the gold, redstone and diamond levels; no surface-only rule
     "mine_smelt": (["CAVE", "WEAR", "FLAME", "FUEL"], "two rules on the mining step with one symptom (prop, wear); two rules that the smelting step needs together (flame, fuel)"),
+    # 12-23 s2: with FLAME the first smelt needs a torch and the first torch needs coal; the agent that was told the rules
+    # spent 130 to 220 turns looking for coal on the surface (3 of 3 episodes past the wood stage). Finding coal is not a
+    # rule to learn, so FLAME is out. FUEL keeps a way past without coal: charcoal from a log on planks.
+    "prop_wear_fuel": (["CAVE", "WEAR", "FUEL"], "two rules on the mining step with one symptom (prop, wear); fuel on the smelting step"),
 }
 
 

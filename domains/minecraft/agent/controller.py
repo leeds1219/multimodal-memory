@@ -122,7 +122,7 @@ class Controller:
         loc = (self.obs or {}).get("location_stats") or {}
         life = (self.obs or {}).get("life_stats") or {}
         out = []
-        for name, src, key, fmt in (("Sky light", loc, "sky_light_level", "{:.0f}"), ("Sky visible", loc, "can_see_sky", "b"),
+        for name, src, key, fmt in (("Sky light", loc, "sky_light_level", "{:.2f} (0 to 1)"), ("Sky visible", loc, "can_see_sky", "b"),
                                     ("Raining", loc, "is_raining", "b"), ("Sun brightness", loc, "sun_brightness", "{:.2f}"),
                                     ("Food", life, "food", "{:.0f}/20"), ("Air", life, "air", "{:.0f}/300")):
             if key not in src:
