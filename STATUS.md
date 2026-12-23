@@ -90,6 +90,26 @@
 | `configs/suites/` | 13개, 74KB | 12-23 | 67개 task, 옛 world용 task 묶음 | `optimus1`만 유지 |
 | md 파일 | README, ENVIRONMENT, EXPERIMENTS, STATUS, `worldsim/README.md`, `configs/worlds/_start_common.md` | – | – | 앞의 셋 + STATUS만 남김. STATUS는 본 실험이 끝나면 EXPERIMENTS에 합침 |
 
+## 관측의 묶음 (C2; 코드와 MineRL의 handler를 읽은 것. 아직 바꾸지 않음)
+
+| property | 지금 agent에게 보이는가 | MineRL이 주는가 (필드) |
+|---|---|---|
+| 높이, 시작점에서의 위치, 보는 방향 | 보임 | `location_stats.xpos/ypos/zpos/yaw/pitch` |
+| 체력 | 보임 | `life_stats.life` |
+| 인벤토리 | 보임 | `inventory` |
+| 빛 | 스위치(`OPTIMUS_VLM_LIGHT=1`)를 켠 실행에서만 | `light_level` |
+| 손에 든 것과 닳은 정도 | 스위치(`OPTIMUS_VLM_HAND=1`)를 켠 실행에서만 | `equipped_items.mainhand`(type, damage, maxDamage) |
+| 하늘이 보이는가 | 안 보임 | `can_see_sky` |
+| 하늘의 빛 | 안 보임 | `sky_light_level` |
+| 비 | 안 보임 | `is_raining` |
+| 시간 | 안 보임 | 직접은 없음. `sun_brightness`가 낮밤을 따라 변함. 게임 시각은 명령으로 읽어야 함 |
+| 배고픔, 숨 | 안 보임 | `life_stats.food/saturation/air` |
+| biome, 온도, 강수 | 안 보임 | `biome_id`, `biome_temperature`, `biome_rainfall` |
+| 주변 블록 | 화면으로만 | 필드 없음. 추가하려면 관측 handler(주변 블록 격자)를 켜거나 명령으로 읽어야 함. 확인 필요 |
+
+- 권하는 안: 위 표의 "MineRL이 주는" 필드를 전부, 스위치 없이, 모든 환경과 모든 행에 같은 한 줄로 줌. 규칙에 맞춰 고르지 않음.
+- HANDOFF의 "지금 관측에는 대부분의 condition이 없다"는 맞음: 하늘, 비, 시간, 주변 블록이 없음. 주변 블록이 condition인 규칙(받침, 화로 위의 빈 칸, 물과의 거리)은 주변 블록을 관측에 넣기 전에는 기준 2에 걸림.
+
 ## 정한 것
 
 - 07:45 commit 안 된 변경 중 `results/.gitkeep` 삭제는 되돌림(실수로 보임).
