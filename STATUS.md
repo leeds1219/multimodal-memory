@@ -5,8 +5,8 @@
 
 ## 한 일 (12-23)
 
-- 08:20 GitHub 백업. 서버에만 있던 커밋 24개 + commit 안 된 변경 97개 파일을 그대로 올림(`795181f`). 결과, 로그, run_data, `env.yaml`은 넣지 않음. 토큰 문자열 검색: 없음. 500KB 넘는 파일: 없음.
-- 08:25 dev를 main에 합침(PR #4, 강제 push 없음). GitHub main = `a61e33c`, 내용은 `795181f`와 같음. `origin/dev`가 main에 다 들어간 것을 확인한 뒤 dev를 지움(사용자 승인). 옛 코드는 tag `old-code-1223`.
+- 07:45 GitHub 백업. 서버에만 있던 커밋 24개 + commit 안 된 변경 97개 파일을 그대로 올림(`795181f`). 결과, 로그, run_data, `env.yaml`은 넣지 않음. 토큰 문자열 검색: 없음. 500KB 넘는 파일: 없음.
+- 07:47 dev를 main에 합침(PR #4, 강제 push 없음). GitHub main = `a61e33c`, 내용은 `795181f`와 같음. `origin/dev`가 main에 다 들어간 것을 확인한 뒤 dev를 지움(사용자 승인). 옛 코드는 tag `old-code-1223`.
 - 작업 위치: `/home/rag/scratch/mm_work/multimodal-memory`(로컬 디스크, main). 문서 사본: `/home/rag/scratch/mm_work/docs/`(HANDOFF, 규칙 파일 셋, TABLES, STORY).
 - 규칙 추리기(B1): 352행 → 묶음 48개 → 여섯 기준을 지나는 후보 13개, 하나만 걸리는 것 17개. `/home/rag/scratch/mm_work/docs/rules_shortlist.md`. 출처 페이지 재확인(B2)은 아직.
 
@@ -52,13 +52,51 @@
 | 새로 씀 | WALL-E 2.0 행, 새 환경의 규칙, 재현 문서 | – |
 | 보관(tag에 남기고 main에서는 뺌; 목록을 보여 준 뒤) | 옛 world 설정 약 50개, `hyperparams_q19~q24`, `scripts/bottleneck/`, `test_darkore*`, `build_darkore_jar.py` 등 jar 하나짜리 빌드, `phase1.py`/`phase2.py`, `worldsim/` | – |
 
+## 코드 이름 → draft 이름 (A5; 표만 만듦. 사용자가 본 뒤에 바꿈)
+
+| 코드의 이름 | 어디 | draft의 이름 | 메모 |
+|---|---|---|---|
+| world, `configs/worlds/`, `cw_<이름>` | 설정, 결과 폴더 | environment | draft에서 world는 개념(전이 T), environment는 실험 설정의 이름 |
+| turn, command, turn row | `episode_log.py`, `terms.py` | step | draft의 step은 "목표가 있는 행동 단위"(예: 돌 캐기) = agent의 명령 하나 |
+| step (게임의 조작 한 번, 1분 = 1,200) | 전체 | tick | **확인 필요**: 지금 코드의 step은 draft의 step과 다른 것을 가리킴. 그대로 두면 표의 "step 수"가 헷갈림 |
+| milestone, segment, sub-goal | `milestones.py`, `terms.py` | (draft에 없음) | step으로 나누기(모듈 1)의 단위. draft에서 step의 열과 같은 것인지 정해야 함 |
+| failure point | `ours_loop.py` | failed step | |
+| restart point | `ours_loop.py` | 실패한 step으로 돌아가기(모듈 2) | |
+| hypothesis의 situation / action / result | `hypothesis.py` | condition / step / outcome | draft: h = (a, c, e) |
+| observation fields (빛, 손에 든 것, 높이) | `episode_log.py`, `OPTIMUS_VLM_LIGHT/HAND` | property | |
+| change (실험에서 agent에게 주는 지시) | `executor/extras.py` | test (draft에 이름 없음) | |
+| rollout, experiment, verdict | `ours_loop.py`, `judge.py` | test, 시도 횟수 n | |
+| World Knowledge, `wk_*.json` | `memory/world_knowledge.py` | world knowledge | 소문자 |
+| `wk_oracle_*`, `ours_oracle_*`, Ground Truth | store, 결과 폴더 | World knowledge (hand-written) | GT, oracle이라는 말을 코드에서도 뺌 |
+| baseline | `conditions.py` | no memory | Optimus-1 등 "baseline 행"과 헷갈림 |
+| `optimus1_memory`, lessons, records | `memory/` | record (Optimus-1), MineEvolve | |
+| Designer, Executor | 폴더 이름 | agent (draft는 둘로 나누지 않음) | 폴더 이름은 모듈 다섯의 이름으로 바꾸는 안 |
+| `multi_primitive`, `multi_fire(_v2)`, `multi_mine` | world 설정 | Flint Age, Fading Fire, Hard Rock | 환경 구성이 정해진 뒤에 바꿈(A4) |
+
+## 정리할 파일의 목록 (A6; 묶음별. 파일별 목록은 `git ls-files <경로>`; 사용자가 본 뒤에 처리. "보관" = main에서 빼고 tag `old-code-1223`에 남김)
+
+| 묶음 | 파일 수, 크기 | 마지막 변경 | 무엇 | 권하는 처리 |
+|---|---|---|---|---|
+| `configs/worlds/` | 54개, 144KB | 12-23 | 규칙이 하나인 옛 world 49개 + `multi_*` 4개 + 공통 시작 | 새 환경 셋과 `vanilla`만 남기고 보관. 표에 쓴 옛 world(`dark_stone`, `blunt_pick_fast`, `dark_burnout_v2`)는 결과 대응표와 함께 보관 |
+| `configs/hyperparams_q19~q24*`, `_l0~l2`, `_debug` | 18개, 86KB | 12-23 | 실험마다 복사해 고친 설정 | `hyperparams.yaml` 하나와 ablation 스위치로 합침. 나머지 보관 |
+| `configs/starts/` | 43개, 30KB | 12-23 | 옛 world의 시작 지형 명령 | 새 환경이 쓰는 것만 남기고 보관 |
+| `configs/rules/`, `configs/datapacks/` | 22개, 8KB | 12-23 | jar 규칙 설명, datapack 시험 | 새 환경이 쓰는 것만. `dp_test*`는 보관 |
+| `scripts/bottleneck/` | 9개, 54KB | 12-23 | 12-08의 병목 실험과 표 | 보관 |
+| `scripts/test_darkore*`, `test_wetstone`, `test_rule`, `test_world*` | 7개, 39KB | 12-23 | jar 규칙 하나씩의 게임 안 확인 | `check_world.py`로 합침. 나머지 보관 |
+| `setup/build_darkore_jar`, `build_wetstone_jar`, `build_rule_jar`, `build_saveall_jar`, `build_world_jar` | 5개, 15KB | 12-23 | 규칙별 jar 빌드 | `build_world.py` + `build_world_jar.py`로 합침. `saveall`은 유지 |
+| `experiments/phase1.py`, `phase2.py` | 2개, 27KB | 12-23 | 학습 / test 실행(이름이 뜻을 안 드러냄) | `train.py`, `test.py`로 고쳐 씀 |
+| `worldsim/` | 5개, 26KB | 12-18 | 게임 없이 규칙을 흉내 내는 작은 world | 본 실험에 안 쓰면 보관 |
+| `analysis/` | 8개, 89KB | 11-16 | 결과 페이지, 요약 표 | 표를 만드는 것만 유지 |
+| `configs/suites/` | 13개, 74KB | 12-23 | 67개 task, 옛 world용 task 묶음 | `optimus1`만 유지 |
+| md 파일 | README, ENVIRONMENT, EXPERIMENTS, STATUS, `worldsim/README.md`, `configs/worlds/_start_common.md` | – | – | 앞의 셋 + STATUS만 남김. STATUS는 본 실험이 끝나면 EXPERIMENTS에 합침 |
+
 ## 정한 것
 
-- 08:20 commit 안 된 변경 중 `results/.gitkeep` 삭제는 되돌림(실수로 보임).
-- 08:25 tag `old-code-1223`은 PR 전의 로컬 병합 커밋(`55bf9e1`)을 가리킴. 내용은 main `a61e33c`와 같음.
-- 08:30 새 실행의 결과와 run_data는 작업 위치의 `results/`, `run_data/`(git에 안 들어감)에 씀. `MM_DATA=/home/rag/data`로 둠(`official/` 등은 그 경로에 로컬 디스크로 붙어 있음).
-- 08:30 과부하 시간대는 06:05부터로 잡음(HANDOFF는 06:20; 06:05에 건 실행이 55분 동안 하나도 못 끝남).
-- 08:35 main이 보호돼 있어, 사용자가 정하기 전까지 작업 브랜치 `dev` 하나에 push하고 일의 단위마다 PR로 main에 합침.
+- 07:45 commit 안 된 변경 중 `results/.gitkeep` 삭제는 되돌림(실수로 보임).
+- 07:47 tag `old-code-1223`은 PR 전의 로컬 병합 커밋(`55bf9e1`)을 가리킴. 내용은 main `a61e33c`와 같음.
+- 07:50 새 실행의 결과와 run_data는 작업 위치의 `results/`, `run_data/`(git에 안 들어감)에 씀. `MM_DATA=/home/rag/data`로 둠(`official/` 등은 그 경로에 로컬 디스크로 붙어 있음).
+- 07:50 과부하 시간대는 06:05부터로 잡음(HANDOFF는 06:20; 06:05에 건 실행이 55분 동안 하나도 못 끝남).
+- 07:50 main이 보호돼 있어, 사용자가 정하기 전까지 작업 브랜치 `dev` 하나에 push하고 일의 단위마다 PR로 main에 합침.
 
 ## 돌아오면 정할 것
 
