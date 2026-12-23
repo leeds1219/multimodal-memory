@@ -196,8 +196,9 @@ ENVS = {  # name: (rule parts, one line on what the combination is for)
     # with another ore, depth and tool, at the gold, redstone and diamond levels; no surface-only rule
     "mine_smelt": (["CAVE", "WEAR", "FLAME", "FUEL"], "two rules on the mining step with one symptom (prop, wear); two rules that the smelting step needs together (flame, fuel)"),
     # 12-23 s2: with FLAME the first smelt needs a torch and the first torch needs coal; the agent that was told the rules
-    # spent 130 to 220 turns looking for coal on the surface (3 of 3 episodes past the wood stage). Finding coal is not a
-    # rule to learn, so FLAME is out. FUEL keeps a way past without coal: charcoal from a log on planks.
+    # planned coal and torches before the furnace and spent 130 to 210 turns looking for coal on the surface (iron pickaxe
+    # and gold ingot tasks, 2 of 2; the torch task needs coal or charcoal anyway). Finding coal is not a rule to learn, so
+    # FLAME is out. FUEL keeps a way past without coal: charcoal from a log on planks.
     "prop_wear_fuel": (["CAVE", "WEAR", "FUEL"], "two rules on the mining step with one symptom (prop, wear); fuel on the smelting step"),
 }
 
