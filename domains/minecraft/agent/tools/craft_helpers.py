@@ -100,13 +100,23 @@ def smelt_ours(h, target: str, n: int, fuel: str):
         h.resource_record = {f"resource_{x}": {"type": "none", "quantity": 0} for x in range(2)}
         if not pick:
             return True, "the furnace stays in front of you: no pickaxe to take it back"
-        try:
-            h.return_furnace()
-        except AssertionError:
-            return True, "the furnace stays in front of you: it did not break in time"
+        if not break_furnace(h):
+            return True, "the furnace stays in front of you: it did not break in time (mine it to take it back)"
     except AssertionError as e:
         return False, str(e)
     return True, None
+
+
+def break_furnace(h, tries: int = 3) -> bool:
+    """The released return_furnace attacks for 320 steps at most; a worn pickaxe (a world with the wear rule) needs
+    longer, and the agent then lost its furnace (12-23 s8: six smelt commands failed on the missing furnace)."""
+    for _ in range(tries):
+        try:
+            h.return_furnace()
+            return True
+        except AssertionError:
+            pass
+    return False
 
 
 def take_back(h) -> str:
@@ -134,7 +144,8 @@ def take_back(h) -> str:
                 h.pull_item_all(slot_pos, inv, "inventory_0")
         h._call_func("inventory")
         h.current_gui_type, h.crafting_slotpos = None, "none"
-        h.return_furnace()
+        if not break_furnace(h):
+            return "the furnace, with what you put in, stays in front of you (mine it to take it back)"
     except AssertionError:
         return "the furnace, with what you put in, stays where you put it"
     return "the furnace and what was in it are back in your inventory"
