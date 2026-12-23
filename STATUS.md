@@ -15,6 +15,19 @@
 - 규칙 추리기(B1): 352행 → 묶음 48개 → 여섯 기준을 지나는 후보 13개, 하나만 걸리는 것 17개. `docs/rules/rules_shortlist.md`.
 - 11:20 [30분 점검] 세션이 한 번 끊겨 새 세션이 이어받음. 돌고 있는 것: `d1_standard_nm`(표준 environment, 기억 없음; 끝난 13개 모두 성공, 나무 10 + 돌 3). rule 부품 10개와 후보 environment 7개를 `setup/compose_envs.py`로 생성(설정 + 사람이 쓴 world knowledge). 게임 안 확인은 `smelter`, `long_chain`부터 시작(`run_data/state/worlds_check/*_1223a`). 옛 `multi_*` 실행의 시뮬레이터 3개가 남아 있음(그대로 둠). `mm_work/multimodal-memory`의 이름 바꾸기(step→tick, turn→step; 116개 파일)는 commit 안 된 채로 멈춰 둠.
 
+## 세 행 점검 `s1` (12-23 11:32 시작; tag `batch-1223-s1` = `7fe31a1`)
+
+목적: environment가 실험에 맞는지 본 실험 전에 확인. (가) 기억 없음 행이 rule에서 막히는가, (나) 사람이 쓴 world knowledge 행은 푸는가, (다) record 기반 행은 막히는가(학습이 필요해 (가)(나) 뒤에).
+
+- environment: `mine_smelt` = CAVE(받침) + WEAR(닳은 도구) + FLAME(화로 옆의 불) + FUEL(철·금은 석탄이나 숯). 설정은 `setup/compose_envs.py --only mine_smelt`가 만듦. jar sha256 `5407848796f37b1f`, config sha256 `c8075d75d4834c66`.
+- 기준 environment: `standard_n3`(표준 게임, 광석 개수만 3배). jar sha256 `8c98960786166a55`.
+- 게임 설정(두 environment 같음): 몬스터 끔, 인벤토리 유지 끔, night vision 끔, 낮밤과 날씨 흐름, 숨은 광석 끔, 곡괭이 자동 선택 끔, 광석 개수 3배.
+- task 10개(seed offset 0): `o1_stone_01, 08`, `o1_iron_01, 13`, `o1_gold_05, 01`, `o1_redstone_01, 03`, `o1_diamond_05, 01`.
+- 행과 주문: `s1_standard_n3_nm`(baseline), `s1_mine_smelt_nm`(baseline), `s1_mine_smelt_hw`(ours + `--knowledge handwritten_mine_smelt`, 학습 없음). 주문 목록 `run_data/state/s1_*.json`.
+- 실행: `MM_DATA=/home/rag/data MM_SCRATCH=off MM_PYTHON=/opt/conda/envs/mcagent/bin/python python scripts/table_runs.py run_data/state/s1_<행>.json --world cw_<environment> --gpus 4,5,6,7 --port 43000|44000|45000 --stagger 60`.
+- **주의**: `mine_smelt`의 게임 안 확인(`worlds_check/mine_smelt_1223a`)이 끝나기 전에 걸었음. 확인이 실패하면 `mine_smelt` 두 행은 버리고 고친 뒤 다시 돎.
+- 11:33 `long_chain`의 게임 안 확인이 188번째 조작에서 시뮬레이터 응답 시간 초과로 죽음(rule과 무관; 그때 시뮬레이터 여러 개가 함께 뜨는 중이었고 부하 50~57). 실행이 가라앉은 뒤 다시 돎.
+
 ## 멈춘 실행 (A1; 12-23 07:01에 전부 멈춤, 07:22쯤 컨테이너 재시작)
 
 | 실행 | 주문 | 끝난 수 | 성공 | 과부하 시간대(06:05~07:01)에 돌던 것 |
