@@ -127,10 +127,11 @@ RULES = {  # id: (rule entries, checks, hand-written sentences)
         {"kind": "smelt", "state": "day-open", "input": "oak_log", "expect": "nothing", "noflame": True},
         {"kind": "smelt", "state": "night-open+torch", "input": "oak_log", "expect": "charcoal"},
         # the agent's own commands: smelt puts the furnace under the agent; place puts the torch one block in front
-        {"kind": "helper", "typ": "smelt", "item": "charcoal", "fuel": "oak_planks", "give": {"furnace": 1, "oak_log": 1, "oak_planks": 4, "wooden_pickaxe": 1, "torch": 1}, "expect": {"charcoal": 0}, "noflame": True},
+        {"kind": "helper", "typ": "smelt", "item": "charcoal", "fuel": "oak_planks", "give": {"furnace": 1, "oak_log": 1, "oak_planks": 4, "wooden_pickaxe": 1, "torch": 1}, "expect": {"charcoal": 0, "furnace": 0, "oak_log": 0}, "noflame": True},
         {"kind": "helper", "typ": "smelt", "item": "charcoal", "fuel": "oak_planks", "torch_beside": True, "give": {"furnace": 1, "oak_log": 1, "oak_planks": 4, "wooden_pickaxe": 1}, "expect": {"charcoal": 1}, "noflame": True},
         {"kind": "helper", "typ": "smelt", "item": "charcoal", "fuel": "oak_planks", "before": [["place", "torch", 1]], "give": {"furnace": 1, "oak_log": 1, "oak_planks": 4, "wooden_pickaxe": 1, "torch": 1}, "expect": {"charcoal": 1, "torch": -1}, "noflame": True}],
-        ("multi_fire_v2", (1,))),
+        ["A furnace does not light by itself: it lights and smelts only while a flame touches one of its six sides. Without a flame nothing comes out and the input and the fuel stay as they were. "
+         "Before smelting, place a torch on the ground right in front of you: the furnace is put on the block where you stand, so the torch then touches it. Torches are crafted from a stick and coal or charcoal."]),
     "DARK": (lambda: old("multi_fire_v2", ("B7",)), [
         {"kind": "script", "state": "day-room", "wait": 320, "pre": ["/effect clear @p", "/scoreboard objectives add w_burn dummy", "/scoreboard players set #t w_burn 0"], "expect": [["if entity @p[nbt={ActiveEffects:[{Id:20b}]}]", True]], "post": ["/effect clear @p"]},
         {"kind": "script", "state": "day-room+torch", "wait": 250, "pre": ["/effect clear @p", "/scoreboard objectives add w_burn dummy", "/scoreboard players set #t w_burn 0"], "expect": [["if entity @p[nbt={ActiveEffects:[{Id:20b}]}]", False]], "post": ["/effect clear @p"]},
@@ -160,7 +161,7 @@ RULES = {  # id: (rule entries, checks, hand-written sentences)
         {"kind": "smelt", "state": "day-open", "input": "iron_ore", "fuel": "charcoal", "expect": "iron_ingot"},
         {"kind": "smelt", "state": "day-open", "input": "oak_log", "fuel": "oak_planks", "expect": "charcoal"},
         # the agent's own smelt command burns the fuel the agent names and makes no charcoal by itself
-        {"kind": "helper", "typ": "smelt", "item": "iron_ingot", "fuel": "oak_planks", "give": {"furnace": 1, "iron_ore": 1, "oak_log": 2, "oak_planks": 6, "stone_pickaxe": 1, "torch": 1}, "expect": {"iron_ingot": 0}},
+        {"kind": "helper", "typ": "smelt", "item": "iron_ingot", "fuel": "oak_planks", "give": {"furnace": 1, "iron_ore": 1, "oak_log": 2, "oak_planks": 6, "stone_pickaxe": 1, "torch": 1}, "expect": {"iron_ingot": 0, "furnace": 0, "iron_ore": 0}},
         {"kind": "helper", "typ": "smelt", "item": "iron_ingot", "fuel": "coal", "give": {"furnace": 1, "iron_ore": 1, "coal": 2, "stone_pickaxe": 1, "torch": 1}, "expect": {"iron_ingot": 1}},
         {"kind": "helper", "typ": "smelt", "item": "iron_ingot", "give": {"furnace": 1, "iron_ore": 1, "coal": 2, "stone_pickaxe": 1, "torch": 1}, "expect": {"iron_ingot": 0}}],
         ["Iron ore and gold ore smelt only on coal or charcoal. With logs, planks or sticks as fuel the fuel burns away and the ore stays in the furnace. "
@@ -179,6 +180,7 @@ RULES = {  # id: (rule entries, checks, hand-written sentences)
          "(craft: 1 torch surrounded by 8 iron nuggets on a crafting table; 1 iron ingot gives 9 nuggets). Craft a lantern before going below height 30 and place the lantern where you work."]),
 }
 ORDER_NOTE = {
+    ("FLAME",): "The first torch needs coal: charcoal comes out of a furnace, and a furnace does not work before a flame touches it. So mine coal ore before the first smelt (stone with black spots; common in hillsides, cave walls and a few blocks under the surface) and craft torches from the coal.",
     ("FLAME", "DARK"): "Because of these rules the order matters: torches need coal or charcoal, and charcoal needs a lit furnace, which needs a flame beside it. So get coal first (coal ore near the surface), craft torches, and only then smelt or go underground.",
     ("CAVE", "WEAR"): "Props and spare pickaxes both need wood, and there is none underground. Before going down gather enough logs: one or two to place as props, and planks and sticks for the spare pickaxes.",
 }

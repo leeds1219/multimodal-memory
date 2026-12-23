@@ -75,6 +75,11 @@ def smelt_ours(h, target: str, n: int, fuel: str):
         h.find_in_inventory = find_fuel
         try:
             h.smelting_once(target, recipe, target_num=n, fuels="__fuel__")
+        except AssertionError:
+            # Nothing came out. As a player would, take the furnace back (breaking it drops what is inside), so the
+            # agent can try again; the released helper left the furnace and its contents behind.
+            h.find_in_inventory = find
+            return False, "nothing came out of the furnace; " + take_back(h)
         finally:
             h.find_in_inventory = find
         labels = h.get_labels()
@@ -96,6 +101,37 @@ def smelt_ours(h, target: str, n: int, fuel: str):
     except AssertionError as e:
         return False, str(e)
     return True, None
+
+
+def take_back(h) -> str:
+    """After a smelt that gave nothing: put a pickaxe in the first hotbar slot through the inventory screen and break
+    the furnace under the agent. Says what happened to the furnace."""
+    from optimus1.helper.slot import SLOT_POS_MAPPING
+    try:
+        h._null_action(1)
+        if h.info["isGuiOpen"]:
+            h._call_func("inventory")
+        h.current_gui_type, h.crafting_slotpos = None, "none"
+        h.resource_record = {f"resource_{x}": {"type": "none", "quantity": 0} for x in range(2)}
+        h.open_inventory_wo_recipe()
+        labels = h.get_labels()
+        pick = next((p for p in PICKAXES if h.find_in_inventory(labels, p)), None)
+        if not pick:
+            h._call_func("inventory")
+            return "the furnace, with what you put in, stays on the block where you stood: no pickaxe to take it back"
+        inv = h.find_in_inventory(labels, pick)
+        if inv != "inventory_0":
+            slot_pos = SLOT_POS_MAPPING[h.current_gui_type]
+            if labels["inventory_0"]["type"] != "none":
+                h.swap_item(slot_pos, inv, "inventory_0")
+            else:
+                h.pull_item_all(slot_pos, inv, "inventory_0")
+        h._call_func("inventory")
+        h.current_gui_type, h.crafting_slotpos = None, "none"
+        h.return_furnace()
+    except AssertionError:
+        return "the furnace, with what you put in, stays on the block where you stood"
+    return "the furnace and what was in it are back in your inventory"
 
 
 def place(ctl, item: str, tag: str) -> str:
