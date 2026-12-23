@@ -19,6 +19,8 @@
 
 - 12:45 `mine_smelt_v2` 게임 안 확인 21/21(`worlds_check/mine_smelt_v2_f`): rule 넷, 게임 설정, agent의 명령(통나무 놓기, 횃불 놓고 제련, 연료 지정, 실패한 제련 뒤 화로와 재료가 돌아옴). `standard_n1_v2` 5/5. 체크리스트 1, 6, 7, 9, 14 통과. 세 행 점검 `s2`를 배치 폴더에서 시작.
 
+- 12:50 [30분 점검] 세 행 점검 `s2` 도는 중(tag `batch-1223-s2`, 폴더 `/home/rag/scratch/mm_work/batches/1223-s2`; 행: `s2_standard_nm`(`standard_n1_v2`), `s2_mine_smelt_nm`, `s2_mine_smelt_hw`(`mine_smelt_v2`); task 10개, seed offset 0, 행마다 5개 동시). 시작 5분, 끝난 것 없음, 죽은 것 없음. 첫 에피소드에서 확인: `[game] in effect: hidden_ore=False auto_pickaxe=off obs=full`, 용암 제거 스위치 없음, 프롬프트에 `place`와 `smelt ... fuel`, 고친 머리말, 넓힌 상태 줄. 알려진 작은 것: 상태 줄의 Sky light가 0~1 단위(다음 배치 전에 표시 고침).
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
