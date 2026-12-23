@@ -186,6 +186,9 @@ RULES = {  # id: (rule entries, checks, hand-written sentences)
          "(craft: 1 torch surrounded by 8 iron nuggets on a crafting table; 1 iron ingot gives 9 nuggets). Craft a lantern before going below height 30 and place the lantern where you work."]),
 }
 ORDER_NOTE = {
+    # 12-23 s7: the row that was told the rules walked around caves near the surface for 10000 steps and mined 2 to 9
+    # blocks; it never dug down. This note is how a person who knows the prop rule gets down to the ore.
+    ("CAVE",): "To reach ore, dig a staircase down yourself; walking around caves near the surface rarely finds it. One step of the staircase: face the way you go, look down about 50 degrees, hold attack until the block in front of your feet and the block under it are gone, then walk forward one block (you drop one level). Place a log before the first step and again after every third step, so each block you mine is within 4 blocks of a log. Do not use steve to dig: it does not place logs. Iron ore lies at any height below y 60, gold below y 30, redstone and diamond below y 15; watch the tunnel walls for ore as you go down.",
     ("FLAME",): "The first torch needs coal: charcoal comes out of a furnace, and a furnace does not work before a flame touches it. So mine coal ore before the first smelt (stone with black spots; common in hillsides, cave walls and a few blocks under the surface) and craft torches from the coal.",
     ("FLAME", "DARK"): "Because of these rules the order matters: torches need coal or charcoal, and charcoal needs a lit furnace, which needs a flame beside it. So get coal first (coal ore near the surface), craft torches, and only then smelt or go underground.",
     ("CAVE", "WEAR"): "Props and spare pickaxes both need wood, and there is none underground. Before going down gather enough logs: one or two to place as props, and planks and sticks for the spare pickaxes.",
