@@ -1,0 +1,21 @@
+name: standard
+type: 'the standard game with the settings of the new environments and no rule (12-23): the control every environment is compared with'
+summary: 'the /save-all jar unchanged. Game settings (user decisions of 12-23): no hostile creatures, items are lost on death, no night vision, day and night pass, weather changes, no ore placed under the agent, the hand is not changed for the agent.'
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules: []
+game:
+  mobs: false
+  keep_inventory: false
+  night_vision: false
+  daylight_cycle: true
+  hold_weather: false
+  hidden_ore: false
+  auto_pickaxe: false
+start:
+  time: [[0, 1, 1.0]]
+  rain: 0.0
+checks:
+  - {kind: game, expect: {keepInventory: false, doDaylightCycle: true, doWeatherCycle: true, doMobSpawning: false,
+                          doImmediateRespawn: true, night_vision: false, hostile_near: false}}
+  - {kind: mine, state: day-open, block: stone, tool: wooden_pickaxe, expect: {cobblestone: 1}}
+  - {kind: smelt, input: iron_ore, expect: iron_ingot}

@@ -154,6 +154,22 @@ def main() -> int:
                 import replay
                 zf, side = replay.prepare_load(Path(os.environ["OPTIMUS_LOAD_CKPT"]), ep)
                 replay.patch_env_spec(str(zf))
+            wcfg = game = None
+            if os.environ.get("OPTIMUS_WORLD_CFG"):
+                # Custom world (configs/worlds/<name>.yaml): its game settings (`game:`, setup/world_start.py) replace
+                # the released reset commands, on a replay too (a reset runs them again).
+                sys.path.insert(0, str(paths.ROOT / "setup"))
+                import world_start
+                import yaml
+                wcfg = yaml.safe_load(open(os.environ["OPTIMUS_WORLD_CFG"]))
+                game = world_start.game(wcfg)
+                if "game" in wcfg:
+                    from omegaconf import OmegaConf, open_dict
+                    with open_dict(cfg_):
+                        cfg_["commands"] = OmegaConf.create(world_start.reset_commands(game, replay=bool(side)))
+                    os.environ["MM_HIDDEN_ORE"] = "1" if game["hidden_ore"] else "0"
+                    os.environ["MM_AUTO_PICKAXE"] = "1" if game["auto_pickaxe"] else "0"
+                    world_info.update(game=game)
             om.register_custom_env(cfg_)
             logger = om.get_logger("vlmtask")
             env = om.env_make(cfg_["env"]["name"], cfg_, logger)
@@ -169,15 +185,10 @@ def main() -> int:
                 replay.timeout_wrapper(env).num_steps = int(side["step"])
                 mon.steps, mon.first_pos = int(side["step"]), list(side["spawn"])
                 logger.info(f"[ckpt] loaded step {side['step']} pos {obs['location_stats']['ypos']} (saved {side['pos']})")
-            if os.environ.get("OPTIMUS_WORLD_CFG") and not side:
-                # Custom world (configs/worlds/<name>.yaml, setup/world_start.py): its seeded start time and weather.
-                # Unset (the default) leaves the env's own start, the vanilla control.
-                sys.path.insert(0, str(paths.ROOT / "setup"))
-                import world_start
-                import yaml
-                wcfg = yaml.safe_load(open(os.environ["OPTIMUS_WORLD_CFG"]))
+            if wcfg and not side:
+                # Its seeded start time and weather. No world config (the default) leaves the env's own start.
                 world_info.update(name=wcfg["name"], start=world_start.draw(wcfg, seed, args.task))
-                for c in world_start.commands(world_info["start"]):
+                for c in world_start.commands(world_info["start"], hold_weather=game["hold_weather"]):
                     env.env.execute_cmd(c)
                 logger.info(f"[world] {world_info}")
             from benchmark import TARGETS  # the paper's tasks and the ladder's (configs/suites/ladder.yaml)
