@@ -528,3 +528,12 @@ checks:
     stone_pickaxe: 1
 hazards:
   lava: 'off'
+# 12-23: the standard game except hostile creatures (setup/world_start.py GAME_DEFAULT lists the released Optimus-1 settings)
+game:
+  mobs: false
+  keep_inventory: false
+  night_vision: false
+  daylight_cycle: true
+  hold_weather: false
+  hidden_ore: false
+  auto_pickaxe: false
