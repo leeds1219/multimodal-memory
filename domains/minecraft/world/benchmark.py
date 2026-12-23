@@ -85,6 +85,9 @@ def env_o_group(group: str) -> dict:
     hz = (load_yaml("tasks.yaml").get("horizon_minutes") or {}).get(group)
     if hz is not None:
         env["max_minutes"] = int(hz)
+    # MM_TIME_SCALE (12-23): the paper's minutes were set for Optimus-1's game (ore placed under the agent); in the real
+    # game with hidden rules the row that is told the rules ran out of time on the last steps of the iron tasks.
+    env["max_minutes"] = int(round(env["max_minutes"] * float(os.environ.get("MM_TIME_SCALE", "1"))))
     return env
 
 

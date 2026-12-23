@@ -45,7 +45,8 @@ run)
   cp "$jobs" "$dir/run_data/state/"
   cd "$dir"
   name="$(basename "$jobs" .json)"
-  MM_DATA=/home/rag/data MM_SCRATCH=off MM_PYTHON="$PY" nohup setsid "$PY" scripts/table_runs.py "run_data/state/$name.json" \
+  echo "MM_TIME_SCALE=${MM_TIME_SCALE:-1} $name" >> run_data/state/time_scale.txt
+  MM_TIME_SCALE="${MM_TIME_SCALE:-1}" MM_DATA=/home/rag/data MM_SCRATCH=off MM_PYTHON="$PY" nohup setsid "$PY" scripts/table_runs.py "run_data/state/$name.json" \
     --world "cw_$env" --gpus "${gpus#,}" --port "$port" --stagger 60 > "run_data/logs/$name.runner.log" 2>&1 &
   echo "started $name in $dir (pid $!)"
   ;;
