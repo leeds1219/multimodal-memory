@@ -181,6 +181,9 @@ ENVS = {  # name: (rule parts, one line on what the combination is for)
     "deep_mine": (["CAVE", "DARK", "BURN", "DEEP", "FUEL"], "prop and light on the mining step; depth; fuel"),
     "long_chain": (["FLINT", "CAVE", "FLAME", "FUEL", "DARK", "DEEP"], "one rule or more first met in each of wood, stone, iron and the deep groups"),
     "smelter": (["FLAME", "FUEL", "OPEN", "WEAR"], "three rules on the smelting step (flame, fuel, open space); tool wear"),
+    # 12-23 (user's criteria): rules act on mining and smelting underground, are met at the stone and iron levels and again,
+    # with another ore, depth and tool, at the gold, redstone and diamond levels; no surface-only rule
+    "mine_smelt": (["CAVE", "WEAR", "FLAME", "FUEL"], "two rules on the mining step with one symptom (prop, wear); two rules that the smelting step needs together (flame, fuel)"),
 }
 
 
