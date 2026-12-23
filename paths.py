@@ -24,6 +24,9 @@ RUN_DATA = ROOT / "run_data"  # memory stores, chain state, logs, LLM ledger (gi
 _scr = os.environ.get("MM_SCRATCH")
 SCRATCH = None if _scr == "off" else Path(_scr) if _scr else (
     DATA.parent / "scratch" / "mm" if (DATA.parent / "scratch").is_dir() else None)
+# The interpreter every child process (chains, episodes, table runs) starts with: the one running this process,
+# or MM_PYTHON. The env must be on the local disk (ENVIRONMENT.md); an env on the NAS can take minutes to import.
+PYTHON = os.environ.get("MM_PYTHON", sys.executable)
 CODE_DIRS = ("executor", "designer", "memory", "experiments", "experiments/optimus1", "analysis", "llm", "scripts", "setup",
              f"domains/{DOMAIN}", f"domains/{DOMAIN}/world", f"domains/{DOMAIN}/agent", f"domains/{DOMAIN}/agent/tools")
 OPTIMUS1 = OFFICIAL / "NeurIPS24-Optimus-1"  # the authors' code, patched by setup/setup_env.sh

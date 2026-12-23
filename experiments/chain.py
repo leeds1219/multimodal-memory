@@ -40,7 +40,7 @@ import paths  # noqa: E402,F401
 import staging  # noqa: E402
 from benchmark import MIN_FREE_GB, ORDERS, RESULTS, RUN_DATA, SEEDS, TASKS, disk_free_gb, env_o_group, write_ctx  # noqa: E402
 
-PY = "/opt/conda/envs/mcagent/bin/python"
+PY = paths.PYTHON
 DONE = {"finished", "anomaly", "crashed_final"}
 MINUTE = 1200
 
@@ -174,7 +174,7 @@ class Chain:
         free_port(self.a.port)
         cmd = [str(REPRO / "scripts" / "start_optimus_server.sh"), str(self.a.gpu), str(self.a.port),
                str(self.wd), str(self.ctx_file), str(ep / "server.log")]
-        p = subprocess.Popen(cmd, env=self.env_vars, start_new_session=True,
+        p = subprocess.Popen(cmd, env={**self.env_vars, "MM_PYTHON": PY}, start_new_session=True,
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if not wait_port(self.a.port):
             kill_tree(p)

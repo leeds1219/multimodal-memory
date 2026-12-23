@@ -65,6 +65,14 @@ class _Env:
 
     def __init__(self, env):
         object.__setattr__(self, "_env", env)
+        object.__setattr__(self, "_ore", os.environ.get("MM_HIDDEN_ORE", "1") == "1")
+        if os.environ.get("MM_AUTO_PICKAXE", "1") != "1":  # world `game: {auto_pickaxe: false}`: the hand stays as it is
+            e = env
+            while e is not None:
+                if "find_best_pickaxe" in dir(type(e)):
+                    e.find_best_pickaxe = lambda: None
+                    break
+                e = getattr(e, "env", None)
 
     def __getattr__(self, k):
         return getattr(self._env, k)
@@ -73,7 +81,7 @@ class _Env:
         setattr(self._env, k, v)
 
     def step(self, action, *a, **k):
-        self._env._only_once = True  # main.py sets this before every STEVE-1 step
+        self._env._only_once = self._ore  # main.py sets this before every STEVE-1 step (world `game: {hidden_ore}`)
         return self._env.step(action)
 
 

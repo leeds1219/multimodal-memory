@@ -1,0 +1,169 @@
+# 현황 (서버 세션이 이어 씀; 시각은 서버 시각 UTC, KST = UTC + 9)
+
+단계: **1 정리** → 2 조사와 환경 구현 → 3 디버깅 → 4 본 실험.
+이 파일이 12-23부터의 상태 문서입니다. 12-21~23의 긴 기록은 NAS의 `run_data/state/TABLES_1221.md`(보관, 사본 `/home/rag/scratch/mm_work/docs/`)에 있습니다.
+
+## 한 일 (12-23)
+
+- 07:45 GitHub 백업. 서버에만 있던 커밋 24개 + commit 안 된 변경 97개 파일을 그대로 올림(`795181f`). 결과, 로그, run_data, `env.yaml`은 넣지 않음. 토큰 문자열 검색: 없음. 500KB 넘는 파일: 없음.
+- 07:47 dev를 main에 합침(PR #4, 강제 push 없음). GitHub main = `a61e33c`, 내용은 `795181f`와 같음. `origin/dev`가 main에 다 들어간 것을 확인한 뒤 dev를 지움(사용자 승인). 옛 코드는 tag `old-code-1223`.
+- 작업 위치: `/home/rag/scratch/mm_work/multimodal-memory`(로컬 디스크, main). 문서 사본: `/home/rag/scratch/mm_work/docs/`(HANDOFF, 규칙 파일 셋, TABLES, STORY).
+- 08:10 실행 경로를 `paths.PYTHON` 한 곳으로 모음. 규칙 문서 다섯을 `docs/rules/`에 넣음.
+- 08:20 게임 안 확인이 로컬에서 돎: `multi_mine` 25/26(남은 1개는 이전부터 알던 확인 스크립트 쪽 문제). 시뮬레이터 하나, 약 9분, 부하 변화 없음(다른 사람의 부하 약 11).
+- 09:05 게임 설정을 world 설정의 `game:` 블록으로 구현(`setup/world_start.py`). 규칙 없는 표준 world `configs/worlds/standard.yaml`에서 게임 안 확인 3/3: 인벤토리 유지 끔, 낮밤 흐름, 날씨 흐름, 몬스터 안 생김, 주변 128칸에 몬스터 없음, 동물은 남음, night vision 없음, 즉시 부활 유지. **아직 게임 안에서 확인 못 한 것**: 숨은 광석 끔과 곡괭이 자동 선택 끔(agent가 도는 에피소드에서만 보임).
+- 09:05 저장 지점에서 다시 시작할 때 시각을 0으로 되돌리던 줄을 `game:`이 있는 world에서는 뺌(낮밤이 흐르면 다시 시작한 에피소드의 시각이 틀어짐).
+- 규칙 추리기(B1): 352행 → 묶음 48개 → 여섯 기준을 지나는 후보 13개, 하나만 걸리는 것 17개. `docs/rules/rules_shortlist.md`.
+
+## 멈춘 실행 (A1; 12-23 07:01에 전부 멈춤, 07:22쯤 컨테이너 재시작)
+
+| 실행 | 주문 | 끝난 수 | 성공 | 과부하 시간대(06:05~07:01)에 돌던 것 |
+|---|---|---|---|---|
+| dark_stone, ours | `q21h_ds_w` | 12/12 | 9 | 없음 |
+| dark_stone, 사람이 쓴 world knowledge | `q21h_ds_k` | 12/12 | 11 | 없음 |
+| dark_stone, 기억 없음 | `q21h_ds_b` | 4/12 | 3 | 1개 |
+| dark_stone, records / MineEvolve | `q21h_ds_r`, `q21h_ds_m` | 0/12, 0/12 | – | 1개(시작만) |
+| dark_burnout_v2, ours | `q21h_db2_w` | 12/12 | 11 | 없음 |
+| dark_burnout_v2, 사람이 쓴 world knowledge | `q21h_db2_k` | 7/12 | 7 | 2개 |
+| dark_burnout_v2, 기억 없음 / records | `q21h_db2_b`, `q21h_db2_r` | 0/12, 0/12 | – | – |
+| 새 world 빠른 확인과 학습 | `q24q_*`, `q24r_*`, `q24me_*`, `q24_mf` | 0 | – | 전부. 결과로 쓰지 않음 |
+
+끝난 수와 성공은 이전 세션이 로그에서 센 값입니다(이번 세션은 다시 세지 않음). 이 실행들은 옛 설정(숨은 광석 규칙 켜짐, 항상 낮, night vision)이라 새 표에는 들어가지 않습니다.
+
+## HANDOFF와 다른 점 (코드와 데이터에 대 본 것)
+
+1. "시뮬레이터 140개가 동시에 떠서 부하 392": 가드 로그의 동시 실행 수는 96~113이고, 이전 세션은 CPU를 20~30코어만 썼다고 쟀습니다. NAS 쓰기는 이번에도 1.3MB/s(20MB), 로컬은 1.3GB/s. 부하의 큰 몫은 NAS를 기다리는 프로세스였을 가능성이 높습니다. 로컬에서 동시 실행 상한을 다시 잽니다(D4).
+2. "로컬로 옮김(07:20)"이라는 TABLES의 줄은 사실이 아니었습니다. 복사는 3MB에서 끊겨 있었습니다. NAS는 읽기도 느립니다(`.git` 6MB에 13분).
+3. "WALL-E 2.0의 포팅이 검증돼 있다": 없습니다. 저장소 확인만 했고 코드는 받지 않았습니다. 새로 만들어야 합니다.
+4. 좀비 5,000개: 재시작 뒤 0개. PID 1이 `sleep infinity`라 끝난 프로세스를 치우지 않습니다. Mac 의견이 맞습니다. 설치 문서에 `docker run --init`을 적습니다.
+5. main에 직접 push: GitHub의 main이 보호돼 있어(PR 필수, 관리자 포함) 거부됩니다. "main 하나만, 자주 push"가 지금 설정으로는 안 됩니다(아래 정할 것 1).
+6. Python 환경: 코드가 쓰는 `/opt/conda/envs/mcagent`는 이미 로컬 디스크의 `mcagent_orig`를 가리킵니다(import 4초). NAS의 `conda_envs/mcagent`는 쓰지 않습니다(이번 세션이 실수로 그것으로 돌렸다가 import에서 7분 넘게 멈춤). 실행 경로는 `paths.PYTHON` 한 곳으로 모았습니다.
+
+## 가져올 것 / 새로 쓸 것 / 버릴 것 (초안)
+
+코드는 전부 14,000줄입니다. 의견: 저장소를 새로 만들거나 처음부터 다시 쓰지 않고, main 안에서 구조를 바꾸는 쪽이 낫습니다. 이유: 양이 작아 옮기는 비용이 없고, 아래 "가져올 것"은 게임 안에서 맞춰 본 부분이라 다시 쓰면 같은 확인을 또 해야 합니다.
+
+| 구분 | 무엇 | 파일 |
+|---|---|---|
+| 가져옴 | 시뮬레이터 실행과 에피소드 하나 | `domains/minecraft/world/`(episode, save, replay, staging, private_world, benchmark), `setup/setup_env.sh` |
+| 가져옴 | agent(VLM 턴, STEVE-1, 제작 도우미) | `domains/minecraft/agent/` |
+| 가져옴 | 환경을 설정 파일에서 만들기, 게임 안 확인 | `setup/build_world.py`, `build_world_jar.py`, `world_start.py`, `scripts/check_world.py`, `rule_hits.py` |
+| 가져옴 | baseline 둘 | `memory/optimus1_memory.py`, `experiments/optimus1/`, `memory/mineevolve_memory.py` |
+| 가져옴 | LLM 호출과 비용 기록 | `llm/` |
+| 가져옴 | 실행 줄 세우기, 집계 | `experiments/chain.py`, `scripts/table_runs.py`, `stage_scores.py`, `table_cells.py` |
+| 고쳐 씀 | 방법(모듈 다섯이 따로 꺼지게, draft의 용어로) | `experiments/ours_loop.py`(1,059줄), `designer/` |
+| 고쳐 씀 | 관측의 묶음(넓게, 모든 행에 같게) | `domains/minecraft/episode_log.py`, `vlm_agent.py` |
+| 고쳐 씀 | 설정(숨은 광석, 낮밤, night vision, 몬스터, 광석 배수) | `world_start.py`, world 설정 |
+| 새로 씀 | WALL-E 2.0 행, 새 환경의 규칙, 재현 문서 | – |
+| 보관(tag에 남기고 main에서는 뺌; 목록을 보여 준 뒤) | 옛 world 설정 약 50개, `hyperparams_q19~q24`, `scripts/bottleneck/`, `test_darkore*`, `build_darkore_jar.py` 등 jar 하나짜리 빌드, `phase1.py`/`phase2.py`, `worldsim/` | – |
+
+## 코드 이름 → draft 이름 (A5; 표만 만듦. 사용자가 본 뒤에 바꿈)
+
+| 코드의 이름 | 어디 | draft의 이름 | 메모 |
+|---|---|---|---|
+| world, `configs/worlds/`, `cw_<이름>` | 설정, 결과 폴더 | environment | draft에서 world는 개념(전이 T), environment는 실험 설정의 이름 |
+| turn, command, turn row | `episode_log.py`, `terms.py` | step | draft의 step은 "목표가 있는 행동 단위"(예: 돌 캐기) = agent의 명령 하나 |
+| step (게임의 조작 한 번, 1분 = 1,200) | 전체 | tick | **확인 필요**: 지금 코드의 step은 draft의 step과 다른 것을 가리킴. 그대로 두면 표의 "step 수"가 헷갈림 |
+| milestone, segment, sub-goal | `milestones.py`, `terms.py` | (draft에 없음) | step으로 나누기(모듈 1)의 단위. draft에서 step의 열과 같은 것인지 정해야 함 |
+| failure point | `ours_loop.py` | failed step | |
+| restart point | `ours_loop.py` | 실패한 step으로 돌아가기(모듈 2) | |
+| hypothesis의 situation / action / result | `hypothesis.py` | condition / step / outcome | draft: h = (a, c, e) |
+| observation fields (빛, 손에 든 것, 높이) | `episode_log.py`, `OPTIMUS_VLM_LIGHT/HAND` | property | |
+| change (실험에서 agent에게 주는 지시) | `executor/extras.py` | test (draft에 이름 없음) | |
+| rollout, experiment, verdict | `ours_loop.py`, `judge.py` | test, 시도 횟수 n | |
+| World Knowledge, `wk_*.json` | `memory/world_knowledge.py` | world knowledge | 소문자 |
+| `wk_oracle_*`, `ours_oracle_*`, Ground Truth | store, 결과 폴더 | World knowledge (hand-written) | GT, oracle이라는 말을 코드에서도 뺌 |
+| baseline | `conditions.py` | no memory | Optimus-1 등 "baseline 행"과 헷갈림 |
+| `optimus1_memory`, lessons, records | `memory/` | record (Optimus-1), MineEvolve | |
+| Designer, Executor | 폴더 이름 | agent (draft는 둘로 나누지 않음) | 폴더 이름은 모듈 다섯의 이름으로 바꾸는 안 |
+| `multi_primitive`, `multi_fire(_v2)`, `multi_mine` | world 설정 | Flint Age, Fading Fire, Hard Rock | 환경 구성이 정해진 뒤에 바꿈(A4) |
+
+## 정리할 파일의 목록 (A6; 묶음별. 파일별 목록은 `git ls-files <경로>`; 사용자가 본 뒤에 처리. "보관" = main에서 빼고 tag `old-code-1223`에 남김)
+
+| 묶음 | 파일 수, 크기 | 마지막 변경 | 무엇 | 권하는 처리 |
+|---|---|---|---|---|
+| `configs/worlds/` | 54개, 144KB | 12-23 | 규칙이 하나인 옛 world 49개 + `multi_*` 4개 + 공통 시작 | 새 환경 셋과 `vanilla`만 남기고 보관. 표에 쓴 옛 world(`dark_stone`, `blunt_pick_fast`, `dark_burnout_v2`)는 결과 대응표와 함께 보관 |
+| `configs/hyperparams_q19~q24*`, `_l0~l2`, `_debug` | 18개, 86KB | 12-23 | 실험마다 복사해 고친 설정 | `hyperparams.yaml` 하나와 ablation 스위치로 합침. 나머지 보관 |
+| `configs/starts/` | 43개, 30KB | 12-23 | 옛 world의 시작 지형 명령 | 새 환경이 쓰는 것만 남기고 보관 |
+| `configs/rules/`, `configs/datapacks/` | 22개, 8KB | 12-23 | jar 규칙 설명, datapack 시험 | 새 환경이 쓰는 것만. `dp_test*`는 보관 |
+| `scripts/bottleneck/` | 9개, 54KB | 12-23 | 12-08의 병목 실험과 표 | 보관 |
+| `scripts/test_darkore*`, `test_wetstone`, `test_rule`, `test_world*` | 7개, 39KB | 12-23 | jar 규칙 하나씩의 게임 안 확인 | `check_world.py`로 합침. 나머지 보관 |
+| `setup/build_darkore_jar`, `build_wetstone_jar`, `build_rule_jar`, `build_saveall_jar`, `build_world_jar` | 5개, 15KB | 12-23 | 규칙별 jar 빌드 | `build_world.py` + `build_world_jar.py`로 합침. `saveall`은 유지 |
+| `experiments/phase1.py`, `phase2.py` | 2개, 27KB | 12-23 | 학습 / test 실행(이름이 뜻을 안 드러냄) | `train.py`, `test.py`로 고쳐 씀 |
+| `worldsim/` | 5개, 26KB | 12-18 | 게임 없이 규칙을 흉내 내는 작은 world | 본 실험에 안 쓰면 보관 |
+| `analysis/` | 8개, 89KB | 11-16 | 결과 페이지, 요약 표 | 표를 만드는 것만 유지 |
+| `configs/suites/` | 13개, 74KB | 12-23 | 67개 task, 옛 world용 task 묶음 | `optimus1`만 유지 |
+| md 파일 | README, ENVIRONMENT, EXPERIMENTS, STATUS, `worldsim/README.md`, `configs/worlds/_start_common.md` | – | – | 앞의 셋 + STATUS만 남김. STATUS는 본 실험이 끝나면 EXPERIMENTS에 합침 |
+
+## 규칙의 출처 재확인 (B2, B3; `docs/rules/rules_verified.md`. 페이지를 다시 열어 읽은 것. 제가 표를 하나씩 검토하지는 않음)
+
+| id | 규칙 | 재확인 | 라이선스에서 걸리는 것 |
+|---|---|---|---|
+| R01 | 작업대는 위에 지붕이 있어야 제작됨 (Valheim) | 확인. "위층 바닥은 지붕이 아니다"는 근거 없음 | 게임: 아이디어만 |
+| R02 | 비를 맞으면 캐기가 느림 | 확인(숫자 없음), 출처 하나 | – |
+| R03 | 젖으면 도구가 손에서 미끄러짐 (Don't Starve) | 확인. 젖은 정도 35 이상에서 "확률로" | 게임: 아이디어만 |
+| R04 | 어두우면 캐기가 느림 | **약함**. 출처 넷 중 하나만 받치고 숫자 없음 | – |
+| R05 | 도구가 닳을수록 캐기가 느림 | 확인 | – |
+| R06 | 둘러싼 돌이 많을수록 캐기가 느림(100%→15%) | 확인, 출처 하나 | 출처가 All Rights Reserved |
+| R07 | 계속 캐면 지쳐서 느려짐(한도 250, 쉬면 회복) | 확인 | 출처가 All Rights Reserved |
+| R08 | 받침(통나무, 판자)이 없으면 무너짐 | 확인 | TerraFirmaCraft: EUPL-1.2 |
+| R09 | 깊은 곳(y 48 아래)과 불 근처의 나쁜 공기 | y 48과 불은 EnviroMine 하나에만 있음. 그 페이지는 봇 확인이 뜨는 사이트라 **쓰지 않는 쪽**으로 둠 | 비상업 |
+| R10 | 깊은 곳에서 화로와 횃불이 안 됨 | 확인(깊이 숫자 없음) | – |
+| R11 | 화로는 불을 붙여야 켜짐 | 확인 | – |
+| R12 | 연료마다 온도 한계(700~1300°C) | 연료 표는 확인. "구리는 1084°C"는 그 페이지에 없음 | Vintage Story: 아이디어만 |
+| R13 | 화로 위가 비어 있어야 함(연기; Valheim) | 확인. 4초 뒤 멈춤, 위로 약 1m | 게임: 아이디어만 |
+
+- 횃불이 시간이 지나면 꺼짐: 확인(TerraFirmaCraft 3일, Vintage Story 48시간). 비에 꺼짐: 확인(한 출처는 비가 아니라 물).
+- 뒤 그룹(금, 레드스톤, 다이아몬드, 갑옷)에서 **처음** 만나는 규칙은 후보 13개에 없음. 가까운 것: 금 곡괭이로만 캐지는 것, 다이아몬드 곡괭이 등급, 레드스톤 횃불이 꺼짐, 갑옷 개수와 더위. 이 빈 곳을 겨냥해 더 찾아야 함(B4).
+- 서로 부딪치는 짝: R04(횃불이 도움)와 R09(횃불이 해로움), R01(지붕이 있어야)과 R13(위가 비어야). 한 환경에 같이 넣지 않음.
+- 못 연 곳: Better Than Wolves 위키(403). CurseForge는 요약을 거쳐 읽어서 인용문이 글자 그대로인지는 확인 못 함.
+- All Rights Reserved인 출처는 설명을 읽고 규칙을 직접 구현하는 것은 되지만(코드와 파일을 쓰지 않음), 논문의 표에 그렇게 적어야 함.
+
+## 관측의 묶음 (C2; 코드와 MineRL의 handler를 읽은 것. 아직 바꾸지 않음)
+
+| property | 지금 agent에게 보이는가 | MineRL이 주는가 (필드) |
+|---|---|---|
+| 높이, 시작점에서의 위치, 보는 방향 | 보임 | `location_stats.xpos/ypos/zpos/yaw/pitch` |
+| 체력 | 보임 | `life_stats.life` |
+| 인벤토리 | 보임 | `inventory` |
+| 빛 | 스위치(`OPTIMUS_VLM_LIGHT=1`)를 켠 실행에서만 | `light_level` |
+| 손에 든 것과 닳은 정도 | 스위치(`OPTIMUS_VLM_HAND=1`)를 켠 실행에서만 | `equipped_items.mainhand`(type, damage, maxDamage) |
+| 하늘이 보이는가 | 안 보임 | `can_see_sky` |
+| 하늘의 빛 | 안 보임 | `sky_light_level` |
+| 비 | 안 보임 | `is_raining` |
+| 시간 | 안 보임 | 직접은 없음. `sun_brightness`가 낮밤을 따라 변함. 게임 시각은 명령으로 읽어야 함 |
+| 배고픔, 숨 | 안 보임 | `life_stats.food/saturation/air` |
+| biome, 온도, 강수 | 안 보임 | `biome_id`, `biome_temperature`, `biome_rainfall` |
+| 주변 블록 | 화면으로만 | 필드 없음. 추가하려면 관측 handler(주변 블록 격자)를 켜거나 명령으로 읽어야 함. 확인 필요 |
+
+- 권하는 안: 위 표의 "MineRL이 주는" 필드를 전부, 스위치 없이, 모든 환경과 모든 행에 같은 한 줄로 줌. 규칙에 맞춰 고르지 않음.
+- HANDOFF의 "지금 관측에는 대부분의 condition이 없다"는 맞음: 하늘, 비, 시간, 주변 블록이 없음. 주변 블록이 condition인 규칙(받침, 화로 위의 빈 칸, 물과의 거리)은 주변 블록을 관측에 넣기 전에는 기준 2에 걸림.
+
+## 정한 것
+
+- 07:45 commit 안 된 변경 중 `results/.gitkeep` 삭제는 되돌림(실수로 보임).
+- 07:47 tag `old-code-1223`은 PR 전의 로컬 병합 커밋(`55bf9e1`)을 가리킴. 내용은 main `a61e33c`와 같음.
+- 07:50 새 실행의 결과와 run_data는 작업 위치의 `results/`, `run_data/`(git에 안 들어감)에 씀. `MM_DATA=/home/rag/data`로 둠(`official/` 등은 그 경로에 로컬 디스크로 붙어 있음).
+- 07:50 과부하 시간대는 06:05부터로 잡음(HANDOFF는 06:20; 06:05에 건 실행이 55분 동안 하나도 못 끝남).
+- 07:50 main이 보호돼 있어, 사용자가 정하기 전까지 작업 브랜치 `dev` 하나에 push하고 일의 단위마다 PR로 main에 합침.
+
+## 돌아오면 정할 것
+
+1. **main 보호.** 권하는 안: GitHub 설정에서 main의 "Require a pull request before merging"을 끔 → main에 바로 push하고 dev는 다시 지움. 이유: 혼자 쓰는 저장소이고 "main 하나만"과 맞음. 그 전까지는 dev + PR.
+2. **새 구조를 어떻게.** 권하는 안: 새 저장소 없이 main 안에서 바꿈(위 표).
+3. **보관으로 뺄 파일의 목록**(A6): 만들어서 보여 드린 뒤에 뺌. 지우는 것이 아니라 tag에 남음.
+4. **코드 이름 → draft 이름 표**(A5): 만들어서 보여 드린 뒤에 바꿈.
+5. **로컬의 지울 것**: `/home/rag/scratch/mm_work/_partial_copy_1223_0717`(끊긴 복사, 3MB), `_overlay`(백업에 쓴 사본, 1MB), `repo`(GitHub 12/08 clone, 2MB). 셋 다 내용이 main에 있음.
+6. (없어짐) Python 환경은 이미 로컬에 있음.
+7. **Flint Age**: 게임 안 시험 결과로 판단해 이유를 남김(사용자 지시대로).
+
+## 다음 할 일 (순서대로)
+
+1. 숨은 광석 끔과 곡괭이 자동 선택 끔을 `standard`에서 agent 에피소드 하나로 확인(작은 LLM 비용).
+2. 관측 한 줄을 넓힘(하늘, 비, 하늘의 빛, 배고픔, 손에 든 것; 스위치 없이 모든 행에). 주변 블록과 시각을 꺼내는 방법 확인.
+3. 광석 개수 N배(`java_patch`로 지형 생성의 개수만) + `standard`에서 N 재기.
+4. 뒤 그룹의 빈 곳을 겨냥한 규칙 조사(B4) → 조합 후보 → 게임 안 시험(C1, C3) → 환경 구현(C7).
+5. 옛 결과(NAS)에서 "내려간 뒤 올라온 에피소드의 비율" 세기.
+
+## 막힌 것
+
+- 없음.

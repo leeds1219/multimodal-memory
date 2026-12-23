@@ -36,7 +36,7 @@ HARD_CHUNKS = [  # the 32 hard tasks in 5 chunks, the same split for every condi
     "o1_gold_03,o1_redstone_02,o1_diamond_01,o1_diamond_06,o1_armor_04,o1_armor_09",
     "o1_gold_04,o1_redstone_03,o1_diamond_02,o1_armor_00,o1_armor_05,o1_armor_10",
 ]
-PY = "/opt/conda/envs/mcagent/bin/python"
+PY = paths.PYTHON
 
 
 def main() -> int:

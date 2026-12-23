@@ -7,6 +7,9 @@
                   worn: `tool_damage`; `tool_kept` checks whether it survived) in a state; compares the items gained to `expect`
      smelt        a furnace with `input` and `fuel` (coal) next to the agent (`expect: nothing` = no new item comes out); after 12 s it is broken, its contents are picked up
      block_after  place a block (at height `y`, or a torch at the agent's feet), wait `wait` ticks, is it `expect` now
+     game         the game settings as the episode starts, before the script changes anything: game rules (keepInventory,
+                  doDaylightCycle, doWeatherCycle, doMobSpawning, doImmediateRespawn), night_vision, hostile_near and
+                  animal_near (within 128 blocks, after 200 ticks), compared to `expect`
      start        (first check, with --world-start) the day time the episode began with, read back by bisection;
                   compared after the run with the seeded start episode.py recorded in result.json (OPTIMUS_WORLD_CFG)
      helper       the agent's own scripted craft/smelt tool (Optimus-1 helper via craft_helpers.run, with this world's
@@ -83,6 +86,21 @@ def scripted(cfg, env, obs, instruction, mon, ep, logger, **kw):
             mid = (lo + hi) // 2
             lo, hi = (lo, mid) if marker(f"if score #t w_chk matches {lo}..{mid}") else (mid + 1, hi)
         start_time = lo
+    game_seen = None
+    if any(c["kind"] == "game" for c in wcfg.get("checks", [])):
+        # The game settings as the episode starts (setup/world_start.py reset_commands), read before the lines below
+        # change them: each game rule as 0/1, night vision on the player, hostile creatures within 128 blocks.
+        cmd("/scoreboard objectives add w_chk dummy")
+        game_seen = {}
+        for rule in ("keepInventory", "doDaylightCycle", "doWeatherCycle", "doMobSpawning", "doImmediateRespawn"):
+            cmd(f"/execute store result score #g w_chk run gamerule {rule}")
+            game_seen[rule] = marker("if score #g w_chk matches 1")
+        game_seen["night_vision"] = marker("if entity @p[nbt={ActiveEffects:[{Id:16b}]}]")
+        step(200)  # creatures that spawned before the reset commands ran would still be here
+        game_seen["hostile_near"] = any(marker(f"if entity @e[type=minecraft:{m},distance=..128]")
+                                        for m in ("zombie", "skeleton", "creeper", "spider"))
+        game_seen["animal_near"] = any(marker(f"if entity @e[type=minecraft:{m},distance=..128]")
+                                       for m in ("cow", "pig", "sheep", "chicken"))
     for c in ("/gamerule doMobSpawning false", "/gamerule doDaylightCycle false", "/gamerule doWeatherCycle false",
               "/kill @e[type=!player]", "/gamerule doTileDrops true"):
         cmd(c)
@@ -118,6 +136,8 @@ def scripted(cfg, env, obs, instruction, mon, ep, logger, **kw):
         kind, row = ch["kind"], {"check": ch}
         if kind == "start":
             row |= {"observed": start_time, "pass": None}  # judged in main() against result.json
+        elif kind == "game":  # expect: {name: bool, ...} over the names read above; names left out are only reported
+            row |= {"observed": game_seen, "pass": all(game_seen.get(k) == v for k, v in ch["expect"].items())}
         elif kind == "mine":
             x, z = enter(ch["state"])
             step(int(ch.get("settle", 0)))  # steps waited in the state before mining (rain fades in; does time pass?)
@@ -333,7 +353,7 @@ def main() -> int:
                                             order=f"check_world_{name}", gpu=a.gpu, port=a.port, retries=0,
                                             stall_min=30.0, mock=True, seed_offset=0))
         ch.env_vars.update(OPTIMUS_ISOWORLD="1", OPTIMUS_SAVEALL_JAR=str(jar), CHECK_WORLD_CFG=str(cfg_path))
-        if a.world_start or (wcfg.get("checks") or [{}])[0].get("kind") == "start":
+        if a.world_start or "game" in wcfg or (wcfg.get("checks") or [{}])[0].get("kind") == "start":
             ch.env_vars.update(OPTIMUS_WORLD_CFG=str(cfg_path),
                                OPTIMUS_HELPER_RECIPES=str(paths.ROOT / "run_data/infra/worlds" / f"{name}.helper"))
         popen = subprocess.Popen

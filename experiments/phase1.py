@@ -46,7 +46,7 @@ from benchmark import RESULTS, RUN_DATA, SEEDS  # noqa: E402
 from conditions import Condition, add_args  # noqa: E402
 from hyperparams import HP  # noqa: E402
 
-PY = "/opt/conda/envs/mcagent/bin/python"
+PY = paths.PYTHON
 SPLIT = Path(os.environ.get("PHASE_SPLIT") or REPRO / "configs" / "suites" / "optimus1" / "phase_split.yaml")  # PHASE_SPLIT: another split (custom-world pilots)
 STORES = {"mineevolve": ("--store", "OPTIMUS_VLM_ME"),  # method -> its store option and the variable naming the store
           "optimus1_memory": ("--o1m", "OPTIMUS_VLM_O1M"), "ours": ("--knowledge", "OPTIMUS_VLM_WK"),
