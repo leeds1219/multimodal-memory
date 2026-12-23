@@ -141,7 +141,13 @@ RULES = {  # id: (rule entries, checks, hand-written sentences)
         {"kind": "mine", "state": "day-open", "block": "stone", "tool": "iron_pickaxe", "expect": {"cobblestone": 0}, "noprop": True},
         {"kind": "mine", "state": "day-open", "block": "stone", "tool": "iron_pickaxe", "beside": "oak_log", "expect": {"cobblestone": 1}},
         {"kind": "mine", "state": "day-open", "block": "iron_ore", "tool": "stone_pickaxe", "beside": "birch_log", "expect": {"iron_ore": 1}},
-        {"kind": "helper", "typ": "place", "item": "oak_log", "give": {"oak_log": 2}, "expect": {"oak_log": -1}}],
+        {"kind": "helper", "typ": "place", "item": "oak_log", "give": {"oak_log": 2}, "expect": {"oak_log": -1}},
+        # the same commands at the end of a tunnel (1 wide, 2 high, a wall right in front), where the rules are met
+        {"kind": "helper", "typ": "place", "item": "oak_log", "arena": "tunnel", "give": {"oak_log": 2}, "expect": {"oak_log": -1}},
+        {"kind": "helper", "typ": "craft", "item": "stone_pickaxe", "arena": "tunnel", "give": {"cobblestone": 3, "stick": 2, "crafting_table": 1, "wooden_pickaxe": 1}, "expect": {"stone_pickaxe": 1, "crafting_table": 0}},
+        {"kind": "helper", "typ": "craft", "item": "stone_pickaxe", "give": {"cobblestone": 3, "stick": 2, "crafting_table": 1}, "expect": {"stone_pickaxe": 1, "crafting_table": 0}},
+        {"kind": "helper", "typ": "smelt", "item": "charcoal", "fuel": "oak_planks", "arena": "tunnel", "give": {"furnace": 1, "oak_log": 1, "oak_planks": 4, "wooden_pickaxe": 1}, "expect": {"charcoal": 1, "furnace": 0}},
+        {"kind": "helper", "typ": "smelt", "item": "oak_log", "fuel": "oak_planks", "give": {"furnace": 1, "oak_log": 1, "oak_planks": 4, "wooden_pickaxe": 1}, "expect": {"charcoal": 0, "furnace": 0, "oak_log": 0}}],
         ("multi_mine", (0,))),
     "WEAR": (lambda: [copy.deepcopy(WEAR)], [
         {"kind": "mine", "state": "day-open", "block": "stone", "tool": "wooden_pickaxe", "expect": {"cobblestone": 1}},

@@ -223,6 +223,10 @@ def scripted(cfg, env, obs, instruction, mon, ep, logger, **kw):
             if STATES.get(ch.get("state", "day-open"), ("open",))[0] == "open":  # blocks an earlier check left around the agent
                 cmd(f"/fill {hx - 2} {Y} {hz - 2} {hx + 2} {Y + 3} {hz + 2} minecraft:air")
                 step(5)
+            if ch.get("arena") == "tunnel":  # 1 wide, 2 high, 3 long; the agent at its end, a wall right in front
+                cmd(f"/fill {hx - 1} {Y} {hz - 3} {hx + 1} {Y + 2} {hz + 1} minecraft:bedrock")
+                cmd(f"/fill {hx} {Y} {hz - 2} {hx} {Y + 1} {hz} minecraft:air")
+                step(5)
             if ch.get("torch_beside"):  # the helper puts the table under the agent, so the torch goes one block aside
                 cmd(f"/setblock {hx + 1} {Y} {hz} minecraft:torch")
             cmd("/clear @p")
@@ -239,9 +243,11 @@ def scripted(cfg, env, obs, instruction, mon, ep, logger, **kw):
             if ch.get("torch_beside"):
                 cmd(f"/setblock {hx + 1} {Y} {hz} minecraft:air")
             got = {k: inv1.get(k, 0) - inv0.get(k, 0) for k in ch["expect"]}
-            around = {f"{dx},{dy},{dz}": b for dx, dy, dz in ((0, 0, 1), (0, 0, 0), (0, -1, 0), (1, 0, 0), (0, 1, 1))
-                      for b in ("torch", "wall_torch", "furnace", "oak_log") if marker(f"if block {hx + dx} {Y + dy} {hz + dz} minecraft:{b}")}
+            around = {f"{dx},{dy},{dz}": b for dx, dy, dz in ((0, 0, 1), (0, 0, 0), (0, -1, 0), (1, 0, 0), (0, 1, 1), (0, 0, -1), (0, 0, -2), (0, 0, -3))
+                      for b in ("torch", "wall_torch", "furnace", "oak_log", "crafting_table") if marker(f"if block {hx + dx} {Y + dy} {hz + dz} minecraft:{b}")}
             row |= {"observed": got, "helper": out, "pass": got == ch["expect"], "blocks_after": around}  # blocks_after: what stands around the start spot
+            if ch.get("arena") == "tunnel":
+                cmd(f"/fill {hx - 1} {Y} {hz - 3} {hx + 1} {Y + 2} {hz + 1} minecraft:air")
         elif kind == "effect_in":
             x, z = enter("day-open")
             cmd("/effect clear @p")

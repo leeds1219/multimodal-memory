@@ -32,10 +32,12 @@ CMD_HELPERS = """  {"type": "equip", "item": "<item id>"}   puts the item in han
 # MM_TOOLS=ours (environments with a game: block; tools/craft_helpers.py)
 CMD_HELPERS_OURS = """  {"type": "equip", "item": "<item id>"}   puts the item in hand
   {"type": "place", "item": "<item id>"}   puts one of the item on the ground one block in front of you, at foot level
-  {"type": "craft", "item": "<item id>", "n": <count>}         crafts it if the materials are there
+      (when a wall is right in front: after two steps back, or else on the ground behind you)
+  {"type": "craft", "item": "<item id>", "n": <count>}         crafts it if the materials are there; when the recipe
+      needs a crafting table, puts yours on the ground in front of you and takes it back afterwards
   {"type": "smelt", "item": "<item id>", "n": <count>, "fuel": "<item id>"}
-      puts your furnace on the block you stand on, smelts with the fuel you name (one piece for each item), and
-      takes the furnace back with your pickaxe"""
+      item is what should come out (iron_ingot, charcoal). Puts your furnace on the ground in front of you, smelts
+      with the fuel you name (one piece for each item), and takes the furnace back with your pickaxe"""
 
 N_HISTORY = HP["executor"]["history_turns"]  # earlier commands shown each turn
 TURN = "Your previous commands and how they ended (most recent last):\n{history}\n\nTurn {n}. Next command?"

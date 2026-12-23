@@ -53,14 +53,17 @@ def smelt_ours(h, target: str, n: int, fuel: str):
     smelted; the released helper chose it (coal, else charcoal it first made itself from a log on planks, else planks
     or logs). (2) The furnace is taken back with whatever pickaxe the agent has; the released helper needed a wooden
     pickaxe and, with it in the first hotbar slot, left the furnace screen open. (3) No pickaxe: the furnace stays
-    where it is and the outcome says so. As released: the furnace is put on the block the agent stands on."""
+    where it is and the outcome says so. The furnace goes on the ground in front (in_front)."""
     import json
     try:
         h._null_action(1)
         if h.info["isGuiOpen"]:
             h._call_func("inventory")
         h._assert(fuel, 'name the fuel: {"type": "smelt", "item": ..., "n": ..., "fuel": "<item id>"}')
-        with open(os.path.join(h.recipe_path, target + ".json")) as file:
+        rp = os.path.join(h.recipe_path, target + ".json")
+        h._assert(os.path.exists(rp), f"nothing smelts into {target}: name the item you want out of the furnace "
+                                      f"(for example charcoal, iron_ingot), not what goes in")
+        with open(rp) as file:
             recipe = json.load(file)
         labels = h.get_labels()
         h._assert(h.find_in_inventory(labels, "^" + fuel + "$") or h.find_in_inventory(labels, fuel),
@@ -96,8 +99,11 @@ def smelt_ours(h, target: str, n: int, fuel: str):
         h.current_gui_type, h.crafting_slotpos = None, "none"
         h.resource_record = {f"resource_{x}": {"type": "none", "quantity": 0} for x in range(2)}
         if not pick:
-            return True, "the furnace stays on the block where you stood: no pickaxe to take it back"
-        h.return_furnace()
+            return True, "the furnace stays in front of you: no pickaxe to take it back"
+        try:
+            h.return_furnace()
+        except AssertionError:
+            return True, "the furnace stays in front of you: it did not break in time"
     except AssertionError as e:
         return False, str(e)
     return True, None
@@ -105,7 +111,7 @@ def smelt_ours(h, target: str, n: int, fuel: str):
 
 def take_back(h) -> str:
     """After a smelt that gave nothing: put a pickaxe in the first hotbar slot through the inventory screen and break
-    the furnace under the agent. Says what happened to the furnace."""
+    the furnace in front of the agent. Says what happened to the furnace."""
     from optimus1.helper.slot import SLOT_POS_MAPPING
     try:
         h._null_action(1)
@@ -118,7 +124,7 @@ def take_back(h) -> str:
         pick = next((p for p in PICKAXES if h.find_in_inventory(labels, p)), None)
         if not pick:
             h._call_func("inventory")
-            return "the furnace, with what you put in, stays on the block where you stood: no pickaxe to take it back"
+            return "the furnace, with what you put in, stays where you put it: no pickaxe to take it back"
         inv = h.find_in_inventory(labels, pick)
         if inv != "inventory_0":
             slot_pos = SLOT_POS_MAPPING[h.current_gui_type]
@@ -130,36 +136,94 @@ def take_back(h) -> str:
         h.current_gui_type, h.crafting_slotpos = None, "none"
         h.return_furnace()
     except AssertionError:
-        return "the furnace, with what you put in, stays on the block where you stood"
+        return "the furnace, with what you put in, stays where you put it"
     return "the furnace and what was in it are back in your inventory"
 
 
-def place(ctl, item: str, tag: str) -> str:
-    """Our command: put one `item` on the ground one block in front of the agent, at foot level. The item goes to the
-    hand (equip), the view turns down to the ground in front (pitch 60), "use" is pressed once. Placed or not is read
-    from the inventory count."""
+def _count(h, item: str) -> int:
+    return sum(int(v["quantity"]) for v in h.info["plain_inventory"].values() if v["type"] == item)
+
+
+def _pitch_to(h, deg: float):
     import numpy as np
-    from inventory import inv_counts
+    a = h.env.noop_action()
+    a["camera"] = np.array([deg - float(h.info["location_stats"]["pitch"]), 0.0])
+    h.obs, _, _, h.info = h._step(a)
+
+
+def put_front(h, item: str) -> bool:
+    """Put the held `item` on the ground one block away, as a player does in a tunnel. Three tries, each: look down at
+    the ground ahead (pitch 60) and press "use". (1) where the agent stands; (2) after two steps back, when a wall is
+    right in front; (3) after turning around, onto the ground behind. Placed or not is read from the inventory count.
+    The agent ends looking at the block it put down."""
+    import numpy as np
+    before = _count(h, item)
+
+    def try_use() -> bool:
+        _pitch_to(h, 60.0)
+        for _ in range(2):
+            h._call_func("use")
+            if _count(h, item) < before or h.info["isGuiOpen"]:
+                return True
+        return False
+    if try_use():
+        return True
+    a = h.env.noop_action()
+    a["back"] = 1
+    for _ in range(6):
+        h.obs, _, _, h.info = h._step(a)
+    h._null_action(2)
+    if try_use():
+        return True
+    for _ in range(4):
+        a = h.env.noop_action()
+        a["camera"] = np.array([0.0, 45.0])
+        h.obs, _, _, h.info = h._step(a)
+    return try_use()
+
+
+NO_ROOM = "no room to put the {0} down: the ground one block in front of you and behind you is taken or missing"
+
+
+def in_front(h, item: str):
+    """MM_TOOLS=ours: the crafting table / furnace of this helper goes on the ground in front of the agent (put_front)
+    and is broken from there. Released: the agent jumped and put it under its feet, after digging the ceiling open with
+    its pickaxe when it could not jump; in a tunnel that is 600 steps of digging upward and, with a worn pickaxe or a
+    low ceiling, no table, and the helper went on clicking in a screen that was not open ("fail for unkown reason")."""
+    if getattr(h, "_ours_front", False):
+        return
+    h._ours_front = True
+    h.pre_open_tabel = lambda attack_num=20: None
+
+    def place_down():
+        h._assert(put_front(h, item), NO_ROOM.format(item))
+    h._place_down = place_down
+    h._look_down = lambda: _pitch_to(h, 60.0)
+    name = "open_crating_table_wo_recipe" if item == "crafting_table" else "open_furnace_wo_recipe"
+    opened = getattr(h, name)
+
+    def open_checked():
+        opened()
+        h._assert(h.info["isGuiOpen"], f"the {item} is in front of you but its screen did not open")
+    setattr(h, name, open_checked)
+
+
+def place(ctl, item: str, tag: str) -> str:
+    """Our command: put one `item` on the ground one block away (put_front: in front; after stepping back when a wall
+    is right in front; else behind). The item goes to the hand first (equip)."""
     out = run(ctl, "equip", item, 1, tag)
     if out != "done":
         return out
-    before = inv_counts(ctl.obs).get(item, 0)
+    h = ctl._helper.equip_helper
     ctl.env.can_change_hotbar = True  # the released wrapper drops "use" while this is off (env/wrapper.py)
     try:
-        a = ctl.noop()
-        a["camera"] = np.asarray([60.0 - float(ctl.prev["pitch"]), 0.0], dtype=np.float32)
-        ctl.step(a, tag)
-        for _ in range(2):
-            a = ctl.noop()
-            a["use"] = np.array(1)
-            ctl.step(a, tag)
-            for _ in range(4):
-                ctl.step(ctl.noop(), tag)
-            if inv_counts(ctl.obs).get(item, 0) < before:
-                return "done"
+        h._null_action(1)
+        ok = put_front(h, item)
+    except Exception as e:  # time limit
+        return f"failed: {repr(e)[:120]}"
     finally:
         ctl.env.can_change_hotbar = False
-    return "failed: not placed (nothing to place it on, or no room, in front of you)"
+    return "done" if ok else "failed: " + NO_ROOM.format(item)
 
 
 def run(ctl, typ: str, item: str, n: int, tag: str, fuel: str = "") -> str:
@@ -183,6 +247,9 @@ def run(ctl, typ: str, item: str, n: int, tag: str, fuel: str = "") -> str:
                             (ctl._helper.smelt_helper, "smelt")):
                 hh.recipe_path = os.path.join(rp, sub)
                 hh.all_recipes = [f[:-5] for f in os.listdir(hh.recipe_path)]
+        if ours():
+            in_front(ctl._helper.craft_helper, "crafting_table")
+            in_front(ctl._helper.smelt_helper, "furnace")
         if os.environ.get("OPTIMUS_EQUIPFIX") == "1" or ours():
             eh = ctl._helper.equip_helper
             eh.equip_item = lambda target: equip_nodrop(eh, target)
