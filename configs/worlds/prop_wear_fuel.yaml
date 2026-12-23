@@ -122,6 +122,62 @@ checks:
     oak_log: 2
   expect:
     oak_log: -1
+- kind: helper
+  typ: place
+  item: oak_log
+  arena: tunnel
+  give:
+    oak_log: 2
+  expect:
+    oak_log: -1
+- kind: helper
+  typ: craft
+  item: stone_pickaxe
+  arena: tunnel
+  give:
+    cobblestone: 3
+    stick: 2
+    crafting_table: 1
+    wooden_pickaxe: 1
+  expect:
+    stone_pickaxe: 1
+    crafting_table: 0
+- kind: helper
+  typ: craft
+  item: stone_pickaxe
+  give:
+    cobblestone: 3
+    stick: 2
+    crafting_table: 1
+  expect:
+    stone_pickaxe: 1
+    crafting_table: 0
+- kind: helper
+  typ: smelt
+  item: charcoal
+  fuel: oak_planks
+  arena: tunnel
+  give:
+    furnace: 1
+    oak_log: 1
+    oak_planks: 4
+    wooden_pickaxe: 1
+  expect:
+    charcoal: 1
+    furnace: 0
+- kind: helper
+  typ: smelt
+  item: oak_log
+  fuel: oak_planks
+  give:
+    furnace: 1
+    oak_log: 1
+    oak_planks: 4
+    wooden_pickaxe: 1
+  expect:
+    charcoal: 0
+    furnace: 0
+    oak_log: 0
 - kind: mine
   state: day-open
   block: stone
