@@ -195,6 +195,18 @@ checks:
   typ: smelt
   item: charcoal
   fuel: oak_planks
+  torch_beside: true
+  give:
+    furnace: 1
+    oak_log: 1
+    oak_planks: 4
+    wooden_pickaxe: 1
+  expect:
+    charcoal: 1
+- kind: helper
+  typ: smelt
+  item: charcoal
+  fuel: oak_planks
   before:
   - - place
     - torch

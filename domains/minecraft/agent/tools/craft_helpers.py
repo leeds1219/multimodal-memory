@@ -108,17 +108,21 @@ def place(ctl, item: str, tag: str) -> str:
     if out != "done":
         return out
     before = inv_counts(ctl.obs).get(item, 0)
-    a = ctl.noop()
-    a["camera"] = np.asarray([60.0 - float(ctl.prev["pitch"]), 0.0], dtype=np.float32)
-    ctl.step(a, tag)
-    for _ in range(2):
+    ctl.env.can_change_hotbar = True  # the released wrapper drops "use" while this is off (env/wrapper.py)
+    try:
         a = ctl.noop()
-        a["use"] = np.array(1)
+        a["camera"] = np.asarray([60.0 - float(ctl.prev["pitch"]), 0.0], dtype=np.float32)
         ctl.step(a, tag)
-        for _ in range(4):
-            ctl.step(ctl.noop(), tag)
-        if inv_counts(ctl.obs).get(item, 0) < before:
-            return "done"
+        for _ in range(2):
+            a = ctl.noop()
+            a["use"] = np.array(1)
+            ctl.step(a, tag)
+            for _ in range(4):
+                ctl.step(ctl.noop(), tag)
+            if inv_counts(ctl.obs).get(item, 0) < before:
+                return "done"
+    finally:
+        ctl.env.can_change_hotbar = False
     return "failed: not placed (nothing to place it on, or no room, in front of you)"
 
 

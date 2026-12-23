@@ -128,6 +128,7 @@ RULES = {  # id: (rule entries, checks, hand-written sentences)
         {"kind": "smelt", "state": "night-open+torch", "input": "oak_log", "expect": "charcoal"},
         # the agent's own commands: smelt puts the furnace under the agent; place puts the torch one block in front
         {"kind": "helper", "typ": "smelt", "item": "charcoal", "fuel": "oak_planks", "give": {"furnace": 1, "oak_log": 1, "oak_planks": 4, "wooden_pickaxe": 1, "torch": 1}, "expect": {"charcoal": 0}, "noflame": True},
+        {"kind": "helper", "typ": "smelt", "item": "charcoal", "fuel": "oak_planks", "torch_beside": True, "give": {"furnace": 1, "oak_log": 1, "oak_planks": 4, "wooden_pickaxe": 1}, "expect": {"charcoal": 1}, "noflame": True},
         {"kind": "helper", "typ": "smelt", "item": "charcoal", "fuel": "oak_planks", "before": [["place", "torch", 1]], "give": {"furnace": 1, "oak_log": 1, "oak_planks": 4, "wooden_pickaxe": 1, "torch": 1}, "expect": {"charcoal": 1, "torch": -1}, "noflame": True}],
         ("multi_fire_v2", (1,))),
     "DARK": (lambda: old("multi_fire_v2", ("B7",)), [

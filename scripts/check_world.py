@@ -220,6 +220,9 @@ def scripted(cfg, env, obs, instruction, mon, ep, logger, **kw):
             import craft_helpers
             from controller import Controller
             hx, hz = enter(ch.get("state", "day-open"))
+            if STATES.get(ch.get("state", "day-open"), ("open",))[0] == "open":  # blocks an earlier check left around the agent
+                cmd(f"/fill {hx - 2} {Y} {hz - 2} {hx + 2} {Y + 3} {hz + 2} minecraft:air")
+                step(5)
             if ch.get("torch_beside"):  # the helper puts the table under the agent, so the torch goes one block aside
                 cmd(f"/setblock {hx + 1} {Y} {hz} minecraft:torch")
             cmd("/clear @p")
@@ -236,7 +239,9 @@ def scripted(cfg, env, obs, instruction, mon, ep, logger, **kw):
             if ch.get("torch_beside"):
                 cmd(f"/setblock {hx + 1} {Y} {hz} minecraft:air")
             got = {k: inv1.get(k, 0) - inv0.get(k, 0) for k in ch["expect"]}
-            row |= {"observed": got, "helper": out, "pass": got == ch["expect"]}
+            around = {f"{dx},{dy},{dz}": b for dx, dy, dz in ((0, 0, 1), (0, 0, 0), (0, -1, 0), (1, 0, 0), (0, 1, 1))
+                      for b in ("torch", "wall_torch", "furnace", "oak_log") if marker(f"if block {hx + dx} {Y + dy} {hz + dz} minecraft:{b}")}
+            row |= {"observed": got, "helper": out, "pass": got == ch["expect"], "blocks_after": around}  # blocks_after: what stands around the start spot
         elif kind == "effect_in":
             x, z = enter("day-open")
             cmd("/effect clear @p")
@@ -363,7 +368,8 @@ def main() -> int:
         ch = chain.Chain(argparse.Namespace(method="baseline", world="nolava", save=None, knowledge=None,
                                             order=f"check_world_{name}", gpu=a.gpu, port=a.port, retries=0,
                                             stall_min=30.0, mock=True, seed_offset=0))
-        ch.env_vars.update(OPTIMUS_ISOWORLD="1", OPTIMUS_SAVEALL_JAR=str(jar), CHECK_WORLD_CFG=str(cfg_path))
+        ch.env_vars.update(OPTIMUS_ISOWORLD="1", OPTIMUS_SAVEALL_JAR=str(jar), CHECK_WORLD_CFG=str(cfg_path),
+                           CHECK_MAX_MINUTES="30")  # 36,000 ticks for the scripted checks (the task's own limit is 3 minutes)
         if a.world_start or "game" in wcfg or (wcfg.get("checks") or [{}])[0].get("kind") == "start":
             ch.env_vars.update(OPTIMUS_WORLD_CFG=str(cfg_path),
                                OPTIMUS_HELPER_RECIPES=str(paths.ROOT / "run_data/infra/worlds" / f"{name}.helper"))

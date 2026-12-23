@@ -96,7 +96,9 @@ def main() -> int:
     sys.path.append(str(paths.OPTIMUS1))
     import optimus1.main as om
 
-    genv = env_o_group(task["group"])
+    genv = dict(env_o_group(task["group"]))
+    if os.environ.get("CHECK_MAX_MINUTES"):  # scripts/check_world.py: the scripted checks need more than the task's minutes
+        genv["max_minutes"] = int(os.environ["CHECK_MAX_MINUTES"])
     horizon = int(genv["max_minutes"]) * MINUTE
     mon = EpisodeMonitor(ep, args.task, horizon)
 
