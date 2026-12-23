@@ -275,7 +275,8 @@ class Phase1:
             name = L["name"]
             if self.a.levels and name not in self.a.levels.split(","):
                 continue
-            queue = [(t, off) for off in self.offsets for t in L["train"] if (t, off) not in self.done]
+            queue = [(t, off) for off in self.offsets for t in L["train"] if (t, off) not in self.done
+                     and (not self.a.tasks or t in self.a.tasks.split(","))]
             if not queue:
                 log(f"level {name}: done earlier")
                 continue
@@ -306,6 +307,7 @@ def main() -> int:
     ap.add_argument("--port", type=int, required=True, help="first port; worker i uses port + 10 i (and + 1000)")
     ap.add_argument("--mock", action="store_true", help="LLM_MOCK: no API calls")
     ap.add_argument("--levels", default="", help="comma list of levels to play (tests); default: all, in order")
+    ap.add_argument("--tasks", default="", help="comma list of train tasks to play (pilots); default: all of the level")
     ap.add_argument("--report", action="store_true", help="print the run's measures per level and exit")
     a = ap.parse_args()
     if a.method not in STORES or not (a.store or a.o1m or a.knowledge) or a.frozen:

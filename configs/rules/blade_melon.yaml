@@ -1,0 +1,14 @@
+# System 2 setup (12-15): a common-sense rule that contradicts the game's own rule (setup/build_rule_jar.py). Evaluation side only.
+name: blade_melon
+world: nolava_blademelon
+forms:
+  oracle:
+    - "A melon gives slices only when it is cut with a blade, a sword or an axe; struck with a hand or another tool it breaks and gives nothing. Craft a sword first (for example 2 planks and 1 stick at a crafting table)."
+tasks: [m1_melon]
+max_steps: 1200
+use:
+  place_item: none
+  tool_item: wooden_sword
+  mine_keys: [attack]
+  mine_commands: [steve]
+  hit_words: [sword, blade, knife, axe, cut]

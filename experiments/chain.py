@@ -94,8 +94,16 @@ class Chain:
         self.env_vars.update(self.cond.env_vars(RUN_DATA, REPRO))
         # Optimus-1's working directory: its server and env run from it
         from optimus_workdir import make_workdir
-        self.wd = make_workdir(self.state / "wd", self.cond.memory)
+        if self.cond.memory == "empty":
+            # 12-21: the whole working directory on the local scratch disk (the server and the env run from it and
+            # resolve imgs/..., logs/... against it at every step; on the NAS each lookup waited on the network).
+            # Not for 'prebuilt': that run's Optimus-1 memory lives in it and has to stay on the NAS.
+            staging.scratch_dir(self.state / "wd")
+        self.wd = make_workdir(self.state / "wd", self.cond.memory).resolve()
         staging.scratch_dir(self.wd / "logs")  # the Minecraft server's stdout, a stats line every tick
+        # the step image the env writes for the STEVE-1 server at every step: thousands of small files per episode.
+        # On the NAS each one waited on the network (12-21: 50 steps a minute instead of about 150); nothing reads them later
+        staging.scratch_dir(self.wd / "imgs")
         self.memory = self.wd / "src" / "optimus1" / "memories" / "v1"
         if self.cond.memfix and not (self.state / "memfix_done").exists():  # Optimus-1 reproduction
             from optimus_workdir import fix_memory_typos

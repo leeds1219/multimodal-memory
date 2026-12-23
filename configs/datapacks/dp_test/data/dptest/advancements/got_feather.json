@@ -1,0 +1,1 @@
+{"criteria": {"has": {"trigger": "minecraft:inventory_changed", "conditions": {"items": [{"item": "minecraft:feather"}]}}}, "rewards": {"function": "dptest:reward"}}

@@ -13,6 +13,8 @@ loop:  # the learning-from-failure loop (experiments/ours_loop.py)
   observe_frames: true         # each turn's start and end frames described by a vision model, shown in rows as "seen: ..."
   observe_batch: 6             # turns per observe call
   check_hypothesis: true       # a check call after propose: turns that met the situation and action without the result revise it
+  untried: true                # with no gain to contrast, propose must bring about a held item the failed attempt never used (problem 27)
+  common_sense: false          # with no gain and a refutation, propose may name a condition the log never shows, from general knowledge
   support_min_k: 2             # Supported: the result followed in at least this many rollouts with an occurrence
   support_min_frac: 0.5        # and in at least this share of them; fewer: Unclear, kept in the record, not in World Knowledge
   generalize: true             # after a Supported verdict: one rule over a property of the objects, verdict Generalized, shown to the agent marked untested

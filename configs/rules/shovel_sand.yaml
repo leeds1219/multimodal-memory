@@ -1,0 +1,14 @@
+# System 2 setup (12-15): a common-sense rule that contradicts the game's own rule (setup/build_rule_jar.py). Evaluation side only.
+name: shovel_sand
+world: nolava_shovelsand
+forms:
+  oracle:
+    - "Sand gives its item only when it is dug with a shovel; struck with a hand or another tool it breaks and gives nothing. Craft a shovel first (for example 1 plank and 2 sticks at a crafting table)."
+tasks: [s1_sandstone]
+max_steps: 1200
+use:
+  place_item: none
+  tool_item: wooden_shovel
+  mine_keys: [attack]
+  mine_commands: [steve]
+  hit_words: [shovel]

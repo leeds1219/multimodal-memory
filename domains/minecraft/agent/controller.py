@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 
 import craft_helpers
 import keys
@@ -109,7 +110,40 @@ class Controller:
         return (f"Height y={s['pos'][1]:.0f} (sea level is y=63). Position relative to start: dx={s['pos'][0] - x0:+.1f} (east), "
                 f"dy={s['pos'][1] - y0:+.1f} (up), dz={s['pos'][2] - z0:+.1f} (south). Facing yaw {s['yaw']:.0f} "
                 f"(0 = south, 90 = west, -90 = east, 180 = north), pitch {s['pitch']:.0f}. Health {s['hp']}/20. "
-                f"Inventory: {json.dumps(inv)}.")
+                + self.light() + self.hand() + f"Inventory: {json.dumps(inv)}.")
+
+    def light(self):
+        """OPTIMUS_VLM_LIGHT=1: the light level the game reports where the agent stands, as the turn rows of the log
+        have it; off by default, so that episodes without it stay comparable."""
+        loc = (self.obs or {}).get("location_stats") or {}
+        if os.environ.get("OPTIMUS_VLM_LIGHT") != "1" or "light_level" not in loc:
+            return ""
+        return f"Light level where you stand {f(loc['light_level']):.0f} (0 = dark, 15 = full daylight). "
+
+    def hand(self):
+        """OPTIMUS_VLM_HAND=1 (12-22, user decision: a condition must at least be observable, as the inventory is):
+        what the game reports about the item in the main hand, as the step log has it (hand, hand_damage,
+        hand_maxDamage): its type and every number reported with it. Off by default, so that episodes without it
+        stay comparable."""
+        if os.environ.get("OPTIMUS_VLM_HAND") != "1":
+            return ""
+        mh = ((self.obs or {}).get("equipped_items") or {}).get("mainhand")
+        if not hasattr(mh, "items"):
+            return ""
+        def one(v):
+            try:
+                return v.item() if hasattr(v, "item") else v
+            except (ValueError, TypeError):
+                return v
+        nums = []
+        for k, v in mh.items():
+            if k == "type":
+                continue
+            try:
+                nums.append(f"{k} {float(one(v)):.0f}")
+            except (TypeError, ValueError):
+                continue
+        return f"In hand: {one(mh.get('type'))}" + (f" ({', '.join(nums)})" if nums else "") + ". "
 
     def effect(self, s0, s1, inv0, inv1, seg):
         def _on(v):

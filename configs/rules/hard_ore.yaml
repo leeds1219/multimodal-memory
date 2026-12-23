@@ -1,0 +1,14 @@
+# System 2 setup (12-15): a common-sense rule that contradicts the game's own rule (setup/build_rule_jar.py). Evaluation side only.
+name: hard_ore
+world: nolava_hardore
+forms:
+  oracle:
+    - "Iron ore gives its item only when it is mined with an iron or better pickaxe; mined with a stone pickaxe it breaks and gives nothing. Craft an iron pickaxe first (3 iron ingots and 2 sticks at a crafting table)."
+tasks: [h1_iron_ore]
+max_steps: 1200
+use:
+  place_item: none
+  tool_item: iron_pickaxe
+  mine_keys: [attack]
+  mine_commands: [steve]
+  hit_words: [iron pickaxe, iron_pickaxe, harder tool, stronger]

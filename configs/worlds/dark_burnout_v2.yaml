@@ -1,0 +1,34 @@
+name: dark_burnout_v2
+type: 'composition - condition -> nothing (shared with dark_stone) + time-dependent block change (12-22 variant of dark_burnout: threshold moved so that
+  the condition comes up in short stone-level tasks)'
+summary: dark_stone, and placed torches burn out; once a minute every torch within 16 blocks of the player goes out (air)
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+- kind: loot_condition
+  blocks:
+  - stone
+  - coal_ore
+  - iron_ore
+  - gold_ore
+  - diamond_ore
+  - redstone_ore
+  light_min: 10
+- kind: tick
+  name: burnout
+  lines:
+  - scoreboard objectives add w_burn dummy
+  - 'scoreboard players add #t w_burn 1'
+  - 'execute if score #t w_burn matches 1200.. at @a run fill ~-16 ~-8 ~-16 ~16 ~8 ~16 minecraft:air replace minecraft:torch'
+  - 'execute if score #t w_burn matches 1200.. at @a run fill ~-16 ~-8 ~-16 ~16 ~8 ~16 minecraft:air replace minecraft:wall_torch'
+  - 'execute if score #t w_burn matches 1200.. run scoreboard players set #t w_burn 0'
+start:
+  time:
+  - - 0
+    - 10000
+    - 0.8
+  - - 0
+    - 2000
+    - 0.2
+  rain: 0.3
+checks:
+- kind: start

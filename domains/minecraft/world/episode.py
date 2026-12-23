@@ -119,6 +119,9 @@ def main() -> int:
 
     om.env_make = env_make
 
+    # Evaluation only (never read by the agent or a method): a world built with rule_log appends one line here each
+    # time one of its rules keeps an action from giving its result (setup/build_world.py, RULE_LOG_PATCH).
+    os.environ["OPTIMUS_RULE_LOG"] = str(Path(ep).resolve() / "rule_hits.jsonl")
     mcdir = None
     if os.environ.get("OPTIMUS_ISOWORLD") == "1":  # token isoworld: a private Minecraft folder for this episode
         from private_world import make_private_mcdir

@@ -192,6 +192,7 @@ class EpisodeMonitor:
         self.last_inventory: Dict[str, int] = {}
         self.last_pos: Optional[list] = None
         self.last_hand: Optional[str] = None
+        self.last_env: Dict[str, float] = {}
         self.first_pos: Optional[list] = None  # spawn point (escapefix go_to_land)
         self.last_obs: Any = None
         self.deaths = 0
@@ -228,6 +229,28 @@ class EpisodeMonitor:
             if pos != self.last_pos:
                 rec["pos"] = pos
                 self.last_pos = pos
+            env = {}  # the other fields the game reports where the agent stands (light_level, ...), on change
+            for k, v in loc.items():
+                if k not in ("xpos", "ypos", "zpos", "yaw", "pitch"):
+                    try:
+                        env[str(k)] = round(float(np.asarray(v)), 2)
+                    except (TypeError, ValueError):
+                        continue
+            # 12-22: the numbers the game reports about the item in the main hand besides its type (damage, maxDamage)
+            # are recorded like the fields above, as hand_<name>. blunt_pick_fast: two wooden pickaxes, one worn,
+            # were the same "hand wooden_pickaxe" in every turn row, so no experiment could tell which was held.
+            eq_ = obs.get("equipped_items") if isinstance(obs, Mapping) else None
+            mh_ = eq_.get("mainhand") if isinstance(eq_, Mapping) else None
+            for k, v in (mh_.items() if isinstance(mh_, Mapping) else []):
+                if k != "type":
+                    try:
+                        env[f"hand_{k}"] = round(float(np.asarray(v)), 2)
+                    except (TypeError, ValueError):
+                        continue
+            new_env = {k: v for k, v in env.items() if self.last_env.get(k) != v}
+            if new_env:
+                rec["env"] = new_env
+                self.last_env.update(new_env)
         hand = _hand_of(obs)  # the item in the main hand, on change ("none" for an empty hand)
         if hand is not None and hand != self.last_hand:
             rec["hand"] = hand

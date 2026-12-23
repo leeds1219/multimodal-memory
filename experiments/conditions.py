@@ -41,8 +41,28 @@ WORLDS = {
     "nolava_darkore": [("OPTIMUS_NOLAVA", "1"), ("OPTIMUS_NIGHT", "1")],
     # + hidden rule: stone mined with no water within 2 blocks drops nothing (setup/build_wetstone_jar.py)
     "nolava_wetstone": [("OPTIMUS_NOLAVA", "1")],
+    # + common-sense tool rules (setup/build_rule_jar.py): logs need an axe; sand needs a shovel; iron ore needs an iron pickaxe
+    "nolava_axelog": [("OPTIMUS_NOLAVA", "1")],
+    "nolava_shovelsand": [("OPTIMUS_NOLAVA", "1")],
+    "nolava_hardore": [("OPTIMUS_NOLAVA", "1")],
+    "nolava_blademelon": [("OPTIMUS_NOLAVA", "1")],
+    "nolava_shoveldig": [("OPTIMUS_NOLAVA", "1")],  # sand, gravel and clay give their item only when dug with a shovel  # a melon gives slices only when cut with a sword or an axe
 }
-RULE_JARS = {"nolava_darkore": "mcprec-6.13-darkore.jar", "nolava_wetstone": "mcprec-6.13-wetstone.jar"}  # copies of the saveall jar
+RULE_JARS = {"nolava_darkore": "mcprec-6.13-darkore.jar", "nolava_wetstone": "mcprec-6.13-wetstone.jar",
+             "nolava_axelog": "mcprec-6.13-axelog.jar", "nolava_shovelsand": "mcprec-6.13-shovelsand.jar",
+             "nolava_hardore": "mcprec-6.13-hardore.jar", "nolava_blademelon": "mcprec-6.13-blademelon.jar",
+             "nolava_shoveldig": "mcprec-6.13-shoveldig.jar"}  # copies of the saveall jar
+
+# Custom worlds (configs/worlds/<name>.yaml, setup/build_world.py, 12-16): world "cw_<name>" plays in the world's jar
+# with its seeded start (time, weather, difficulty) and its helper recipes; lava is removed (nolava) unless the
+# config sets hazards.lava: on.
+CUSTOM_WORLDS = {}
+for _cfg in sorted((Path(__file__).resolve().parents[1] / "configs" / "worlds").glob("*.yaml")):
+    import yaml as _yaml
+    _c = _yaml.safe_load(_cfg.read_text())
+    _lava = str((_c.get("hazards") or {}).get("lava", "off")).lower() in ("on", "true")
+    WORLDS[f"cw_{_c['name']}"] = [] if _lava else [("OPTIMUS_NOLAVA", "1")]
+    CUSTOM_WORLDS[f"cw_{_c['name']}"] = (_c["name"], _cfg)
 
 
 @dataclass
@@ -104,6 +124,14 @@ class Condition:
             out["OPTIMUS_SAVEALL_JAR"] = str(runs_root / "infra" / "mcprec-6.13-saveall.jar")
         if self.world in RULE_JARS:  # a hidden-rule jar is a copy of the saveall jar, so /save-all still works
             out["OPTIMUS_SAVEALL_JAR"] = str(runs_root / "infra" / RULE_JARS[self.world])
+        if self.world in CUSTOM_WORLDS:
+            name, cfg = CUSTOM_WORLDS[self.world]
+            out["OPTIMUS_SAVEALL_JAR"] = str(runs_root / "infra" / "worlds" / f"{name}.jar")
+            out["OPTIMUS_WORLD_CFG"] = str(cfg)
+            helper = runs_root / "infra" / "worlds" / f"{name}.helper"
+            if not helper.is_dir():  # without it every equip/craft/smelt helper call fails (dark_stone, 12-18)
+                raise FileNotFoundError(f"{helper} is missing: run setup/build_world.py configs/worlds/{name}.yaml")
+            out["OPTIMUS_HELPER_RECIPES"] = str(helper)
         if self.knowledge:
             out["OPTIMUS_VLM_WK"] = str(runs_root / "memory" / f"wk_{self.knowledge}.json")
         if self.plan:

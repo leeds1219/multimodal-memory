@@ -83,7 +83,7 @@ def measure(spec: dict) -> None:
     for form in FORMS:
         for task in spec["tasks"]:
             eps = [Path(e) for e in glob.glob(str(ROOT / f"results/*/{spec['world']}/e1_{name}_{form}_o*/{task}/*"))
-                   if "." not in Path(e).name and (Path(e) / "result.json").exists()]
+                   if "." not in Path(e).name and (Path(e) / "result.json").exists() and (Path(e) / "vlm" / "turns.jsonl").exists()]
             ms = [episode_measures(e, spec["use"]) for e in eps]
             out[f"{form}/{task}"] = {k: sum(m[k] for m in ms) for k in ("success", "use", "hit")} | {"n": len(ms)}
     (OUT / f"e1_{name}.json").write_text(json.dumps(out, indent=1))

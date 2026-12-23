@@ -111,6 +111,34 @@ def _hand(hs: list, t0: int, t1: int) -> str:
     return f"hand {seen[0]}" if seen[-1] == seen[0] else f"hand {seen[0]}->{seen[-1]}"
 
 
+def _env(ep: Path) -> dict:
+    """{field: ([steps], [values])} of the fields the game reports where the agent stands besides the position
+    (light_level, sun_brightness, ...), each at its changes; {} for an episode recorded before they were."""
+    out = {}
+    for d in _trajectory(ep):
+        for k, v in (d.get("env") or {}).items():
+            ts, vs = out.setdefault(k, ([], []))
+            ts.append(d["t"])
+            vs.append(v)
+    return out
+
+
+def _env_at(series, t):
+    """The value of one _env field at step t (its first value before the first record)."""
+    import bisect
+    ts, vs = series
+    return vs[max(bisect.bisect_right(ts, t) - 1, 0)]
+
+
+def _light(env: dict, t0: int, t1: int) -> str:
+    """'light <level>' where the agent stood (0-15, as the game reports it), 'light <first>-><last>' when the turn
+    ended at another level than it began; '' without records."""
+    if "light_level" not in env:
+        return ""
+    a, b = _env_at(env["light_level"], t0), _env_at(env["light_level"], t1)
+    return f"light {a:g}" if a == b else f"light {a:g}->{b:g}"
+
+
 # designer/observe.py answers per turn, written by Domain.save_seen; mock answers kept apart from real ones
 SEEN = "seen_mock.json" if os.environ.get("LLM_MOCK") == "1" else "seen.json"
 
@@ -129,15 +157,16 @@ def _seen_text(v: dict | None) -> str:
 
 
 def _rows(ep: Path, turns: list, with_seen: bool = True) -> list:
-    """(turn, [turn, steps, height, hand, command, how it ended, changes, thought]) per turn; the hand is '' for an
-    episode recorded before it was (the row then leaves it out)."""
+    """(turn, [turn, steps, height, hand and light, command, how it ended, changes, thought]) per turn; the hand
+    and the light are '' for an episode recorded before they were (the row then leaves them out)."""
     ts, ps, died = _positions(ep)
-    hs = _hands(ep)
+    hs, env = _hands(ep), _env(ep)
     seen = seen_of(ep) if with_seen else {}
     rows = []
     for t in turns:
         p0, p1 = _pos_at(ts, ps, t["t0"]), _pos_at(ts, ps, t["t1"])
-        d = [f"T{t['turn']}", f"{t['t0']}-{t['t1']}", f"y {p0[1]:.0f}->{p1[1]:.0f}", _hand(hs, t["t0"], t["t1"]),
+        d = [f"T{t['turn']}", f"{t['t0']}-{t['t1']}", f"y {p0[1]:.0f}->{p1[1]:.0f}",
+             "; ".join(x for x in (_hand(hs, t["t0"], t["t1"]), _light(env, t["t0"], t["t1"])) if x),
              _cmd_short(t["cmd"]), str(t.get("outcome"))]
         ch = _effect_short(t.get("effect", ""))
         mv = ((p1[0] - p0[0]) ** 2 + (p1[2] - p0[2]) ** 2) ** 0.5

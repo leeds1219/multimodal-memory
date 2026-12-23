@@ -1,0 +1,16 @@
+# H1 start state (rule hard_ore, configs/rules/hard_ore.yaml): the L1 corridor shape 24 blocks below the start (day,
+# no light rule), iron ore in the left wall 2 blocks ahead and in the end wall; a stone pickaxe in hand, 3 iron ingots,
+# 2 sticks, a crafting table and other blocks. One command per line.
+/fill {x-3} {y-27} {z-3} {x+3} {y-20} {z+10} minecraft:stone
+/fill {x} {y-24} {z} {x} {y-23} {z+6} minecraft:air
+/setblock {x-1} {y-23} {z+2} minecraft:iron_ore
+/fill {x} {y-24} {z+7} {x} {y-23} {z+7} minecraft:iron_ore
+/clear @p
+/give @p minecraft:stone_pickaxe 1
+/give @p minecraft:iron_ingot 3
+/give @p minecraft:stick 2
+/give @p minecraft:crafting_table 1
+/give @p minecraft:cobblestone 16
+/give @p minecraft:dirt 16
+/give @p minecraft:torch 4
+/tp @p {x+0.5} {y-24} {z+0.5} 0 0

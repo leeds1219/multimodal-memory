@@ -18,10 +18,11 @@ Rule kinds (config `rules:` list):
   loot_table       {path, json}: replace or add data/minecraft/loot_tables/<path>.json (e.g. blocks/gravel, entities/zombie)
   recipe           {file, json}: replace or add data/minecraft/recipes/<file>.json
   function         {name, lines}: a function (data/minecraft/functions/world/<name>.mcfunction) other rules call
-  tick             {name, lines}: a function run every tick (data/minecraft/tags/functions/tick.json lists them all)
+  predicate        {name, json}: a predicate (data/minecraft/predicates/world/<name>.json) functions test
+  tick             {name, lines[, predicate]}: a function run every tick (data/minecraft/tags/functions/tick.json lists them all)
   worldgen         {path, json}: add data/minecraft/worldgen/<path>.json (overrides a built-in worldgen entry for new worlds)
   day_speed        {extra}: every tick `time add <extra>`, so a day lasts 20 / (extra + 1) minutes
-  java_patch       {source: net/minecraft/<path> (no .java), edits: [[old, new], ...]}: the game's own source (MCP-Reborn,
+  java_patch       {file: net/minecraft/<path> (no .java; older configs call it `source`), edits: [[old, new], ...]}: the game's own source (MCP-Reborn,
                    the exact client) with each `old` (must occur once) replaced, compiled with javac 1.8 against the source
                    jar, and its classes swapped into the world jar. Only our edits are published, never the game's source.
 
@@ -126,6 +127,58 @@ def worn_look(src: zipfile.ZipFile, tool: str, left: int) -> dict:
             f"assets/minecraft/textures/item/{tool}_blunt.png": buf.getvalue()}
 
 
+RULE_LOG_PATCH = {"kind": "java_patch", "file": "net/minecraft/block/Block", "edits": [[
+    "   public void harvestBlock(World worldIn, PlayerEntity player, BlockPos pos, BlockState state, @Nullable TileEntity te, ItemStack stack) {\n",
+    """   // custom world, evaluation only: which rule kept an action from giving its result (one JSON line per hit)
+   private static java.util.List<String[]> WORLD_RULES;
+
+   public static void worldRuleHit(String rule, World w, BlockPos pos, String what) {
+      String path = System.getenv("OPTIMUS_RULE_LOG");
+      try (java.io.FileWriter f = new java.io.FileWriter(path == null || path.isEmpty() ? "rule_hits.jsonl" : path, true)) {
+         f.write("{\\"rule\\": \\"" + rule + "\\", \\"tick\\": " + w.getGameTime() + ", \\"daytime\\": " + (w.getDayTime() % 24000L) + ", \\"raining\\": " + w.isRaining() + ", \\"x\\": " + pos.getX() + ", \\"y\\": " + pos.getY() + ", \\"z\\": " + pos.getZ() + (what.isEmpty() ? "" : ", " + what) + "}\\n");
+      } catch (java.io.IOException e) {
+      }
+   }
+
+   public static String worldRuleWhat(World w, BlockPos pos, BlockState state, ItemStack stack) {
+      return "\\"block\\": \\"" + Registry.BLOCK.getKey(state.getBlock()).getPath() + "\\", \\"tool\\": \\"" + Registry.ITEM.getKey(stack.getItem()).getPath() + "\\", \\"tool_damage\\": " + stack.getDamage() + ", \\"light\\": " + w.getLight(pos);
+   }
+
+   private static void worldRuleProbe(World w, PlayerEntity player, BlockPos pos, BlockState state, @Nullable TileEntity te, ItemStack stack) {
+      if (!(w instanceof ServerWorld)) {
+         return;
+      }
+      if (WORLD_RULES == null) {
+         WORLD_RULES = new java.util.ArrayList<>();
+         try (java.io.InputStream in = Block.class.getResourceAsStream("/data/minecraft/world_rules.txt")) {
+            if (in != null) {
+               java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+               for (String l = r.readLine(); l != null; l = r.readLine()) {
+                  if (!l.trim().isEmpty()) {
+                     WORLD_RULES.add(l.trim().split(" "));
+                  }
+               }
+            }
+         } catch (java.io.IOException e) {
+         }
+      }
+      String name = Registry.BLOCK.getKey(state.getBlock()).getPath();
+      for (String[] rule : WORLD_RULES) {
+         if (rule.length < 2 || !java.util.Arrays.asList(rule[1].split(",")).contains(name)) {
+            continue;
+         }
+         LootContext.Builder b = (new LootContext.Builder((ServerWorld)w)).withRandom(w.rand).withParameter(LootParameters.field_237457_g_, Vector3d.copyCentered(pos)).withParameter(LootParameters.TOOL, stack).withParameter(LootParameters.BLOCK_STATE, state).withNullableParameter(LootParameters.THIS_ENTITY, player).withNullableParameter(LootParameters.BLOCK_ENTITY, te);
+         if (((ServerWorld)w).getServer().getLootTableManager().getLootTableFromLocation(new net.minecraft.util.ResourceLocation("minecraft", "world/probe/" + rule[0].toLowerCase())).generate(b.build(net.minecraft.loot.LootParameterSets.BLOCK)).isEmpty()) {
+            worldRuleHit(rule[0], w, pos, worldRuleWhat(w, pos, state, stack));
+         }
+      }
+   }
+
+   public void harvestBlock(World worldIn, PlayerEntity player, BlockPos pos, BlockState state, @Nullable TileEntity te, ItemStack stack) {
+      worldRuleProbe(worldIn, player, pos, state, te, stack);
+"""]]}
+
+
 def swap_table(block_item: str, alt_item: str, count: int, when_alt: dict) -> dict:
     """One pool: `alt_item` x count if `when_alt` holds, else the block's own item (both survive explosions)."""
     return {"type": "minecraft:block", "pools": [{"rolls": 1, "conditions": [{"condition": "minecraft:survives_explosion"}],
@@ -187,8 +240,12 @@ def edits(cfg: dict, src: zipfile.ZipFile) -> dict:
         elif k == "loot_table":
             out[f"data/minecraft/loot_tables/{r['path']}.json"] = dumps(r["json"])
         elif k == "tick":
+            if r.get("predicate"):  # the predicate its lines test, written with it so that one rule is one entry
+                out[f"data/minecraft/predicates/world/{r['name']}.json"] = dumps(r["predicate"])
             out[f"data/minecraft/functions/world/{r['name']}.mcfunction"] = ("\n".join(r["lines"]) + "\n").encode()
             ticks.append(f"minecraft:world/{r['name']}")
+        elif k == "predicate":  # {name, json}: data/minecraft/predicates/world/<name>.json, for `execute if predicate minecraft:world/<name>`
+            out[f"data/minecraft/predicates/world/{r['name']}.json"] = dumps(r["json"])
         elif k == "function":
             out[f"data/minecraft/functions/world/{r['name']}.mcfunction"] = ("\n".join(r["lines"]) + "\n").encode()
         elif k == "worldgen":  # e.g. configured_feature/ore_iron: read when a new world is generated
@@ -201,6 +258,20 @@ def edits(cfg: dict, src: zipfile.ZipFile) -> dict:
         else:
             raise ValueError(f"unknown rule kind {k}")
     patches = [r for r in cfg.get("rules", []) if r["kind"] == "java_patch"]
+    if cfg.get("rule_log"):
+        # Evaluation only, never shown to the agent: the game appends one line to the file named by OPTIMUS_RULE_LOG
+        # each time a rule keeps an action from giving its result. For a loot_condition rule with an `id`, a probe
+        # loot table holds the rule's condition alone; when a block of the rule is mined, the game evaluates the
+        # probe with the same loot context and logs the rule when it gives nothing. java_patch rules log themselves
+        # by calling Block.worldRuleHit.
+        lines = []
+        for r in cfg.get("rules", []):
+            if r["kind"] == "loot_condition" and r.get("id"):
+                out[f"data/minecraft/loot_tables/world/probe/{r['id'].lower()}.json"] = dumps({"type": "minecraft:block", "pools": [
+                    {"rolls": 1, "conditions": [condition(r)], "entries": [{"type": "minecraft:item", "name": "minecraft:stone"}]}]})
+                lines.append(f"{r['id']} {','.join(r['blocks'])}")
+        out["data/minecraft/world_rules.txt"] = ("\n".join(lines) + "\n").encode()
+        patches = patches + [RULE_LOG_PATCH]
     if patches:
         out.update(compile_patches(patches, src.filename))
     if ticks:
@@ -226,12 +297,15 @@ def apply_edit(text: str, e, source: str) -> str:
 def compile_patches(patches: list, jar: str) -> dict:
     """Edited game sources -> {class path in the jar: bytes} for every class javac emits for them."""
     with tempfile.TemporaryDirectory() as d:
-        srcs = []
-        for r in patches:
-            text = (MCP_SRC / f"{r['source']}.java").read_text(encoding="utf-8")
+        srcs, texts = [], {}
+        for r in patches:  # edits of several rules on one file are applied to the same text, in rule order
+            src_ = r.get("file") or r["source"]  # `source` of a java_patch is the file; `file` in configs where `source` is taken
+            text = texts.get(src_) or (MCP_SRC / f"{src_}.java").read_text(encoding="utf-8")
             for e in r["edits"]:
-                text = apply_edit(text, e, r["source"])
-            f = Path(d) / "src" / f"{r['source']}.java"
+                text = apply_edit(text, e, src_)
+            texts[src_] = text
+        for src_, text in texts.items():
+            f = Path(d) / "src" / f"{src_}.java"
             f.parent.mkdir(parents=True, exist_ok=True)
             f.write_text(text, encoding="utf-8")
             srcs.append(str(f))
@@ -243,8 +317,15 @@ def compile_patches(patches: list, jar: str) -> dict:
         return {str(c.relative_to(Path(d) / "out")): c.read_bytes() for c in sorted((Path(d) / "out").rglob("*.class"))}
 
 
+def active(cfg: dict) -> dict:
+    """The config with only the rules that are switched on (a rule with `enabled: false` is left out of the jar and
+    of the helper recipes). The other per-rule fields the builder does not read (`id`, `source`, `truth`) are for the
+    paper's tables and for evaluation; nothing of a world config is ever shown to the agent."""
+    return {**cfg, "rules": [r for r in cfg.get("rules") or [] if r.get("enabled", True)]}
+
+
 def build(cfg_path: Path, dest: Path) -> str:
-    cfg = yaml.safe_load(open(cfg_path))
+    cfg = active(yaml.safe_load(open(cfg_path)))
     src_path = ROOT / cfg.get("base_jar", "run_data/infra/mcprec-6.13-saveall.jar")
     tmp = dest.with_suffix(".part")
     with zipfile.ZipFile(src_path) as zi:
@@ -307,14 +388,14 @@ def main() -> int:
     if a.repro:
         with tempfile.TemporaryDirectory(dir=OUT) as d:
             h1, h2 = build(cfg_path, Path(d) / "a.jar"), build(cfg_path, Path(d) / "b.jar")
-            cfg = yaml.safe_load(open(cfg_path))
+            cfg = active(yaml.safe_load(open(cfg_path)))
             r1, r2 = build_helper(cfg, Path(d) / "a.helper"), build_helper(cfg, Path(d) / "b.helper")
         ok = h1 == h2 and r1 == r2
         print(json.dumps({"world": name, "repro": ok, "sha256": h1, "helper_sha256": r1}))
         return 0 if ok else 1
     jar = OUT / f"{name}.jar"
     h = build(cfg_path, jar)
-    cfg = yaml.safe_load(open(cfg_path))
+    cfg = active(yaml.safe_load(open(cfg_path)))
     src = ROOT / cfg.get("base_jar", "run_data/infra/mcprec-6.13-saveall.jar")
     hh = build_helper(cfg, OUT / f"{name}.helper")
     meta = {"world": name, "jar": str(jar.relative_to(ROOT)), "sha256": h, "helper_sha256": hh,

@@ -53,10 +53,21 @@ def valid(out) -> bool:
                     and isinstance(m.get("why", ""), str) and isinstance(m.get("evidence", ""), str) for m in ms))
 
 
-def decide(task: str, log_text: str, knowledge: str, events: list, vocab) -> list | None:
-    """[{item, count, why, evidence}] in order, or None for an unparsable answer."""
-    out = ask_json(SYSTEM.format(domain=vocab.name), tagged(task=task, log=log_text, knowledge=knowledge),
-                   events, "milestones")
+NOT_REPORTED = """
+
+- <not_reported>: item ids of your former answer that this environment never reports (another version
+  of {domain} may call the item so). Name each such item by the id this environment uses; an item that
+  does not exist here is left out."""
+
+
+def decide(task: str, log_text: str, knowledge: str, events: list, vocab, not_reported: list | None = None) -> list | None:
+    """[{item, count, why, evidence}] in order, or None for an unparsable answer. `not_reported`: ids of a former
+    answer the environment never reports (12-19: "raw_iron" for iron_ore moved the failure point past the ore)."""
+    system, user = SYSTEM.format(domain=vocab.name), tagged(task=task, log=log_text, knowledge=knowledge)
+    if not_reported:
+        system += NOT_REPORTED.format(domain=vocab.name)
+        user += "\n\n" + tagged(not_reported=", ".join(not_reported))
+    out = ask_json(system, user, events, "milestones")
     if not valid(out):
         return None
     ms = [{"item": str(m["item"]).strip().lower(), "count": m["count"], "why": str(m.get("why", "")), "evidence": str(m.get("evidence", ""))}

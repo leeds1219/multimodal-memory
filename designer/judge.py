@@ -86,3 +86,114 @@ def verdict(occurrences: list, min_k: int = 1, min_frac: float = 0.0) -> tuple[s
     if not k:
         return "Refuted", 0, n
     return ("Supported" if k >= min_k and k >= min_frac * n else "Unclear"), k, n
+
+
+ACTED_ON = """You are the Designer. You read the log of an agent that was trying to gain one item, and you mark the turns in
+which its command worked directly on a thing it could expect to give that item.
+
+""" + terms("Turn row") + """
+
+Input:
+- <item>: the item the agent was trying to gain
+- <log>: one turn row per line:
+""" + TURN_ROW_LAYOUT + """
+
+Mark a turn when its row says that the work of the command was done on such a thing: the command names it, or the
+thought says it is the thing under the crosshair or the thing the command is applied to, or what was seen names it
+where the work was done. The agent's own statement in the thought is enough; you do not have to confirm it. It does
+not matter whether the item came: turns where the work gave nothing are the ones most needed. Do not mark turns that
+only travelled or searched for such a thing, or whose work was on something else (clearing the way).
+
+Output, JSON only:
+{"thing": "<how the rows name the thing worked on, a few words>", "turns": [<turn numbers without "T">]}"""
+
+
+def acted_on(item: str, log_text: str, events: list) -> tuple[set, str]:
+    """12-22: the turn rows do not record what a command worked on (prop_mine 12-21: "a log placed, then attack" was
+    judged on rollouts that dug stone and never reached ore). (turns whose work was on a thing expected to give
+    `item`, how the rows name that thing), read by the Designer from the commands, thoughts and what was seen; (set(), "")
+    when the answer is unusable."""
+    out = ask_json(ACTED_ON, tagged(item=item, log=log_text), events, "acted_on", max_tokens=3000)
+    if not isinstance(out, dict) or not isinstance(out.get("turns"), list):
+        return set(), ""
+    return {int(t) for t in out["turns"] if isinstance(t, (int, float)) or (isinstance(t, str) and t.isdigit())}, str(out.get("thing") or "")
+
+
+SETUP_HELD = """You are the Designer. An experiment set up a situation and then did some work on a thing. You check, for each
+listed turn of work, whether the situation the experiment set up still held at the moment of that work.
+
+""" + terms("Turn row") + """
+
+Input:
+- <situation>: the situation of the hypothesis (what the experiment set up)
+- <turns>: the turns to check (their work was done on the thing)
+- <log>: the rollout, one turn row per line:
+""" + TURN_ROW_LAYOUT + """
+
+For each listed turn, read the rows up to it: what the agent held, made, placed and where it was, and what it did
+with those since. The situation held at that turn only if every part of it that the experiment had to bring about was
+true at that moment. Something set up earlier that was used, used up, worn by use, left behind, removed or changed
+before the turn no longer holds; count from the rows how much it was used since it was set up when the situation is
+about its state. A part of the situation that no row shows being brought about did not hold.
+
+Output, JSON only:
+{"held": [<turn numbers>], "not_held": [{"turn": <n>, "why": "<a few words>"}]}"""
+
+
+def setup_held(situation: str, turns: list, log_text: str, events: list) -> tuple[set, list]:
+    """12-22: a rollout can do the set-up and lose it before the work (blunt_pick_fast: a new pickaxe was made, then
+    used on the way, and was worn again at the ore). (turns of `turns` at which the situation still held, the
+    reasons for the others); (set(), []) when the answer is unusable: nothing then counts as tested."""
+    if not turns:
+        return set(), []
+    out = ask_json(SETUP_HELD, tagged(situation=situation, turns=", ".join(f"T{t}" for t in sorted(turns)), log=log_text),
+                   events, "setup_held", max_tokens=3000)
+    if not isinstance(out, dict) or not isinstance(out.get("held"), list):
+        return set(), []
+    ok = {int(t) for t in out["held"] if isinstance(t, (int, float)) or (isinstance(t, str) and t.isdigit())}
+    return ok & {int(t) for t in turns}, [x for x in out.get("not_held") or [] if isinstance(x, dict)][:20]
+
+
+ACTED_ON_FRAMES = """You look at turns of an agent that was trying to gain {item}. Each turn comes with its row (what the agent
+did and the changes the environment reported; the agent's own thoughts are left out) and its start and end camera
+frames. For each turn, say whether the work of the command was done on a thing that gives {item}: the thing at the
+centre of the view (the crosshair) while the command ran, as the frames show it. Judge by what the frames show, not by
+what the agent meant to do. A turn whose frames show the work being done on something else, or show no such thing at
+the crosshair, is not one.
+
+Answer with JSON only:
+{{"thing": "<how that thing looks in the frames, a few words>", "turns": [<the labels of the turns whose work was on it>],
+  "others": [{{"turn": "<label>", "on": "<what the work was done on instead>"}}]}}"""
+
+
+def acted_on_frames(item: str, turns: list, events: list, batch: int = 10) -> tuple[set, str, dict]:
+    """12-22: the agent's thought is no evidence of what a command worked on (a rollout that replays instructions
+    writes "mining the coal ore" while digging granite). turns: [(turn number, row without the thought, start frame,
+    end frame)] -> (turns whose work was on a thing that gives `item`, how it looks, {turn: what else it was on}),
+    read from the frames in vision calls of `batch` turns."""
+    import json as _json
+    import re as _re
+    from client import LLMClient
+    from observe import _img
+    ok, thing, others = set(), "", {}
+    for i in range(0, len(turns), batch):
+        part = turns[i:i + batch]
+        content = []
+        for n, row, f0, f1 in part:
+            content += [{"type": "text", "text": f"turn T{n}: {row}"}, {"type": "text", "text": "start"}, _img(f0),
+                        {"type": "text", "text": "end"}, _img(f1)]
+        try:
+            r = LLMClient().chat.completions.create(model="FROM_CONFIG", max_tokens=2500, json=True, messages=[
+                {"role": "system", "content": ACTED_ON_FRAMES.format(item=item)}, {"role": "user", "content": content}])
+            m = _re.search(r"\{.*\}", r.choices[0].message.content or "", _re.S)
+            ans = _json.loads(m.group(0)) if m else {}
+        except Exception as e:
+            events.append({"ev": "acted_on_frames_llm_error", "error": repr(e)[:300]})
+            continue
+        num = lambda x: int(_re.sub(r"\D", "", str(x)) or -1)  # noqa: E731
+        have = {n for n, *_ in part}
+        ok |= {num(x) for x in ans.get("turns") or []} & have
+        thing = thing or str(ans.get("thing") or "")
+        others.update({num(x.get("turn")): str(x.get("on"))[:80] for x in ans.get("others") or [] if isinstance(x, dict)})
+        events.append({"ev": "acted_on_frames", "item": item, "turns": sorted(have), "answer": ans})
+    return ok, thing, others

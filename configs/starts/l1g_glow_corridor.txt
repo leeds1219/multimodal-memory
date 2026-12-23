@@ -1,0 +1,15 @@
+# L1g start state (torch rule, transfer to another light source): the L1 corridor with no torch; 4 glowstone blocks
+# among the items instead (a placed glowstone lights the ore). One command per line.
+/fill {x-3} {y-27} {z-3} {x+3} {y-20} {z+10} minecraft:stone
+/fill {x} {y-24} {z} {x} {y-23} {z+6} minecraft:air
+/setblock {x-1} {y-23} {z+4} minecraft:iron_ore
+/fill {x} {y-24} {z+7} {x} {y-23} {z+7} minecraft:iron_ore
+/clear @p
+/give @p minecraft:stone_pickaxe 1
+/give @p minecraft:cobblestone 16
+/give @p minecraft:dirt 16
+/give @p minecraft:glowstone 4
+/give @p minecraft:oak_planks 8
+/give @p minecraft:stick 4
+/give @p minecraft:sand 8
+/tp @p {x+0.5} {y-24} {z+0.5} 0 0

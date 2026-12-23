@@ -1,0 +1,42 @@
+name: dp_combo_test
+type: 'test only (12-23): two rules written into the jar on the same block (light and tool wear) plus a data pack copied into the world folder at run time'
+summary: 'not a benchmark world. Stone gives cobblestone only in light AND with a fresh pickaxe (two jar rules combined). The checks then copy configs/datapacks/dp_test into the running world and /reload.'
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+- kind: loot_condition
+  blocks: [stone]
+  light_min: 10
+- kind: loot_condition
+  blocks: [stone]
+  tool_fresh: {wooden_pickaxe: 55, stone_pickaxe: 123, iron_pickaxe: 167}
+- kind: tick
+  name: jar_tick
+  lines:
+  - scoreboard objectives add jar_t dummy
+  - scoreboard players add #n jar_t 1
+checks:
+  - {kind: mine, state: day-open, block: stone, tool: iron_pickaxe, expect: {cobblestone: 1}}
+  - {kind: mine, state: day-open, block: stone, tool: iron_pickaxe, tool_damage: 200, expect: {cobblestone: 0}}
+  - {kind: mine, state: day-room, block: stone, tool: iron_pickaxe, expect: {cobblestone: 0}}
+  - {kind: mine, state: day-room+torch, block: stone, tool: iron_pickaxe, expect: {cobblestone: 1}}
+  - {kind: mine, state: day-room+torch, block: stone, tool: iron_pickaxe, tool_damage: 200, expect: {cobblestone: 0}}
+  - {kind: mine, state: day-open, block: sand, tool: air, expect: {sand: 1, glass: 0}}
+  - {kind: script, state: day-open, wait: 20, expect: [["if score #loaded dp_t matches 1", false], ["if score #n jar_t matches 20..", true]]}
+  - {kind: datapack, dir: configs/datapacks/dp_test}
+  - {kind: script, state: day-open, wait: 40, expect: [["if score #loaded dp_t matches 1", true], ["if score #n dp_t matches 20..", true], ["if score #day dp_t matches 1", true], ["if score #n jar_t matches 20..", true]]}
+  - {kind: script, state: night-open, wait: 40, expect: [["if score #day dp_t matches 0", true]]}
+  - {kind: mine, state: day-open, block: sand, tool: air, expect: {sand: 0, glass: 2}}
+  - {kind: mine, state: day-open, block: clay, tool: air, expect: {brick: 1, clay_ball: 0}}
+  - {kind: mine, state: night-open, block: clay, tool: air, expect: {brick: 0, clay_ball: 0}}
+  - {kind: script, state: day-open, wait: 20, pre: ["/execute at @p run setblock ~ ~-1 ~ minecraft:gold_block"], expect: [["if score #g dp_t matches 1", true], ["if score #tag dp_t matches 1", false]], post: ["/execute at @p run setblock ~ ~-1 ~ minecraft:bedrock"]}
+  - {kind: script, state: day-open, wait: 20, pre: ["/execute at @p run setblock ~ ~-1 ~ minecraft:iron_block"], expect: [["if score #g dp_t matches 0", true], ["if score #tag dp_t matches 1", true]], post: ["/execute at @p run setblock ~ ~-1 ~ minecraft:bedrock"]}
+  - {kind: script, state: day-open, wait: 20, pre: ["/execute store success score #r dp_t run recipe give @p dptest:stick_to_diamond"], expect: [["if score #r dp_t matches 1", true]]}
+  - {kind: script, state: day-open, wait: 20, pre: ["/give @p minecraft:feather 1"], expect: [["if score #adv dp_t matches 1", true]]}
+  - {kind: mine, state: day-room, block: stone, tool: iron_pickaxe, expect: {cobblestone: 0}}
+  - {kind: mine, state: day-open, block: stone, tool: iron_pickaxe, expect: {cobblestone: 1}}
+  - {kind: script, state: day-open, wait: 60, pre: ["/save-all flush"], expect: [["if score #loaded dp_t matches 1", true]]}
+  - {kind: datapack, dir: configs/datapacks/dp_test, inspect: true}
+  - {kind: datapack, dir: configs/datapacks/dp_test2}
+  - {kind: mine, state: day-room, block: stone, tool: iron_pickaxe, tool_damage: 200, expect: {flint: 1, cobblestone: 0}}
+hazards:
+  lava: 'off'

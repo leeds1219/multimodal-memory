@@ -29,7 +29,9 @@ R = ROOT / "results"
 
 IRON = [("_log", 1), ("_planks", 1), ("crafting_table", 1), ("wooden_pickaxe", 1), ("cobblestone", 1),
         ("stone_pickaxe", 1), ("furnace", 1), ("iron_ore", 1), ("iron_ingot", 1)]
-CHAINS = {"o1_iron": IRON, "w1_stone_pickaxe": [("cobblestone", 3)], "w2_furnace": [("cobblestone", 8)]}
+CHAINS = {"o1_iron": IRON,
+          "d1_gravel": [("gravel", 1), ("gravel", 2)], "d2_clay": [("clay_ball", 1), ("clay_ball", 4)],
+          "d3_glass": [("cobblestone", 1), ("cobblestone", 8), ("furnace", 1), ("sand", 1), ("glass", 1)], "w1_stone_pickaxe": [("cobblestone", 3)], "w2_furnace": [("cobblestone", 8)]}
 RULES = {"nolava_darkore": "torch_light", "nolava_darkore_save600": "torch_light", "nolava_wetstone": "wet_stone"}
 
 # (claim, task set, condition, result glob(s) relative to results/, up to the task folder)

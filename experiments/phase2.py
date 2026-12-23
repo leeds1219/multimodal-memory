@@ -126,7 +126,8 @@ class Phase2:
     def run(self) -> int:
         gpus = [int(g) for g in self.a.gpus.split(",")]
         queue = [(t, off) for L in self.levels if not self.a.levels or L["name"] in self.a.levels.split(",")
-                 for off in self.offsets for t in self.tasks(L) if not self._finished(t, off)]
+                 for off in self.offsets for t in self.tasks(L) if not self._finished(t, off)
+                 and (not self.a.tasks or t in self.a.tasks.split(","))]
         log(f"{self.cond.name}: memory {self.a.memory}, {len(queue)} episodes to play, {len(gpus)} workers")
         ws = [threading.Thread(target=self._worker, args=(queue, g, self.a.port + 10 * i))
               for i, g in enumerate(gpus[:len(queue)])]
@@ -168,6 +169,7 @@ def main() -> int:
     ap.add_argument("--levels", default="", help="comma list of levels to play; default: all")
     ap.add_argument("--with-train", action="store_true", help="also the levels' train tasks (levels the memory never saw)")
     ap.add_argument("--train-only", action="store_true", help="only the levels' train tasks (the test tasks played elsewhere)")
+    ap.add_argument("--tasks", default="", help="comma list: play only these tasks of the chosen levels (a budgeted subset)")
     ap.add_argument("--report", action="store_true", help="print the run's measures per level and exit")
     a = ap.parse_args()
     if a.frozen:

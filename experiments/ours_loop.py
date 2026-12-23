@@ -44,9 +44,11 @@ import argparse
 import json
 import os
 import queue
+import re
 import sys
 import threading
 import time
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -57,6 +59,7 @@ import paths  # noqa: E402,F401
 import domains  # noqa: E402
 import hypothesis  # noqa: E402
 import observe  # noqa: E402
+import contrast  # noqa: E402
 import abstract  # noqa: E402
 import judge  # noqa: E402
 import milestones  # noqa: E402
@@ -129,6 +132,11 @@ class Loop:
         vocab = self.dom.item_vocabulary()  # the environment API's item ids: a milestone it never reports is dropped
         if vocab is not None:
             out = [m["item"] for m in ms if m["item"] not in vocab]
+            if out:  # asked once more with the ids named: a dropped step moves the failure point past it
+                self.events.append({"ev": "milestone_not_in_vocabulary_asked_again", "items": out})
+                ms = milestones.decide(self.instruction, self.dom.log([(self.src, None, None)]),
+                                       wk.lines(self.knowledge()), self.events, self.dom.vocabulary, out) or ms
+                out = [m["item"] for m in ms if m["item"] not in vocab]
             if out:
                 self.events.append({"ev": "milestone_not_in_vocabulary", "items": out})
                 log(f"  milestone items the environment never reports, dropped: {', '.join(out)}")
@@ -154,7 +162,39 @@ class Loop:
             fp = {"milestone": m, "record": [], "tries": 0, "timeline": None}
             self.st["failure_points"].append(fp)
         if fp["timeline"] != sig:
+            if fp["timeline"] is not None:
+                # 12-23: the same milestone fails again on a new timeline (after a continuation that used the stored
+                # World Knowledge): the failed work may be another one now (first the mining, then the smelting), so
+                # what was read from the old timeline's turns is read again. The experiment record is kept.
+                for key in ("changeable", "changeable_first", "retested", "differences", "differences_of"):
+                    fp.pop(key, None)
             i, (ck, step) = self.restart(pr["before"])
+            if L.get("restart_from_start"):
+                # 12-23 (comparison setting): no return to a save right before the failure; every experiment episode
+                # and every continuation plays the task again from its beginning
+                i, (ck, step) = 0, (self.st["timeline"][0]["start_ckpt"], self.st["timeline"][0]["start_step"])
+            if L.get("restart_at_failed_work") and pr["segment"][1] is not None and not L.get("restart_from_start"):
+                # 12-21 23:40: a command that names the item and gave nothing (smelt iron_ingot) marks where the
+                # failed work was done: the rollouts start from the last save before the first such turn, with what
+                # the work needs already in hand, not from the save before the whole segment (spark_furnace: the
+                # rollouts spent their window gathering ore again and never reached the set-up)
+                p_, ep_ = self.st["timeline"][i], Path(self.st["timeline"][i]["episode"])
+                named = [t for t in self.dom.turns(ep_, p_["until"]) if pr["segment"][1] <= t["turn"] <= pr["segment"][2]
+                         and not self.dom.turn_gains(t) and m[0] in json.dumps(t["cmd"])
+                         and not (L.get("object_frames") and t["cmd"].get("type") in ("keys", "steve"))]  # "mine coal" searches, it is not work on the thing
+                if not named and L.get("object_turns"):  # no such command: the turns that worked on a source of the item
+                    obj = self.object_turns(ep_, m[0], p_["until"])
+                    lo_ = 0 if L.get("object_frames") else pr["segment"][1]  # the thing may have been worked on before the segment
+                    named = [t for t in self.dom.turns(ep_, p_["until"]) if lo_ <= t["turn"] <= pr["segment"][2]
+                             and t["turn"] in obj and not self.dom.turn_gains(t)]
+                # 12-22: with loop.object_frames the last save before the first such turn, also when it lies before
+                # the usual restart point (blunt_pick_fast: coal ore was first worked on at step 1615, the usual
+                # restart point was 2415)
+                saves = [x for x in self.dom.checkpoints(ep_) if named and (step < x or L.get("object_frames")) and x <= named[0]["t0"]
+                         and (ep_ / "ckpt" / f"s{x:06d}.zip").stat().st_size]
+                if saves:
+                    step = max(saves)
+                    ck = ep_ / "ckpt" / f"s{step:06d}.zip"
             fp.update(timeline=sig, tries=0, held=pr["held"], segment=list(pr["segment"]), part=i,
                       episode=self.st["timeline"][i]["episode"], checkpoint=str(ck), checkpoint_step=step)
             log(f"  failure point: {m[0]} {m[1]}, {pr['held']} held; restart at step {step}")
@@ -170,19 +210,27 @@ class Loop:
         i, h = before
         p = self.st["timeline"][i]
         ep = Path(p["episode"])
-        saves = [x for x in self.dom.checkpoints(ep) if p["start_step"] < x < h and (p["until"] is None or x <= p["until"])]
+        saves = [x for x in self.dom.checkpoints(ep) if p["start_step"] < x < h and (p["until"] is None or x <= p["until"])
+                 and (ep / "ckpt" / f"s{x:06d}.zip").stat().st_size]  # not a save phase1 emptied after an earlier loop
         x = max(saves, default=None)
         return i, ((ep / "ckpt" / f"s{x:06d}.zip", x) if x is not None else (p["start_ckpt"], p["start_step"]))
 
     # ---------------------------------------------------------------- 2. <gains>
-    def gains(self, item: str) -> str:
+    def gains(self, item: str, other: bool = False) -> str:
         """<gains>: the gains of `item` in the current timeline (the latest ones), then in the pool's episodes outside
-        it, newest first; loop.gain_rows gains in all, loop.gains_per_episode per pool episode; "" when none."""
+        it, newest first; loop.gain_rows gains in all, loop.gains_per_episode per pool episode; "" when none. With
+        `other`, the item is not the failure point's item but one the difference was seen on: each block is headed
+        with the item, and fewer gains and rows are shown (loop.other_gain_rows, other_gains_per_episode,
+        other_gain_context_turns)."""
+        rows, per, ctx = ((L.get("other_gain_rows", 8), L.get("other_gains_per_episode", 2),
+                           L.get("other_gain_context_turns", 6)) if other else
+                          (L["gain_rows"], L["gains_per_episode"], L.get("gain_context_turns", 1)))
+        of = f", gains of {item}" if other else ""
         out, n = [], 0
-        tl = [g for p in self.st["timeline"] for g in self.dom.gains(Path(p["episode"]), item, p["until"], L.get("gain_context_turns", 1))]
+        tl = [g for p in self.st["timeline"] for g in self.dom.gains(Path(p["episode"]), item, p["until"], ctx)]
         if tl:
-            tl = tl[-L["gain_rows"]:]
-            out.append(["== this timeline =="] + [r for g in tl for r in g if r])
+            tl = tl[-rows:]
+            out.append([f"== this timeline{of} =="] + [r for g in tl for r in g if r])
             n = len(tl)
         if self.a.success_pool and Path(self.a.success_pool).exists():
             own = {x["episode"] for x in self.st["timeline"]}
@@ -191,11 +239,11 @@ class Loop:
             eps = sorted((e for e in eps if (e / "result.json").exists() and (e / "vlm" / "turns.jsonl").exists()),
                          key=lambda e: (e / "result.json").stat().st_mtime, reverse=True)
             for e in eps:
-                if n >= L["gain_rows"]:
+                if n >= rows:
                     break
-                gs = self.dom.gains(e, item, None, L.get("gain_context_turns", 1))[:min(L["gains_per_episode"], L["gain_rows"] - n)]
+                gs = self.dom.gains(e, item, None, ctx)[:min(per, rows - n)]
                 if gs:
-                    out.append([f"== earlier episode of {self.dom.result(e)['task']} =="] + [r for g in gs for r in g if r])
+                    out.append([f"== earlier episode of {self.dom.result(e)['task']}{of} =="] + [r for g in gs for r in g if r])
                     n += len(gs)
         return "\n\n".join("\n".join(x) for x in out)
 
@@ -223,7 +271,360 @@ class Loop:
             self.dom.save_seen(ep, got)
             log(f"  observed {len(got)}/{len(todo)} turns of {ep}")
 
+    def differences(self, fp: dict) -> str:
+        """loop.contrast_frames: <differences> between the gains of the failure point's item (this timeline, then the
+        pool's episodes) and the turns of its segment that worked on the world and fell short: first what the turn
+        rows' own fields say apart over all such turns (contrast.row_lines, no LLM), then what the frames of a sample
+        of them showed (one vision call). An item never gained has no gain turn: its segment is then compared within
+        itself, turns where the kind of command the agent kept sending brought another item in against turns where
+        it brought nothing. Asked once per timeline of the failure point; "" when there is nothing to compare."""
+        if not L.get("contrast_frames"):
+            return ""
+        if fp.get("differences_of") == fp["timeline"]:
+            return fp.get("differences", "")
+        item, p = fp["milestone"][0], self.st["timeline"][fp["part"]]
+        num = lambda line: int(line.split(" | ")[0][1:])  # noqa: E731  "T17 | ..."
+        spread = lambda xs, k: xs if len(xs) <= k else [xs[round(i * (len(xs) - 1) / (k - 1))] for i in range(k)]  # noqa: E731
+        gain, kinds, gvals, kind = [], set(), [], "item"
+        eps = [(Path(q["episode"]), q["until"]) for q in self.st["timeline"]] + \
+            [(e, None) for e in self.pool() if str(e) not in {q["episode"] for q in self.st["timeline"]}]
+        for ep, until in eps:
+            gs = [num(g[-1]) for g in self.dom.gains(ep, item, until, 0)]
+            if not gs:
+                continue
+            fr, rows, ts, vals = (self.dom.turn_frames(ep), self.dom.action_rows(ep),
+                                  {t["turn"]: t for t in self.dom.turns(ep)}, self.dom.row_values(ep))
+            gvals += [vals[n] for n in gs if n in vals]
+            for n in gs[-L.get("contrast_gains_per_episode", 3):]:
+                if n in fr and len(gain) < L.get("contrast_gain_turns", 6):
+                    gain.append((f"G{len(gain) + 1}", rows.get(n, ""), *fr[n]))
+                    kinds.add(ts[n]["cmd"].get("type"))
+        ep, (_, first, last) = Path(fp["episode"]), fp["segment"]
+        short, svals, by_item = [], [], []
+        if first is not None:
+            fr, rows, vals = self.dom.turn_frames(ep), self.dom.action_rows(ep), self.dom.row_values(ep)
+            seg = [t for t in self.dom.turns(ep, p["until"]) if first <= t["turn"] <= last]
+            worked = [t for t in seg if self.dom.worked(t)]  # not the turns that only moved or looked
+            seg = worked if len(worked) >= 3 else seg
+            if not gvals:  # never gained: the segment against itself
+                kind = "any"
+                idle = [t for t in seg if not self.dom.turn_gains(t)]
+                top = Counter(t["cmd"].get("type") for t in idle).most_common(1)
+                kinds = {top[0][0]} if top else set()
+                got = [t for t in seg if self.dom.turn_gains(t) and t["cmd"].get("type") in kinds]
+                gvals = [vals[t["turn"]] for t in got if t["turn"] in vals]
+                gain = [(f"G{i + 1}", rows.get(t["turn"], ""), *fr[t["turn"]]) for i, t in enumerate(
+                    spread([t for t in got if t["turn"] in fr], L.get("contrast_gain_turns", 6)))]
+                seg = idle
+                # the agent's state, per item: an item this kind of turn brought in with the same thing held, whose
+                # gains lie apart from the turns that brought nothing (deep_tier: cobblestone above height 40, nothing
+                # below). Over this episode up to the segment's end and the pool's episodes: the item that shows the
+                # condition may have been gained only elsewhere (dark_stone: coal never, cobblestone in another task).
+                held = {vals[t["turn"]].get("held") for t in idle if t["turn"] in vals and t["cmd"].get("type") in kinds}
+                work = {self.dom.kind(t) for t in idle if t["cmd"].get("type") in kinds}  # the kinds of work that fell short
+                per, none = {}, []  # item -> [state] of its gains by that kind of work; [state] of the turns without a gain
+                at = {}  # item -> {(episode, turn)} of those gains: items that came in in the same turn come from the same work
+                for e, upto in [(ep, last)] + [(q, None) for q in self.pool() if Path(q) != ep]:
+                    ev = vals if e == ep else self.dom.row_values(e)
+                    for t in self.dom.turns(e, p["until"] if e == ep else None):
+                        v = ev.get(t["turn"])
+                        if not v or v.get("held") not in held or self.dom.kind(t) not in work or (upto and t["turn"] > upto):
+                            continue
+                        for it in self.dom.turn_gains(t):
+                            per.setdefault(it, []).append(v)
+                            at.setdefault(it, set()).add((str(e), t["turn"]))
+                        if not self.dom.turn_gains(t):
+                            none.append(v)
+                fp["compared"] = {"held": sorted(x for x in held if x), "work": sorted(x for x in work if x),
+                                  "together": {a: sorted(b for b in at if b != a and at[a] & at[b]) for a in at}}
+                found = []
+                for it, gv in sorted(per.items()):
+                    found += contrast.row_lines(gv, none, of=it, scored=True) or contrast.side_lines(gv, none, of=it, scored=True)
+                # the lines that part the most turns first (the proposal takes the first one not yet tested)
+                by_item = [x for _, x in sorted(found, key=lambda x: -x[0])][:L.get("contrast_item_lines", 6)]
+            same = [t for t in seg if t["cmd"].get("type") in kinds]  # turns that did the kind of command the gains came from
+            seg = same if len(same) >= 3 else seg
+            svals = [vals[t["turn"]] for t in seg if t["turn"] in vals]
+            if gain:
+                short = [(f"S{i + 1}", rows.get(t["turn"], ""), *fr[t["turn"]]) for i, t in enumerate(
+                    spread([t for t in seg if t["turn"] in fr], L.get("contrast_short_turns", 8)))]
+        by_rows = "\n".join(by_item) if kind == "any" else contrast.row_lines(gvals, svals)
+        d = contrast.differences(item, gain, short, self.events, kind)
+        ch = []
+        if kind == "any" and L.get("changeable") and first is not None:
+            # 12-21: the item was never gained, so no turn shows the work giving it. What the agent could make
+            # different is read from the turns that fell short alone (contrast.changeable), and goes after the
+            # differences seen on other items. Asked once per failure point.
+            if "changeable" not in fp:
+                # the turns whose command names the item itself (a helper command asked for it and gave nothing:
+                # spark_furnace, smelt iron_ingot) are the failed work; without any, the kind of command the
+                # agent kept sending (12-21: spark_furnace's candidates were read from digging turns)
+                named = [t for t in self.dom.turns(ep, p["until"]) if first <= t["turn"] <= last and t["turn"] in fr
+                         and not self.dom.turn_gains(t) and item in json.dumps(t["cmd"])]
+                if not named and L.get("object_turns"):
+                    obj = self.object_turns(ep, item, p["until"])
+                    named = [t for t in self.dom.turns(ep, p["until"]) if first <= t["turn"] <= last and t["turn"] in fr
+                             and t["turn"] in obj and not self.dom.turn_gains(t)]
+                src = named or [t for t in seg if t["turn"] in fr]
+                k_ = L.get("contrast_short_turns", 8)
+                if named and len(named) < k_:  # 12-22: few such turns (blunt_pick_fast: 4, and the worn pickaxe was not
+                    # among the candidates): the other turns of the segment that worked and fell short fill the sample
+                    have = {t["turn"] for t in named}
+                    src = sorted(named + [t for t in seg if t["turn"] in fr and t["turn"] not in have][:k_ - len(named)],
+                                 key=lambda t: t["turn"])
+                work = sorted({t["cmd"].get("type") for t in named} or {x for x in kinds if x})
+                sh = [(f"S{i + 1}", rows.get(t["turn"], ""), *fr[t["turn"]]) for i, t in enumerate(
+                    spread(src, L.get("contrast_short_turns", 8)))]
+                fp["changeable"] = contrast.changeable(item, sh, self.events, ", ".join(work), L.get("changeable_max", 6))
+                # the failed work is a command of another kind than the turns the differences were read from
+                # (smelting failed; the differences are between digging turns): the candidates go first
+                fp["changeable_first"] = bool(named)  # 21:30: also when the segment's commonest command is that one (the lines of other items then come from other work)
+                log(f"  nothing to compare with; could be changed ({len(sh)} turns): "
+                    + " / ".join(f"{c['same']} -> {c['changed']}" for c in fp["changeable"])[:900])
+            ch = fp["changeable"]
+        parts = [by_rows, contrast.lines(d)]
+        parts = [contrast.changeable_lines(ch)] + parts if fp.get("changeable_first") else parts + [contrast.changeable_lines(ch)]
+        fp.update(differences="\n".join(x for x in parts if x), differences_of=fp["timeline"])
+        log(f"  differences ({kind}; rows of {len(gvals)} gains and {len(svals)} turns that fell short; frames of "
+            f"{len(gain)} and {len(short)}): " + (" / ".join([by_rows.replace(chr(10), " / ")] * bool(by_rows) + [
+                f"{x['gain']} vs {x['short']}" for x in d])[:600] or "none"))
+        return fp["differences"]
+
+    # ---------------------------------------------------------------- a condition that is a reported number
+    LINE = re.compile(r"- (\w+), over all \d+ gains of (\w+) and all \d+ turns that fell short: every gain at "
+                      r"([-\d.e+]+) to ([-\d.e+]+); \d+ of the turns that fell short lie (below|above) that, at "
+                      r"([-\d.e+]+) to ([-\d.e+]+)")
+
+    def field_condition(self, diff_txt: str, hyp: dict, fp: dict) -> dict | None:
+        """The line of <differences> the hypothesis took its condition from, when that is a number the game reports
+        (contrast.side_lines): {field, side (where the turns that fell short lay: below or above the gains), edge (the
+        gains' end on that side), short [lo, hi], items (the hypothesis' item, and every item with a line of the same field and side
+        that came in in the same turn as it at least once: the same work brings them), action, held, work}; None when loop.other_side is off or the situation names no such field for the hypothesis' item."""
+        if not (L.get("other_side") and fp.get("compared")):
+            return None
+        item, sit = hyp["milestone"][0], hyp["hypothesis"]["situation"].lower()
+        lines = [m.groups() for m in map(self.LINE.match, diff_txt.splitlines()) if m]
+        mine = next((x for x in lines if x[1] == item and x[0].lower() in sit), None)
+        if not mine:
+            return None
+        f, _, lo, hi, side, slo, shi = mine
+        return {"field": f, "side": side, "edge": float(lo if side == "below" else hi), "short": [float(slo), float(shi)],
+                "items": list(dict.fromkeys([item] + [x[1] for x in lines if x[0] == f and x[4] == side
+                                                      and x[1] in fp["compared"]["together"].get(item, [])])),
+                "action": hyp["hypothesis"]["action"], "held": fp["compared"]["held"], "work": fp["compared"]["work"]}
+
+    def far(self, fe: dict, x: float) -> bool:
+        """x lies in the half of the short turns' range that is away from the gains."""
+        mid = (fe["short"][0] + fe["short"][1]) / 2
+        return x <= mid if fe["side"] == "below" else x >= mid
+
+    def field_reading(self, ep, fe: dict, item: str) -> tuple[list, list]:
+        """In one rollout: [(turn, field value)] at the gains of `item` with the compared thing held, and at
+        the turns of the compared kind of work, with that thing held, that gained nothing."""
+        ep = Path(ep)
+        vals, G, S = self.dom.row_values(ep), [], []
+        for t in self.dom.turns(ep):
+            v = vals.get(t["turn"]) or {}
+            if fe["field"] not in v:
+                continue
+            got = self.dom.turn_gains(t)
+            if item in got and v.get("held") in fe["held"]:
+                G.append((t["turn"], v[fe["field"]]))
+            elif not got and v.get("held") in fe["held"] and self.dom.kind(t) in fe["work"]:
+                S.append((t["turn"], v[fe["field"]]))
+        return G, S
+
+    def field_verdicts(self, eps: list, fe: dict) -> dict:
+        """{item: {verdict, statement, situation, observed, rollouts_with_gain}} from the step logs of the rollouts of
+        both sides. With `edge` the end of the gains on the side of the turns that fell short, taken from these
+        rollouts: Supported when the item came in at least support_min_k rollouts and at least that many rollouts have
+        loop.other_side_turns or more turns of the same work beyond the edge that brought nothing; Refuted when it
+        came beyond the edge the hypothesis gave and no such turns lie beyond the new edge; Not reached when it never
+        came; else Unclear."""
+        mk, need, below = L.get("support_min_k", 1), L.get("other_side_turns", 3), fe["side"] == "below"
+        beyond = (lambda x, e: x < e) if below else (lambda x, e: x > e)
+        word, held = ("at least" if below else "at most"), " or ".join(fe["held"])
+        out = {}
+        for it in fe["items"]:
+            per = [self.field_reading(ep, fe, it) for ep in eps]
+            G, S = [x for g, _ in per for _, x in g], [x for _, s in per for _, x in s]
+            n_gain = sum(bool(g) for g, _ in per)
+            base = {"rollouts_with_gain": n_gain, "situation": f"hand {held}, {fe['field']} {word} {fe['edge']:g}",
+                    "statement": f"With {held} in hand, {fe['action']} brings {it} only where {fe['field']} is {word} {fe['edge']:g}."}
+            if not G:
+                out[it] = {**base, "verdict": "Not reached", "observed": f"no {it} came in {len(eps)} rollouts"}
+                continue
+            edge = min(G) if below else max(G)
+            A = [x for x in S if beyond(x, edge)]
+            n_apart = sum(sum(beyond(x, edge) for _, x in s) >= need for _, s in per)
+            crossed = [x for x in G if beyond(x, fe["edge"])]
+            # the hypothesis' own edge is where the first side was sent to: the item is taken to come from there on only
+            # if it came there in enough rollouts; the gains between it and `edge` came in passing, with turns without
+            # a gain among them, so that range is reported as not settled (12-20: "at least 11" from one gain at 11
+            # sent the agent mining under cover at 12, where nothing came)
+            n_sure = sum(any(not beyond(x, fe["edge"]) for _, x in g) for g, _ in per)
+            sure = fe["edge"] if n_sure >= mk else edge
+            mid = lambda xs: [x for x in xs if beyond(x, sure) and not beyond(x, edge)]  # noqa: E731
+            seen = (f"{len(G)} gains in {n_gain} of {len(eps)} rollouts, at {fe['field']} {min(G):g} to {max(G):g}; "
+                    + (f"{len(A)} turns of the same work at {fe['field']} {min(A):g} to {max(A):g} brought nothing, in "
+                       f"{n_apart} rollouts with {need} or more such turns" if A else
+                       f"no turn of the same work beyond {edge:g} without a gain"))
+            if n_gain >= mk and n_apart >= mk:
+                between = (f" Between, at {fe['field']} {min(mid(G) + mid(S)):g} to {max(mid(G) + mid(S)):g}, it is not "
+                           f"settled: {len(mid(G))} gains and {len(mid(S))} turns of the same work without one."
+                           if sure != edge and mid(G) + mid(S) else "")
+                out[it] = {"rollouts_with_gain": n_gain, "verdict": "Supported",
+                           "situation": f"hand {held}, {fe['field']} {word} {sure:g}",
+                           "statement": (f"With {held} in hand, {fe['action']} brings {it} where {fe['field']} is {word} "
+                                         f"{sure:g}; at {fe['field']} {min(A):g} to {max(A):g} the same work brings nothing."
+                                         f"{between} (Experiment: {seen}.)"), "observed": seen}
+            elif n_gain >= mk and crossed:
+                out[it] = {**base, "verdict": "Refuted", "observed": seen + f"; {len(crossed)} gains came beyond {fe['edge']:g}"}
+            else:
+                out[it] = {**base, "verdict": "Unclear", "observed": seen}
+        return out
+
     # ---------------------------------------------------------------- 3. rollouts
+    # ---------------------------------------------------------------- a condition that is no reported number
+    def object_turns(self, ep, item: str, until=None) -> set:
+        """loop.object_turns: the turns of `ep` whose work was done on a thing expected to give `item` (judge.acted_on,
+        one call per episode and item, kept in <episode>/vlm/acted_on_<item>.json)."""
+        if not L.get("object_turns"):
+            return set()
+        ep = Path(ep)
+        if L.get("object_frames"):
+            # 12-22: read from the camera frames, not from the agent's thought (a rollout that follows instructions
+            # writes "mining the coal ore" while it digs granite). The turns looked at: those that worked on the
+            # world by attack or by a helper command and did not... (all worked turns, the latest loop.object_frames_max).
+            f = ep / "vlm" / f"acted_on_frames_{item}.json"
+            if f.exists():
+                got = json.loads(f.read_text())
+            else:
+                fr, rows = self.dom.turn_frames(ep), self.dom.action_rows(ep)
+                cand = [t["turn"] for t in self.dom.turns(ep) if self.dom.worked(t) and t["turn"] in fr
+                        and t["cmd"].get("type") in ("keys", "steve")][:L.get("object_frames_max", 80)]
+                ok, thing, others = judge.acted_on_frames(item, [(n, rows.get(n, ""), *fr[n]) for n in cand], self.events)
+                got = {"item": item, "thing": thing, "turns": sorted(ok), "looked_at": cand, "others": others}
+                f.write_text(json.dumps(got))
+                log(f"  frames: worked on a source of {item} ({thing}) in {len(ok)} of {len(cand)} turns of {ep.name}")
+            return {n for n in got["turns"] if until is None or n <= until}
+        f = ep / "vlm" / f"acted_on_{item}.json"
+        if f.exists():
+            got = json.loads(f.read_text())
+        else:
+            turns, thing = judge.acted_on(item, self.dom.log([(ep, None, None)]), self.events)
+            got = {"item": item, "thing": thing, "turns": sorted(turns)}
+            f.write_text(json.dumps(got))
+            log(f"  worked on a source of {item} ({thing}) in {len(turns)} turns of {ep.name}")
+        return {n for n in got["turns"] if until is None or n <= until}
+
+    def outcome_reading(self, ep, item: str, kinds: set | None = None, held: set | None = None) -> dict:
+        """What a rollout's own turns say about the result, with no judge: the turns that gained `item`, the kind of
+        work most of them were and what the agent held in them, and the turns of work that did not gain it (of
+        `kinds` and with one of `held` in hand when given: the same work with the same thing, not the wood chopped
+        on the way)."""
+        ep = Path(ep)
+        ts = self.dom.turns(ep) if (ep / "vlm" / "turns.jsonl").exists() else []
+        vals = self.dom.row_values(ep) if ts else {}
+        h = lambda t: (vals.get(t["turn"]) or {}).get("held")  # noqa: E731
+        got = [t for t in ts if item in self.dom.turn_gains(t)]
+        top = Counter(self.dom.kind(t) for t in got).most_common(1)
+        none = [t for t in ts if self.dom.worked(t) and item not in self.dom.turn_gains(t)
+                and (kinds is None or self.dom.kind(t) in kinds) and (held is None or h(t) in held)]
+        if L.get("object_turns") and ts:  # only the turns whose work was on a thing expected to give the item
+            obj = self.object_turns(ep, item)
+            none = [t for t in none if t["turn"] in obj]
+        return {"gain_turns": [t["turn"] for t in got], "kinds": [top[0][0]] if top else [],
+                "held": sorted({h(t) for t in got if h(t)}), "work_turns_without": [t["turn"] for t in none]}
+
+    def outcome_verdict(self, item: str, first: list, other: list, hyp: dict | None = None, base=None) -> dict:
+        """Verdict of a two-sided experiment whose condition is no reported number, read from the turns of its
+        rollouts: the first side did the set-up and then the work, the other side the same work from the same
+        restart point without the set-up. The evidence is the gain of the result item in each side.
+        Supported: the item came in at least loop.support_min_k rollouts of the first side, each with the set-up
+        shown before the gain, and in none of the other side, where at least that many rollouts did the same kind
+        of work in loop.other_side_turns turns or more. Refuted: the set-up was shown and the work done in that
+        many first-side rollouts and the item came in none of them. Else Unclear (not stored).
+        loop.setup_check (12-22, needs loop.object_turns): a first-side rollout counts only through the turns of
+        work on the thing at which the set-up still held (judge.setup_held); a rollout with such work but none of it
+        with the set-up holding is a failed set-up, not a result. With fewer than support_min_k rollouts that
+        tested the set-up the verdict is Unclear and the record says the candidate was not tested."""
+        mk, mt = L.get("support_min_k", 1), L.get("other_side_turns", 3)
+        fr = [self.outcome_reading(r["episode"], item) for r in first]
+        shown = [bool(r["occurrence"]) for r in first]  # the Designer's reading that the set-up was done before the action
+        kinds = {k for x in fr for k in x["kinds"]} or None
+        held = {k for x in fr for k in x["held"]} or None
+        check = bool(L.get("setup_check") and L.get("object_turns") and hyp)
+        failed = 0
+        if check:
+            mt = L.get("setup_work_turns", 1)  # one turn of work on the thing with the set-up holding is a test
+            for r, x in zip(first, fr):
+                ep = Path(r["episode"])
+                turns = sorted(set(x["gain_turns"]) | set(x["work_turns_without"]))
+                ok, why = judge.setup_held(hyp["hypothesis"]["situation"], turns, self.dom.log([(ep, None, None)]), self.events) \
+                    if turns else (set(), [])
+                x.update(setup_held=sorted(ok), setup_not_held=why,
+                         gain_turns_held=[t for t in x["gain_turns"] if t in ok],
+                         work_turns_without_held=[t for t in x["work_turns_without"] if t in ok])
+                failed += bool(turns) and not ok
+            a = sum(1 for x in fr if x["gain_turns_held"])
+            a_none = sum(1 for x in fr if not x["gain_turns_held"] and len(x["work_turns_without_held"]) >= mt)
+        else:
+            a = sum(1 for x, sh in zip(fr, shown) if x["gain_turns"] and sh)
+            a_none = sum(1 for x, sh in zip(fr, shown) if not x["gain_turns"] and sh and len(x["work_turns_without"]) >= mt)
+        orr = [self.outcome_reading(r["episode"], item, kinds, held) for r in other]
+        b_gain = sum(1 for x in orr if x["gain_turns"])
+        b_work = sum(1 for x in orr if not x["gain_turns"] and len(x["work_turns_without"]) >= L.get("other_side_turns", 3))
+        turns = sum(len(x["work_turns_without"]) for x in orr)
+        untested = check and a + a_none < mk
+        why_lost = ""
+        if untested:  # 12-22: why the set-up was lost, for the next proposal: the Designer's reasons and the commands that failed
+            from collections import Counter as _C
+            reasons = _C(str(w.get("why"))[:80] for x in fr for w in (x.get("setup_not_held") or [])).most_common(2)
+            fails = _C()
+            for r in first:
+                ep_ = Path(r["episode"])
+                for t in (self.dom.turns(ep_) if (ep_ / "vlm" / "turns.jsonl").exists() else []):
+                    out_ = str(t.get("outcome") or "")
+                    if out_.startswith("failed") and t["cmd"].get("type") not in ("keys", "steve"):
+                        fails[f"{t['cmd'].get('type')} {t['cmd'].get('item', '')}: {out_[:70]}"] += 1
+            why_lost = ("; why: " + "; ".join(k for k, _ in reasons) if reasons else "") + \
+                ("; commands that failed in these rollouts: " + "; ".join(f"{k} (x{n})" for k, n in fails.most_common(3)) if fails else "")
+        base_none = []
+        if check and base is not None and a >= mk and other and b_gain == 0 and b_work < mk and L.get("other_from_failed_episode"):
+            # 12-22: no rollout of the other side got to the thing. The failed episode the experiment started from
+            # already holds the other side's observation: turns of work on the thing, without the set-up, that gave
+            # nothing. Only its turns at which the set-up did not hold count (judge.setup_held). Weaker than a
+            # rollout from the same restart point (nothing rules out an effect of the restart itself), so the record
+            # says where the other side's evidence comes from.
+            bep, until = base
+            obj = sorted(self.object_turns(bep, item, until))
+            gained = {t["turn"] for t in self.dom.turns(bep, until) if item in self.dom.turn_gains(t)}
+            ok, _ = judge.setup_held(hyp["hypothesis"]["situation"], obj, self.dom.log([(bep, until, None)]), self.events) if obj else (set(), [])
+            base_none = [t for t in obj if t not in ok and t not in gained]
+        if a >= mk and other and b_gain == 0 and b_work >= mk:
+            verdict = "Supported"
+        elif len(base_none) >= L.get("other_side_turns", 3):
+            verdict = "Supported"
+        elif a == 0 and a_none >= mk and (L.get("outcome_refutes") or L.get("object_turns")):
+            # 12-21 22:05: off by default. The turns do not say what the work acted on: prop_mine's "a log placed,
+            # then attack" was Refuted 0/3 by rollouts that dug stone and never reached ore. Without the item on the
+            # first side the experiment says nothing about the condition: Unclear.
+            verdict = "Refuted"
+        else:
+            verdict = "Unclear"
+        observed = (f"read from the turns: with the set-up, {item} came in {a} of {len(first)} rollouts"
+                    + (f" (set-up {'holding at the work' if check else 'shown'} and work done without it in {a_none})" if a_none else "")
+                    + (f"; in {failed} rollouts the work was done but the set-up did not hold at that moment" if failed else "")
+                    + ("; NOT TESTED: too few rollouts did the work with the set-up holding, so this candidate is still open" + why_lost if untested else "")
+                    + (f"; without the set-up, in {b_gain} of {len(other)} rollouts, over {turns} turns of the same "
+                       f"work ({', '.join(sorted(kinds or []))} with {', '.join(sorted(held or [])) or 'anything'} in hand)" if other else "; the other side was not run")
+                    + (f"; no rollout of the other side got to the thing: the other side's evidence is the failed episode "
+                       f"itself, {len(base_none)} turns of work on the thing without the set-up that gave nothing "
+                       f"(T{', T'.join(map(str, base_none[:12]))})" if base_none else ""))
+        return {"verdict": verdict, "k": a, "observed": observed, "first": fr, "other": orr, "untested": untested,
+                "other_from_failed_episode": base_none}
+
     def run_episode(self, name: str, ckpt: str, exp_f: Path, max_steps: int | None,
                     stop_file: Path | None = None, slot: int = 0) -> tuple[Path, dict]:
         """One episode on port --port + slot, under a chain order of its own slot, so episodes of different slots can
@@ -247,6 +648,11 @@ class Loop:
                     with open(self.a.success_pool, "a") as f:
                         f.write(f"{ep}\n")
                 return ep, res
+        if L.get("crash_as_no_result"):
+            # 12-22: a rollout that ends the same way three times (the environment reported the episode over at step
+            # 183: the agent died) is a rollout without the result, not a reason to lose the whole experiment
+            log(f"  {name}: crashed 3 times, counted as a rollout without the result")
+            return ep, {"status": "crashed", "success": False, "steps": res.get("steps")}
         raise RuntimeError(f"episode {name} crashed 3 times")
 
     def occurrence(self, ep: Path, hyp: dict, occ: dict | None = None) -> dict | None:
@@ -337,16 +743,52 @@ class Loop:
         # pool episodes are shown only through their gains of the item: only those are looked at
         self.observe([p["episode"] for p in self.st["timeline"]] + [e for e in self.pool() if self.dom.gains(e, item)])
         gains_txt = self.gains(item)
+        diff_txt = self.differences(fp)
+        # 12-22: an experiment whose set-up did not hold at the work did not test its candidate (record: NOT TESTED).
+        # It goes first, to be tested again with the set-up kept until the work, at most loop.retest_max times
+        # (the proposal did not take it up again by the prompt alone: blunt_pick_fast, 10:43).
+        again = fp.setdefault("retested", {})
+        open_ = [r for r in fp["record"] if "NOT TESTED" in str(r.get("observed")) and again.get(r["statement"], 0) < L.get("retest_max", 2)]
+        if open_ and L.get("setup_check"):
+            r = open_[-1]
+            again[r["statement"]] = again.get(r["statement"], 0) + 1
+            diff_txt = (f"- nothing to compare with; NOT TESTED so far and to be tested again now, before every other line: "
+                        f"{r['statement']} In its experiment the set-up was lost before the work ({r['observed'][:700]}); "
+                        f"the agent could change it: do the same set-up right at the thing, immediately before the work\n" + diff_txt)
+            log(f"  to be tested again: {r['statement'][:140]}")
+        if L.get("object_turns") and diff_txt:
+            # 12-22: the thing the failed work was done on, as the rows name it (judge.acted_on). Without it the
+            # proposal named another thing (blunt_pick_fast: "a grey stone block" for work that failed on coal ore),
+            # the set-up was done there, and it was lost before the ore.
+            f_ = Path(fp["episode"]) / "vlm" / (f"acted_on_frames_{item}.json" if L.get("object_frames") else f"acted_on_{item}.json")
+            thing = json.loads(f_.read_text()).get("thing") if f_.exists() else ""
+            if thing:
+                diff_txt = (f"- the thing the failed work was done on, to be named in the situation, the action and both "
+                            f"sides of the experiment: {thing}. The set-up is done at such a thing and the work is done on "
+                            f"it, on both sides.\n" + diff_txt)
+        others = [o for o in dict.fromkeys(re.findall(r"gains of (\w+) ", diff_txt)) if o != item]
+        if not gains_txt and others:  # the item was never gained: the gains of the items the difference was seen on,
+            # so the change can repeat the commands that brought them in
+            gains_txt = "\n\n".join(g for o in others[:2] if (g := self.gains(o, other=True)))
+        two = bool(L.get("other_side") and diff_txt)
         log_text = self.dom.log(self.parts(), self.items(), markers)
         hyp = hypothesis.propose(self.instruction, self.dom.commands(), self.milestone_lines(), fp, state,
                                  log_text, wk.lines(self.knowledge()),
-                                 fp["record"], self.dom.plan(self.src), self.events, self.dom.vocabulary, gains_txt)
+                                 fp["record"], self.dom.plan(self.src), self.events, self.dom.vocabulary, gains_txt,
+                                 untried_on=L.get("untried", False),
+                                 common_sense=L.get("common_sense", False), differences=diff_txt, other_side=two)
         if not hyp:
             self.st["done"] = "proposal unparsable"
             return False
-        if L.get("check_hypothesis"):  # against the turns that met its situation and action without the result
-            hyp = hypothesis.check(hyp, log_text, gains_txt, self.events)
+        if L.get("check_hypothesis") and not (two and hyp.get("other_side")):  # (the other side tests the condition itself) against the turns that met its situation and action without the result
+            hyp = hypothesis.check(hyp, log_text, gains_txt, self.events, differences=diff_txt, other_side=two)
         hyp["milestone"] = list(fp["milestone"])  # the result is checked as the failure point's milestone held
+        m = re.match(r"gain (\w+)", hyp["hypothesis"]["result"])
+        if m and m.group(1) != item and f"gains of {m.group(1)} " in diff_txt:
+            # a difference seen on another item (the failure point's item was never gained): the result is checked
+            # on that item, one more of it than held at the restart point
+            hyp["milestone"] = [m.group(1), self.dom.count_at(Path(fp["episode"]), ck, m.group(1)) + 1]
+            log(f"  result checked on {hyp['milestone'][0]} {hyp['milestone'][1]}, the item the difference was seen on")
         log(f"  e{k} at {item} {fp['milestone'][1]}: {hyp['statement'][:120]}")
         exp_f = self.dir / f"e{k}_experiment.json"
         exp_f.write_text(json.dumps({"hypothesis": {"change": hyp["change"], "plan": hyp["plan"]},
@@ -356,10 +798,34 @@ class Loop:
         for j in range(L["parallel_rollouts"]):
             slots.put(j)
 
-        def one(i):  # 3., 4.
+        fe = self.field_condition(diff_txt, hyp, fp)
+        oc = bool(two and not fe and hyp.get("other_side") and L.get("outcome_by_code"))  # no reported number: both sides by the result item
+        if fe:
+            log(f"  condition read by code: {fe['field']}, gains {'at least' if fe['side'] == 'below' else 'at most'} "
+                f"{fe['edge']:g}, items {', '.join(fe['items'])}")
+
+        def one(i, f=exp_f, tag="r", other_side=False):  # 3., 4.
             j = slots.get()
             try:
-                ep, res, occ = self.rollout(f"e{k}_r{i + 1}", fp["checkpoint"], exp_f, window, hyp, j)
+                if fe:  # stop by the step log: the item came in (first side); enough turns far on the other side
+                    def check(ep, saves):
+                        if not other_side:  # every item the difference was seen on came in once
+                            return {"gained": fe["items"]} if all(self.field_reading(ep, fe, it)[0] for it in fe["items"]) else None
+                        far = [x for _, x in self.field_reading(ep, fe, hyp["milestone"][0])[1] if self.far(fe, x)]
+                        return {"turns_on_the_other_side": len(far)} if len(far) >= L.get("other_side_stop_turns", 8) else None
+                    ep, res = self.watched_episode(f"e{k}_{tag}{i + 1}", fp["checkpoint"], f, window, check, j)
+                    occ = None
+                elif oc and other_side:  # stop by the turns: the item came in, or enough turns of work without it
+                    def check(ep, saves):
+                        x = self.outcome_reading(ep, hyp["milestone"][0])
+                        if x["gain_turns"]:
+                            return {"gained": hyp["milestone"][0]}
+                        n_work = len(x["work_turns_without"])
+                        return {"turns_of_work_without_the_item": n_work} if n_work >= L.get("other_side_stop_turns", 8) else None
+                    ep, res = self.watched_episode(f"e{k}_{tag}{i + 1}", fp["checkpoint"], f, window, check, j)
+                    occ = None
+                else:
+                    ep, res, occ = self.rollout(f"e{k}_{tag}{i + 1}", fp["checkpoint"], f, window, hyp, j)
             finally:
                 slots.put(j)
             return {"episode": str(ep), "occurrence": occ, "success": bool(res.get("success")), "steps": res.get("steps")}
@@ -367,19 +833,80 @@ class Loop:
         with ThreadPoolExecutor(L["parallel_rollouts"]) as pool:
             rollouts = list(pool.map(one, range(L["rollouts"])))
         success = any(r["success"] for r in rollouts)
-        verdict, kk, n = judge.verdict([r["occurrence"] for r in rollouts], L.get("support_min_k", 1),
+        verdict, kk, n = ("", 0, 0) if fe else judge.verdict([r["occurrence"] for r in rollouts], L.get("support_min_k", 1),
                                        L.get("support_min_frac", 0.0))
-        observed = "; ".join(f"rollout {i + 1}: " + (f"T{o['turn']}, R {'followed' if o['result_followed'] else 'did not follow'}"
-                                                    f": {o['evidence']}" if (o := r["occurrence"]) else
-                                                    "no occurrence in the window") for i, r in enumerate(rollouts))
+        seen = lambda rs: "; ".join(f"rollout {i + 1}: " + (  # noqa: E731
+            f"T{o['turn']}, R {'followed' if o['result_followed'] else 'did not follow'}: {o['evidence']}"
+            if (o := r["occurrence"]) else "no occurrence in the window") for i, r in enumerate(rs))
+        observed = "" if fe else seen(rollouts)
+        other, by_item = None, {}
+        if fe:  # the condition is a number the game reports: both sides are read from the step logs, per item
+            first = lambda: self.field_verdicts([r["episode"] for r in rollouts + (other or [])], fe)  # noqa: E731
+            by_item = first()
+            if any(v["rollouts_with_gain"] >= L.get("support_min_k", 1) for v in by_item.values()) and hyp.get("other_side"):
+                c = hyp["other_side"]
+                c_f = self.dir / f"e{k}_other_experiment.json"
+                c_f.write_text(json.dumps({"hypothesis": {"change": c["change"], "plan": c["plan"]},
+                                           "knowledge": wk.supported(self.knowledge()),
+                                           "from_start": not fp["checkpoint"]}, indent=1, ensure_ascii=False))
+                with ThreadPoolExecutor(L["parallel_rollouts"]) as pool:
+                    other = list(pool.map(lambda i: one(i, c_f, "o", True), range(L["rollouts"])))
+                by_item = first()
+            main = hyp["milestone"][0]
+            if by_item[main]["verdict"] != "Supported":  # the same difference was seen on other items: one may hold
+                main = next((it for it, v in by_item.items() if v["verdict"] == "Supported"), main)
+            v = by_item[main]
+            verdict, kk, n = v["verdict"], v["rollouts_with_gain"], len(rollouts) + len(other or [])
+            hyp = {**hyp, "statement": v["statement"], "milestone": [main, hyp["milestone"][1] if main == hyp["milestone"][0] else
+                                                                     self.dom.count_at(Path(fp["episode"]), ck, main) + 1],
+                   "hypothesis": {"situation": v["situation"], "action": hyp["hypothesis"]["action"], "result": f"gain {main}"}}
+            for r in rollouts + (other or []):  # the occurrence of the main item, as the rest of the loop reads it
+                g = self.field_reading(r["episode"], fe, main)[0]
+                r["occurrence"] = ({"turn": g[0][0], "situation_shown_by": f"{fe['field']} {g[0][1]:g} at the gain",
+                                    "result_followed": True, "evidence": f"gain of {main} in T{g[0][0]}"} if g else None)
+            observed = "; ".join(f"{it}: {x['verdict']}, {x['observed']}" for it, x in by_item.items())
+            log(f"  e{k} read from the step logs: " + observed[:500])
+        ov = None
+        if oc:  # both sides read from the turns: the gain of the result item
+            it = hyp["milestone"][0]
+            if sum(1 for r in rollouts if self.outcome_reading(r["episode"], it)["gain_turns"]) >= L.get("support_min_k", 1):
+                c = hyp["other_side"]
+                c_f = self.dir / f"e{k}_other_experiment.json"
+                c_f.write_text(json.dumps({"hypothesis": {"change": c["change"], "plan": c["plan"]},
+                                           "knowledge": wk.supported(self.knowledge()),
+                                           "from_start": not fp["checkpoint"]}, indent=1, ensure_ascii=False))
+                with ThreadPoolExecutor(L["parallel_rollouts"]) as pool:
+                    other = list(pool.map(lambda i: one(i, c_f, "o", True), range(L["rollouts"])))
+            ov = self.outcome_verdict(it, rollouts, other or [], hyp, (Path(fp["episode"]), p["until"]))
+            for r in rollouts:  # 12-23: as on the number path, so that the timeline goes on from a rollout where the item came in
+                g = self.outcome_reading(r["episode"], it)["gain_turns"]
+                if g and not r["occurrence"]:
+                    t_ = g[0][0] if isinstance(g[0], (list, tuple)) else g[0]
+                    r["occurrence"] = {"turn": t_, "situation_shown_by": "the set-up of the experiment",
+                                       "result_followed": True, "evidence": f"gain of {it} in T{t_}"}
+            verdict, kk, n = ov["verdict"], ov["k"], len(rollouts) + len(other or [])
+            observed = ov["observed"] + ". Set-up as the Designer read it: " + observed
+            if verdict == "Supported":
+                hyp = {**hyp, "statement": f"{hyp['statement']} {hyp['other_side']['statement']} (Experiment: {ov['observed']}.)"}
+            fp["differences_of"] = None  # the rollouts joined the pool
+            log(f"  e{k} " + ov["observed"])
         e = {"k": k, "failure_point": {x: fp[x] for x in ("milestone", "held", "segment", "episode", "checkpoint_step")},
              **hyp, "rollouts": rollouts, "verdict": verdict, "frequency": [kk, n], "observed": observed,
-             "continuation": None, "gains": gains_txt.count("\n== ") + bool(gains_txt)}
+             "continuation": None, "gains": gains_txt.count("\n== ") + bool(gains_txt),
+             "other_side_rollouts": other, "field_condition": fe, "by_item": by_item, "outcome": ov}
         self.st["experiments"].append(e)
         fp["record"].append({x: e[x] for x in ("statement", "change", "prediction", "verdict", "observed")})
         fp["tries"] += 1
         log(f"  e{k} {verdict} {kk}/{n}" + ("; task succeeded in a rollout" if success else ""))
-        if verdict in ("Supported", "Refuted"):
+        if fe:
+            fp["differences_of"] = None  # the rollouts joined the pool: the next comparison counts them
+            for it, v in by_item.items():
+                if v["verdict"] in ("Supported", "Refuted"):
+                    wk.add(self.store, {"statement": v["statement"], "situation": v["situation"],
+                                        "action": hyp["hypothesis"]["action"], "result": f"gain {it}",
+                                        "verdict": v["verdict"], "k": v["rollouts_with_gain"], "n": n,
+                                        "source": f"{self.task}_{self.seed}/e{k}"})
+        elif verdict in ("Supported", "Refuted"):
             wk.add(self.store, {"statement": hyp["statement"], **hyp["hypothesis"], "verdict": verdict, "k": kk, "n": n,
                                 "source": f"{self.task}_{self.seed}/e{k}"})
         if verdict == "Supported" and L.get("generalize"):  # one rule over a property, from all items judged so far
@@ -388,7 +915,8 @@ class Loop:
             if rule:
                 wk.set_generalized(self.store, rule, f"{self.task}_{self.seed}/e{k}")
                 log(f"  generalized: {rule['rule'][:120]}")
-        if verdict == "Supported" and not success:  # 5.
+        if verdict == "Supported" and not success and any(
+                r["occurrence"] and r["occurrence"]["result_followed"] for r in rollouts):  # 5.
             r, last = self.best_rollout(fp, rollouts)
             e["continued_from"] = r["episode"]
             cont_ckpt = str(Path(r["episode"]) / "ckpt" / f"s{last:06d}.zip") if last is not None else fp["checkpoint"]
@@ -460,6 +988,16 @@ class Loop:
             if fp is None:
                 self.st["done"] = "every milestone held"
                 break
+            if L.get("object_turns") and L.get("skip_unreached"):
+                # 12-22: a failure that is not the world's condition (the agent never got to work on a source of the
+                # item: no tree found, no ore found) gives nothing to test. Seen 12-21/22: loops on "log" and "coal"
+                # failures of that kind used up their experiments.
+                ep_ = Path(fp["episode"])
+                reached = self.object_turns(ep_, fp["milestone"][0]) or any(
+                    fp["milestone"][0] in json.dumps(t["cmd"]) for t in self.dom.turns(ep_))
+                if not reached:
+                    self.st["done"] = f"no turn worked on a source of {fp['milestone'][0]}: not a failure to learn from"
+                    break
             if fp["tries"] >= L["tries_per_failure_point"]:
                 self.st["done"] = f"{fp['tries']} hypotheses without support at {fp['milestone'][0]} {fp['milestone'][1]}"
                 break
@@ -467,7 +1005,11 @@ class Loop:
             self.save()
             if self.st["done"]:
                 break
-            if succeeded:
+            if succeeded and not (L.get("continue_after_success") and self.st["experiments"][-1]["verdict"] != "Supported"):
+                # 12-22: with loop.continue_after_success, a rollout that finished the task ends the loop only when
+                # its experiment was Supported. Otherwise it is one piece of that experiment's evidence, the cause of
+                # the failure is still open, and the next candidate is tested (blunt_pick_fast 12-22: the loop ended
+                # at an Unclear experiment with nothing stored).
                 self.st["done"] = f"task succeeded at e{len(self.st['experiments'])}"
                 break
         self.st["done"] = self.st["done"] or f"max {L['max_experiments']} experiments"

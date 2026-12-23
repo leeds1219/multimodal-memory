@@ -80,13 +80,15 @@ TERMS = {  # each term as the prompts list it, line breaks included
 
 # The layouts of the inputs, shared by the prompts that get them.
 TURN_ROW_LAYOUT = """\
-    T<turn> | <first step>-<last step> | y <start>-><end> | hand <item> | <command> | <how it ended> | <changes> | thought: "<the whole thought>"
+    T<turn> | <first step>-<last step> | y <start>-><end> | hand <item>; light <level> | <command> | <how it ended> | <changes> | thought: "<the whole thought>"
   <hand> is the item in the main hand ("hand <first>-><last>" when it changed during the turn, "air" for an
-  empty hand); <how it ended> is "done" or "failed: <the game's message>"; <changes> lists inventory changes as
+  empty hand); <light> is the light level the game reports where the agent stands, 0 (dark) to 15 ("light
+  <first>-><last>" when the turn ended at another level than it began; left out in episodes recorded without
+  it); <how it ended> is "done" or "failed: <the game's message>"; <changes> lists inventory changes as
   "inv <item> +<n>, <item> -<n>" and other changes (deaths, movement), and, when the camera frames were looked
   at, "seen: <what> disappeared, <what> appeared" between the turn's first and last frame. Turns in a row where nothing
   changed are one line:
-    T<first>-T<last> | <first step>-<last step> | y <start>-><end> | hand <item> | <n> turns of <command type>, e.g. <one command> | nothing changed"""
+    T<first>-T<last> | <first step>-<last step> | y <start>-><end> | hand <item>; light <level> | <n> turns of <command type>, e.g. <one command> | nothing changed"""
 THOUGHT_NOTE = """\
   The thought says what the agent expected the command to do; how it ended and the changes say what the
   game did."""

@@ -1,0 +1,32 @@
+name: dp_combo_test2
+type: 'test only (12-23): second pass of dp_combo_test, on why a world-folder pack did not replace minecraft: loot tables'
+summary: 'not a benchmark world. Same two jar rules on stone and a jar tick function; the checks copy configs/datapacks/dp_test into the running world, /reload, and read the loot tables with /loot give and by mining, before and after moving the pack to the end of the order.'
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+- kind: loot_condition
+  blocks: [stone]
+  light_min: 10
+- kind: loot_condition
+  blocks: [stone]
+  tool_fresh: {wooden_pickaxe: 55, stone_pickaxe: 123, iron_pickaxe: 167}
+- kind: tick
+  name: jar_tick
+  lines:
+  - 'scoreboard objectives add jar_t dummy'
+  - 'scoreboard players add #n jar_t 1'
+checks:
+  - {kind: script, state: day-open, wait: 40, expect: [["if score #n jar_t matches 20..", true]]}
+  - {kind: datapack, dir: configs/datapacks/dp_test}
+  - {kind: script, state: day-open, wait: 20, expect: [["if score #n jar_t matches 20..", true], ["if score #n dp_t matches 20..", true]]}
+  - {kind: script, state: day-open, wait: 20, pre: ["/clear @p", "/loot give @p loot dptest:gift"], expect: [['if entity @p[nbt={Inventory:[{id:"minecraft:book"}]}]', true]]}
+  - {kind: script, state: day-open, wait: 20, pre: ["/clear @p", "/loot give @p loot minecraft:blocks/sand"], expect: [['if entity @p[nbt={Inventory:[{id:"minecraft:glass"}]}]', true], ['if entity @p[nbt={Inventory:[{id:"minecraft:sand"}]}]', false]]}
+  - {kind: mine, state: day-open, block: sand, tool: air, expect: {sand: 0, glass: 2}}
+  - {kind: script, state: day-open, wait: 100, pre: ['/datapack disable "file/dp_test"'], expect: [["if score #n jar_t matches 20..", true]]}
+  - {kind: script, state: day-open, wait: 100, pre: ['/datapack enable "file/dp_test" last'], expect: [["if score #loaded dp_t matches 1", true]]}
+  - {kind: script, state: day-open, wait: 20, pre: ["/clear @p", "/loot give @p loot minecraft:blocks/sand"], expect: [['if entity @p[nbt={Inventory:[{id:"minecraft:glass"}]}]', true], ['if entity @p[nbt={Inventory:[{id:"minecraft:sand"}]}]', false]]}
+  - {kind: mine, state: day-open, block: sand, tool: air, expect: {sand: 0, glass: 2}}
+  - {kind: mine, state: day-open, block: clay, tool: air, expect: {brick: 1, clay_ball: 0}}
+  - {kind: mine, state: night-open, block: clay, tool: air, expect: {brick: 0, clay_ball: 0}}
+  - {kind: datapack, dir: configs/datapacks/dp_test, inspect: true}
+hazards:
+  lava: 'off'

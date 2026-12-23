@@ -99,7 +99,12 @@ def scripted(cfg, env, obs, instruction, mon, ep, logger, **kw):
     step(20)
 
     def enter(name: str):
-        place, time, rain, torch = STATES[name]
+        if name in STATES:
+            place, time, rain, torch = STATES[name]
+        else:  # "<open|room>@<day time>[+rain][+torch]": any day time, for probing a light rule over the day
+            import re
+            m = re.fullmatch(r"(open|room)@(\d+)(\+rain)?(\+torch)?", name)
+            place, time, rain, torch = m.group(1), int(m.group(2)), bool(m.group(3)), bool(m.group(4))
         x, z = places[place]
         cmd(f"/time set {time}")
         cmd("/weather rain 1000000" if rain else "/weather clear 1000000")
@@ -115,6 +120,7 @@ def scripted(cfg, env, obs, instruction, mon, ep, logger, **kw):
             row |= {"observed": start_time, "pass": None}  # judged in main() against result.json
         elif kind == "mine":
             x, z = enter(ch["state"])
+            step(int(ch.get("settle", 0)))  # steps waited in the state before mining (rain fades in; does time pass?)
             if "y" in ch:  # a sealed bedrock pocket at depth `y`, lit by a torch so light rules stay out of it
                 yd = int(ch["y"])
                 cmd(f"/fill {x - 2} {yd - 1} {z - 2} {x + 2} {yd + 3} {z + 2} minecraft:bedrock hollow")
@@ -256,6 +262,27 @@ def scripted(cfg, env, obs, instruction, mon, ep, logger, **kw):
             ok = marker(f"if score #b w_chk matches {lo}..{hi}")
             band = next((f"{a}..{b}" for a, b in ((0, lo - 1), (hi + 1, 100000)) if marker(f"if score #b w_chk matches {a}..{b}")), None)
             row |= {"observed": f"{lo}..{hi}" if ok else band, "pass": ok}
+        elif kind == "datapack":  # copy a data pack folder (repo-relative `dir`) into the running world's datapacks/, then /reload
+            import shutil
+            import save as save_mod
+            wd = save_mod.world_dir(kw.get("mcdir"))
+            src = paths.ROOT / ch["dir"]
+            dst = wd / "datapacks" / src.name
+            if not ch.get("inspect"):
+                dst.parent.mkdir(exist_ok=True)
+                shutil.copytree(src, dst, dirs_exist_ok=True)
+                cmd("/reload")
+                step(int(ch.get("wait", 100)))
+            lvl = (wd / "level.dat").read_bytes() if (wd / "level.dat").exists() else b""
+            import gzip
+            try:
+                lvl = gzip.decompress(lvl)
+            except OSError:
+                pass
+            for lg in list(Path(kw["mcdir"]).rglob("latest.log"))[:1] if kw.get("mcdir") else []:  # the game's own log (the private game dir is removed after the run)
+                shutil.copyfile(lg, Path(ep) / f"mc_latest_{i}.log")
+            got = {"world_dir": str(wd), "in_world_folder": dst.exists(), "named_in_level_dat": f"file/{src.name}".encode() in lvl}
+            row |= {"observed": got, "pass": got["in_world_folder"]}
         else:
             row |= {"observed": None, "pass": False, "error": f"unknown kind {kind}"}
         rows.append(row)
