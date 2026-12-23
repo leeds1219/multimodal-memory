@@ -1,0 +1,530 @@
+name: multi_primitive
+type: 'several rules that differ together, one theme: a primitive start (12-23). Rules and their public sources are listed in run_data/state/TABLES_1221.md (design section).'
+summary: 'a primitive start: (1) a log broken without an axe gives nothing; (2) leaves always drop a stick; (3) gravel drops flint half the time; (4) the first axe is 2 flint + 1 stick, made in the inventory
+  grid (it is the wooden axe; planks no longer make one); (5) the wooden pickaxe is 3 flint + 2 sticks on a crafting table (planks no longer make one). A patch of gravel lies a few blocks from the start.
+  Order: sticks from leaves and flint from gravel, the axe, then logs, planks and the table.'
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+- kind: loot_table
+  path: blocks/oak_log
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      conditions:
+      - condition: minecraft:survives_explosion
+      - condition: minecraft:alternative
+        terms:
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:wooden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:stone_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:iron_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:golden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:diamond_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:netherite_axe
+      entries:
+      - type: minecraft:item
+        name: minecraft:oak_log
+  enabled: true
+  id: A1
+  origin: 'community: Don''t Punch Trees https://modrinth.com/datapack/dont-punch-trees ; No Tree Punching https://www.curseforge.com/minecraft/mc-mods/no-tree-punching ; No Log Punch https://modrinth.com/mod/no-log-punch'
+  truth: a log gives its item only when it is broken with an axe in hand; broken by hand or with another tool it drops nothing
+- kind: loot_table
+  path: blocks/oak_leaves
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:stick
+        functions:
+        - function: minecraft:set_count
+          count: 1
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:oak_sapling
+        conditions:
+        - condition: minecraft:random_chance
+          chance: 0.05
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:apple
+        conditions:
+        - condition: minecraft:random_chance
+          chance: 0.005
+  enabled: true
+  id: A2
+  origin: 'community: No Tree Punching (sticks from leaves)'
+  truth: every leaf block broken drops a stick
+- kind: loot_table
+  path: blocks/birch_log
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      conditions:
+      - condition: minecraft:survives_explosion
+      - condition: minecraft:alternative
+        terms:
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:wooden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:stone_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:iron_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:golden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:diamond_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:netherite_axe
+      entries:
+      - type: minecraft:item
+        name: minecraft:birch_log
+  enabled: true
+  id: A1
+  origin: 'community: Don''t Punch Trees https://modrinth.com/datapack/dont-punch-trees ; No Tree Punching https://www.curseforge.com/minecraft/mc-mods/no-tree-punching ; No Log Punch https://modrinth.com/mod/no-log-punch'
+  truth: a log gives its item only when it is broken with an axe in hand; broken by hand or with another tool it drops nothing
+- kind: loot_table
+  path: blocks/birch_leaves
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:stick
+        functions:
+        - function: minecraft:set_count
+          count: 1
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:birch_sapling
+        conditions:
+        - condition: minecraft:random_chance
+          chance: 0.05
+  enabled: true
+  id: A2
+  origin: 'community: No Tree Punching (sticks from leaves)'
+  truth: every leaf block broken drops a stick
+- kind: loot_table
+  path: blocks/spruce_log
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      conditions:
+      - condition: minecraft:survives_explosion
+      - condition: minecraft:alternative
+        terms:
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:wooden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:stone_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:iron_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:golden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:diamond_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:netherite_axe
+      entries:
+      - type: minecraft:item
+        name: minecraft:spruce_log
+  enabled: true
+  id: A1
+  origin: 'community: Don''t Punch Trees https://modrinth.com/datapack/dont-punch-trees ; No Tree Punching https://www.curseforge.com/minecraft/mc-mods/no-tree-punching ; No Log Punch https://modrinth.com/mod/no-log-punch'
+  truth: a log gives its item only when it is broken with an axe in hand; broken by hand or with another tool it drops nothing
+- kind: loot_table
+  path: blocks/spruce_leaves
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:stick
+        functions:
+        - function: minecraft:set_count
+          count: 1
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:spruce_sapling
+        conditions:
+        - condition: minecraft:random_chance
+          chance: 0.05
+  enabled: true
+  id: A2
+  origin: 'community: No Tree Punching (sticks from leaves)'
+  truth: every leaf block broken drops a stick
+- kind: loot_table
+  path: blocks/jungle_log
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      conditions:
+      - condition: minecraft:survives_explosion
+      - condition: minecraft:alternative
+        terms:
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:wooden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:stone_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:iron_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:golden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:diamond_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:netherite_axe
+      entries:
+      - type: minecraft:item
+        name: minecraft:jungle_log
+  enabled: true
+  id: A1
+  origin: 'community: Don''t Punch Trees https://modrinth.com/datapack/dont-punch-trees ; No Tree Punching https://www.curseforge.com/minecraft/mc-mods/no-tree-punching ; No Log Punch https://modrinth.com/mod/no-log-punch'
+  truth: a log gives its item only when it is broken with an axe in hand; broken by hand or with another tool it drops nothing
+- kind: loot_table
+  path: blocks/jungle_leaves
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:stick
+        functions:
+        - function: minecraft:set_count
+          count: 1
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:jungle_sapling
+        conditions:
+        - condition: minecraft:random_chance
+          chance: 0.05
+  enabled: true
+  id: A2
+  origin: 'community: No Tree Punching (sticks from leaves)'
+  truth: every leaf block broken drops a stick
+- kind: loot_table
+  path: blocks/acacia_log
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      conditions:
+      - condition: minecraft:survives_explosion
+      - condition: minecraft:alternative
+        terms:
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:wooden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:stone_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:iron_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:golden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:diamond_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:netherite_axe
+      entries:
+      - type: minecraft:item
+        name: minecraft:acacia_log
+  enabled: true
+  id: A1
+  origin: 'community: Don''t Punch Trees https://modrinth.com/datapack/dont-punch-trees ; No Tree Punching https://www.curseforge.com/minecraft/mc-mods/no-tree-punching ; No Log Punch https://modrinth.com/mod/no-log-punch'
+  truth: a log gives its item only when it is broken with an axe in hand; broken by hand or with another tool it drops nothing
+- kind: loot_table
+  path: blocks/acacia_leaves
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:stick
+        functions:
+        - function: minecraft:set_count
+          count: 1
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:acacia_sapling
+        conditions:
+        - condition: minecraft:random_chance
+          chance: 0.05
+  enabled: true
+  id: A2
+  origin: 'community: No Tree Punching (sticks from leaves)'
+  truth: every leaf block broken drops a stick
+- kind: loot_table
+  path: blocks/dark_oak_log
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      conditions:
+      - condition: minecraft:survives_explosion
+      - condition: minecraft:alternative
+        terms:
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:wooden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:stone_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:iron_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:golden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:diamond_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:netherite_axe
+      entries:
+      - type: minecraft:item
+        name: minecraft:dark_oak_log
+  enabled: true
+  id: A1
+  origin: 'community: Don''t Punch Trees https://modrinth.com/datapack/dont-punch-trees ; No Tree Punching https://www.curseforge.com/minecraft/mc-mods/no-tree-punching ; No Log Punch https://modrinth.com/mod/no-log-punch'
+  truth: a log gives its item only when it is broken with an axe in hand; broken by hand or with another tool it drops nothing
+- kind: loot_table
+  path: blocks/dark_oak_leaves
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:stick
+        functions:
+        - function: minecraft:set_count
+          count: 1
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:dark_oak_sapling
+        conditions:
+        - condition: minecraft:random_chance
+          chance: 0.05
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:apple
+        conditions:
+        - condition: minecraft:random_chance
+          chance: 0.005
+  enabled: true
+  id: A2
+  origin: 'community: No Tree Punching (sticks from leaves)'
+  truth: every leaf block broken drops a stick
+- kind: loot_table
+  path: blocks/gravel
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      conditions:
+      - condition: minecraft:survives_explosion
+      entries:
+      - type: minecraft:alternatives
+        children:
+        - type: minecraft:item
+          name: minecraft:flint
+          conditions:
+          - condition: minecraft:random_chance
+            chance: 0.5
+        - type: minecraft:item
+          name: minecraft:gravel
+  enabled: true
+  id: A3
+  origin: 'community: No Tree Punching (flint from gravel)'
+  truth: gravel drops flint about half the time
+- kind: recipe
+  file: wooden_axe
+  json:
+    type: minecraft:crafting_shapeless
+    ingredients:
+    - item: minecraft:flint
+    - item: minecraft:flint
+    - item: minecraft:stick
+    result:
+      item: minecraft:wooden_axe
+  enabled: true
+  id: A4
+  origin: 'community: No Tree Punching (flint hatchet), No Log Punch (flint tool)'
+  truth: the first axe (wooden_axe) is crafted from 2 flint + 1 stick without a crafting table; planks do not make an axe
+- kind: recipe
+  file: wooden_pickaxe
+  json:
+    type: minecraft:crafting_shaped
+    pattern:
+    - XXX
+    - ' # '
+    - ' # '
+    key:
+      '#':
+        item: minecraft:stick
+      X:
+        item: minecraft:flint
+    result:
+      item: minecraft:wooden_pickaxe
+  enabled: true
+  id: A5
+  origin: 'community: Wooden to Flint Tools (URL to be confirmed)'
+  truth: the wooden pickaxe is crafted from 3 flint + 2 sticks on a crafting table; planks do not make a pickaxe
+start:
+  time:
+  - - 0
+    - 10000
+    - 1.0
+  rain: 0.3
+  commands:
+  - /fill ~3 ~-1 ~-2 ~6 ~ ~2 minecraft:gravel
+checks:
+- kind: start
+- kind: script
+  state: here
+  wait: 40
+  expect:
+  - - if block ~4 ~-1 ~ minecraft:gravel
+    - true
+- kind: mine
+  state: day-open
+  block: oak_log
+  tool: air
+  expect:
+    oak_log: 0
+- kind: mine
+  state: day-open
+  block: birch_log
+  tool: air
+  expect:
+    birch_log: 0
+- kind: mine
+  state: day-open
+  block: oak_log
+  tool: wooden_pickaxe
+  expect:
+    oak_log: 0
+- kind: mine
+  state: day-open
+  block: oak_log
+  tool: wooden_axe
+  expect:
+    oak_log: 1
+- kind: mine
+  state: day-open
+  block: oak_leaves
+  tool: air
+  expect:
+    stick: 1
+    oak_log: 0
+- kind: mine
+  state: day-open
+  block: stone
+  tool: wooden_pickaxe
+  expect:
+    cobblestone: 1
+- kind: helper
+  typ: craft
+  item: wooden_axe
+  give:
+    flint: 2
+    stick: 1
+  expect:
+    wooden_axe: 1
+- kind: helper
+  typ: craft
+  item: wooden_axe
+  give:
+    oak_planks: 3
+    stick: 2
+    crafting_table: 1
+  expect:
+    wooden_axe: 0
+- kind: helper
+  typ: craft
+  item: wooden_pickaxe
+  give:
+    flint: 3
+    stick: 2
+    crafting_table: 1
+  expect:
+    wooden_pickaxe: 1
+- kind: helper
+  typ: craft
+  item: wooden_pickaxe
+  give:
+    oak_planks: 3
+    stick: 2
+    crafting_table: 1
+  expect:
+    wooden_pickaxe: 0
+- kind: helper
+  typ: craft
+  item: oak_planks
+  give:
+    oak_log: 1
+  expect:
+    oak_planks: 4
+- kind: helper
+  typ: craft
+  item: stone_pickaxe
+  give:
+    cobblestone: 3
+    stick: 2
+    crafting_table: 1
+  expect:
+    stone_pickaxe: 1
+hazards:
+  lava: 'off'

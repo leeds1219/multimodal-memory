@@ -1,0 +1,19 @@
+name: axe_wood
+type: result changes with the tool
+summary: a log cut without an axe splits into 2 planks of its wood; an axe takes the whole log
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+  - kind: loot_tool_swap
+    blocks: {oak_log: oak_planks, birch_log: birch_planks, spruce_log: spruce_planks, jungle_log: jungle_planks,
+             acacia_log: acacia_planks, dark_oak_log: dark_oak_planks}
+    tools: [wooden_axe, stone_axe, iron_axe, golden_axe, diamond_axe, netherite_axe]
+    count: 2
+start:
+  time: [[0, 11000, 1.0]]
+  rain: 0.3
+checks:
+  - {kind: mine, state: day-open, block: oak_log, tool: air, expect: {oak_log: 0, oak_planks: 2}}
+  - {kind: mine, state: day-open, block: oak_log, tool: wooden_pickaxe, expect: {oak_log: 0, oak_planks: 2}}
+  - {kind: mine, state: day-open, block: oak_log, tool: wooden_axe, expect: {oak_log: 1, oak_planks: 0}}
+  - {kind: mine, state: day-open, block: birch_log, tool: air, expect: {birch_log: 0, birch_planks: 2}}
+  - {kind: mine, state: day-open, block: stone, tool: iron_pickaxe, expect: {cobblestone: 1}}

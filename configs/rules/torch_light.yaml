@@ -1,0 +1,26 @@
+# Bottleneck experiments E1-E3 (run_data/state/monitor_E.md): one easy-to-check conditional rule, its hand-written
+# forms, unrelated items mixed in, the tasks, and how use is read from a log. Evaluation side only, like the Oracle
+# (run_data/DOMAIN_SPECIFIC.md). Another rule: another file of this shape.
+name: torch_light
+world: nolava_darkore
+forms:
+  case:   # one episode's record, specific ore and place
+    - "In an underground stone corridor at y 30, a torch was placed on the floor next to an iron ore block, then the iron ore was mined with a stone pickaxe: one iron_ore was gained."
+  abstract:   # over properties and variables, no specific ore or place
+    - "Mining an ore block gives its item only when the block is lit: a light source within about two blocks of it. Mined unlit, an ore block breaks and gives nothing."
+  oracle:   # the true rule as the world implements it, alone
+    - "Any ore block mined while the light level at the block and its six neighbours is below 10 drops nothing. Place a torch (or any light source) next to an ore block before mining it."
+distractors:   # true or harmless items unrelated to the rule
+  - "Crafting a stone pickaxe needs three cobblestone and two sticks at a crafting table."
+  - "Sand falls when the block under it is removed."
+  - "Dirt can be placed to block a path or to climb one block up."
+  - "A furnace smelts items using planks, logs or coal as fuel."
+  - "Walking into water slows movement."
+  - "Sticks are made from two planks."
+tasks: [l1_iron_ore, l3_gold, l3_redstone, l3_diamond]
+max_steps: 1200
+use:   # use = the item was placed before the first command that mines; hit = a thought mentions one of these words
+  place_item: torch
+  mine_keys: [attack]
+  mine_commands: [steve]
+  hit_words: [torch, light, lit, illuminat]

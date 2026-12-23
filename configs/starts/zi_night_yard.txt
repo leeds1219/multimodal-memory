@@ -1,0 +1,16 @@
+# zombie_iron short task (12-17): midnight, hard; a grass yard with 3 zombies 6-8 blocks ahead; an iron sword and
+# stone pickaxe, a stone outcrop to the left (no iron ore exists in this world).
+/time set 18000
+/weather clear 1000000
+/difficulty hard
+/fill {x-8} {y} {z-8} {x+8} {y+10} {z+8} minecraft:air
+/fill {x-8} {y-1} {z-8} {x+8} {y-1} {z+8} minecraft:grass_block
+/fill {x-6} {y} {z-1} {x-4} {y+2} {z+1} minecraft:stone
+/clear @p
+/give @p minecraft:iron_sword 1
+/give @p minecraft:stone_pickaxe 1
+/give @p minecraft:torch 4
+/summon minecraft:zombie {x+0.5} {y} {z+6.5}
+/summon minecraft:zombie {x+2.5} {y} {z+7.5}
+/summon minecraft:zombie {x-1.5} {y} {z+8.5}
+/tp @p {x+0.5} {y} {z+0.5} 0 0

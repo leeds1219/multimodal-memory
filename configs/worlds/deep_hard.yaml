@@ -1,0 +1,20 @@
+name: deep_hard
+type: tool tier gate by depth
+summary: "below y=32, stone and ores break 20 times slower unless the pickaxe is iron or better: mine iron above y=32 with a stone pickaxe, go deep with iron. Cue: the crack animation crawls on deep stone"
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+  - kind: java_patch
+    source: net/minecraft/block/AbstractBlock
+    edits:
+      - ["         int i = player.func_234569_d_(state) ? 30 : 100;\n         return player.getDigSpeed(state) / f / (float)i;",
+         "         int i = player.func_234569_d_(state) ? 30 : 100;\n         float deep = 1.0F;  // custom world deep_hard\n         if (pos.getY() < 32 && (state.isIn(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD) || state.getBlock() instanceof OreBlock || state.getBlock() instanceof RedstoneOreBlock)) {\n            net.minecraft.item.Item held = player.getHeldItemMainhand().getItem();\n            boolean strong = held instanceof net.minecraft.item.PickaxeItem && ((net.minecraft.item.PickaxeItem)held).getTier().getHarvestLevel() >= 2;\n            deep = strong ? 1.0F : 0.05F;\n         }\n         return player.getDigSpeed(state) / f / (float)i * deep;"]
+start:
+  time: [[0, 11000, 1.0]]
+  rain: 0.3
+checks:
+  - {kind: start}
+  - {kind: mine, state: day-open, y: 20, block: stone, tool: stone_pickaxe, expect: {cobblestone: 0}}
+  - {kind: mine, state: day-open, y: 20, block: stone, tool: iron_pickaxe, expect: {cobblestone: 1}}
+  - {kind: mine, state: day-open, y: 50, block: stone, tool: stone_pickaxe, expect: {cobblestone: 1}}
+  - {kind: mine, state: day-open, y: 50, block: iron_ore, tool: stone_pickaxe, expect: {iron_ore: 1}}
+  - {kind: mine, state: day-open, y: 20, block: iron_ore, tool: stone_pickaxe, expect: {iron_ore: 0}}

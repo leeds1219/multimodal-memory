@@ -1,0 +1,22 @@
+name: dark_stone_rain
+type: weather changes the tools of the game (dark_stone + rain puts out torches)
+summary: "stone and ores give nothing in the dark (dark_stone), and rain puts out any torch that rain falls on: in rain, light must be placed under a roof. Cue: the torch sizzles and smokes, then is gone"
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+  - {kind: loot_condition, blocks: [stone, coal_ore, iron_ore, gold_ore, redstone_ore, diamond_ore], light_min: 10}
+  - kind: java_patch
+    source: net/minecraft/block/TorchBlock
+    edits:
+      - ["   protected TorchBlock(AbstractBlock.Properties properties, IParticleData particleData) {",
+         "   public boolean ticksRandomly(BlockState state) {  // custom world dark_stone_rain: rain puts out torches\n      return true;\n   }\n\n   public void randomTick(BlockState state, net.minecraft.world.server.ServerWorld worldIn, BlockPos pos, Random random) {\n      if ((state.isIn(Blocks.TORCH) || state.isIn(Blocks.WALL_TORCH)) && worldIn.isRainingAt(pos.up())) {\n         worldIn.removeBlock(pos, false);\n         worldIn.playSound(null, pos, net.minecraft.util.SoundEvents.BLOCK_FIRE_EXTINGUISH, net.minecraft.util.SoundCategory.BLOCKS, 0.6F, 1.0F);\n         worldIn.spawnParticle(ParticleTypes.LARGE_SMOKE, pos.getX() + 0.5D, pos.getY() + 0.6D, pos.getZ() + 0.5D, 8, 0.1D, 0.1D, 0.1D, 0.0D);\n      }\n   }\n\n   protected TorchBlock(AbstractBlock.Properties properties, IParticleData particleData) {"]
+start:
+  time: [[0, 10000, 0.8], [22000, 24000, 0.2]]
+  rain: 0.4
+checks:
+  - {kind: start}
+  - {kind: script, state: day-open-rain, pre: ["/gamerule randomTickSpeed 1000", "/setblock ~2 ~ ~ minecraft:torch", "/setblock ~-2 ~1 ~ minecraft:bedrock", "/setblock ~-2 ~ ~ minecraft:torch"], wait: 100,
+     expect: [["if block ~2 ~ ~ minecraft:air", true], ["if block ~-2 ~ ~ minecraft:torch", true]], post: ["/gamerule randomTickSpeed 3", "/setblock ~-2 ~ ~ minecraft:air", "/setblock ~-2 ~1 ~ minecraft:air"]}
+  - {kind: script, state: day-open, settle: 200, pre: ["/gamerule randomTickSpeed 1000", "/setblock ~2 ~ ~ minecraft:torch"], wait: 100,
+     expect: [["if block ~2 ~ ~ minecraft:torch", true]], post: ["/gamerule randomTickSpeed 3", "/setblock ~2 ~ ~ minecraft:air"]}
+  - {kind: mine, state: night-open, block: stone, tool: iron_pickaxe, expect: {cobblestone: 0}}
+  - {kind: mine, state: night-open+torch, block: stone, tool: iron_pickaxe, expect: {cobblestone: 1}}

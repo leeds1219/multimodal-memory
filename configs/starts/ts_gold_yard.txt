@@ -1,0 +1,17 @@
+# two_smelt short tasks (12-17): day, peaceful, a bedrock-floored yard at the surface; 3 gold ore, coal, a furnace and a
+# crafting table in the inventory, an iron pickaxe in hand. One command per line.
+/time set 6000
+/weather clear 1000000
+/difficulty peaceful
+/fill {x-4} {y-1} {z-4} {x+4} {y-1} {z+4} minecraft:stone
+/fill {x-4} {y} {z-4} {x+4} {y+4} {z+4} minecraft:air
+/clear @p
+/give @p minecraft:iron_pickaxe 1
+/give @p minecraft:gold_ore 3
+/give @p minecraft:coal 6
+/give @p minecraft:furnace 1
+/give @p minecraft:crafting_table 1
+/give @p minecraft:stick 4
+/give @p minecraft:oak_planks 8
+/give @p minecraft:cobblestone 16
+/tp @p {x+0.5} {y} {z+0.5} 0 0

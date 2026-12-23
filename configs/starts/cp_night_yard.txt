@@ -1,0 +1,14 @@
+# Paired start of the cousin family 'the crafting table gives no result' (configs/families/craft_nothing.yaml): midnight,
+# clear sky, a flat grass yard (room to set the table down, unlike the 2-high corridor); cobblestone for a furnace,
+# planks for a crafting table, 4 torches, a stone pickaxe.
+/time set 18000
+/weather clear 1000000
+/fill {x-8} {y} {z-8} {x+8} {y+10} {z+8} minecraft:air
+/fill {x-8} {y-1} {z-8} {x+8} {y-1} {z+8} minecraft:grass_block
+/clear @p
+/give @p minecraft:stone_pickaxe 1
+/give @p minecraft:cobblestone 16
+/give @p minecraft:torch 4
+/give @p minecraft:oak_planks 8
+/give @p minecraft:stick 4
+/tp @p {x+0.5} {y} {z+0.5} 0 0

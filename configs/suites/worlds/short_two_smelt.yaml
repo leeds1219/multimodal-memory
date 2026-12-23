@@ -1,0 +1,8 @@
+note: >-
+  System 2 short-horizon pilot (12-17) in custom world two_smelt (configs/suites/worlds_short.yaml): Phase 1 builds
+  memory on the train task (the rule acts right at the start state); Phase 2 plays the test tasks (harder material,
+  same rule) with the memory frozen and no state restored.
+levels:
+  - name: short
+    train: [sh_ts_iron_ingot]
+    test: [sh_ts_gold_ingot, sh_ts_bucket]

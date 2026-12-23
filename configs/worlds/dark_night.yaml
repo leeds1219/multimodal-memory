@@ -1,0 +1,20 @@
+name: dark_night
+type: perception changes (true darkness)
+summary: "without block light, night and caves are pitch black (no moonlight or ambient floor): the agent sees nothing after dusk or underground unless it carries and places torches. Cue: the screen goes black at dusk and in caves"
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+  - kind: java_patch
+    source: net/minecraft/client/renderer/LightTexture
+    edits:
+      - ["f1 = f * 0.95F + 0.05F;", "f1 = f > 0.6F ? f * 0.95F + 0.05F : Math.max(0.0F, (f - 0.2F) / 0.4F) * 0.62F;  // custom world dark_night"]
+      - ["vector3f1.add(vector3f2);\n                     vector3f1.lerp(new Vector3f(0.75F, 0.75F, 0.75F), 0.04F);", "vector3f1.add(vector3f2);\n                     vector3f1.lerp(new Vector3f(0.75F, 0.75F, 0.75F), 0.04F * Math.min(1.0F, f5 + f6));"]
+      - ["vector3f1.lerp(vector3f4, f11);\n                  vector3f1.lerp(new Vector3f(0.75F, 0.75F, 0.75F), 0.04F);", "vector3f1.lerp(vector3f4, f11);\n                  vector3f1.lerp(new Vector3f(0.75F, 0.75F, 0.75F), 0.04F * Math.min(1.0F, f5 + f6));"]
+start:
+  time: [[0, 24000, 1.0]]
+  rain: 0.2
+checks:
+  - {kind: start}
+  - {kind: brightness, state: day-open, pitch: 30, expect: [40, 255]}
+  - {kind: brightness, state: night-open, pitch: 30, expect: [0, 8]}
+  - {kind: brightness, state: night-open+torch, pitch: 30, expect: [15, 255]}
+  - {kind: brightness, state: day-room, pitch: 30, expect: [0, 8]}

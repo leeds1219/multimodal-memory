@@ -19,6 +19,10 @@ An episode is a folder. Whatever is inside is the domain's business; the method 
   state_line(ep, clock, window)
                              the restart point as the Designer is told it (clock, window, state)
   plan(ep)                   the agent's initial plan in ep, or None (planning off)
+  progress(parts, milestones) where a timeline stands at its first milestone never held: the milestone, how many of its
+                             item are held at the end, the segment it ends in, the turn the item was last gained in
+  gains(ep, item, until)     ep's turns that gained one more of `item`, each as (log line before, log line)
+  count_at(ep, clock, item)  how many of `item` the agent held at `clock` of ep
   run_episode(...)           play one episode (see Domain.run_episode)
 """
 from __future__ import annotations
@@ -50,6 +54,14 @@ class Domain:
     def log(self, parts: list, milestones: list | None = None, markers: dict | None = None) -> str:
         raise NotImplementedError
 
+    def milestones_reached(self, parts: list, milestones: list) -> int:
+        """How far the parts (as in log) got: 1 + the order of the furthest milestone reached, 0 when none."""
+        raise NotImplementedError
+
+    def milestone_held(self, ep: Path, from_turn: int, milestone: tuple) -> bool:
+        """Whether, at the end of turn `from_turn` of ep or a later one, the agent held the milestone (item, count)."""
+        raise NotImplementedError
+
     def checkpoints(self, ep: Path) -> list[int]:
         raise NotImplementedError
 
@@ -61,6 +73,49 @@ class Domain:
 
     def plan(self, ep: Path) -> str | None:
         """The sub-goals the agent wrote before its first turn in ep, one per line, or None when it did not plan."""
+        return None
+
+    def progress(self, parts: list, milestones: list) -> dict | None:
+        """At the first milestone the parts (as in log) never held: {"milestone", "held" (its item's count at the end),
+        "segment" (number, first turn, last turn), "before" ((part index, clock) the previous milestone was first
+        held at; None for the first milestone)}; None when all were held."""
+        raise NotImplementedError
+
+    def gains(self, ep: Path, item: str, until: int | None = None, before: int = 1) -> list:
+        """The turns of ep before `until` that gained one more of `item`: per gain a tuple of the log lines of up to
+        `before` turns before it and its own line."""
+        raise NotImplementedError
+
+    def count_at(self, ep: Path, clock: int, item: str) -> int:
+        """How many of `item` the agent held at `clock` of ep."""
+        raise NotImplementedError
+
+    def settle(self, ep: Path) -> None:
+        """Make the results of an episode a killed run left elsewhere (e.g. on a scratch disk) a plain folder at ep."""
+
+    def item_vocabulary(self) -> set | None:
+        """The item ids the environment API reports (its observation), as the log writes them; None: not known."""
+        return None
+
+    def turn_frames(self, ep: Path) -> dict:
+        """{turn: (frame at its start, frame at its end)} for the turns of ep with both frames; {}: none recorded."""
+        return {}
+
+    def action_rows(self, ep: Path) -> dict:
+        """{turn: its row without the agent's thought}: what the agent did and what the environment reported."""
+        return {}
+
+    def use_seen(self, version: str) -> None:
+        """Read and write the observe answers of this observe version (its prompt), so a new prompt looks again."""
+
+    def save_seen(self, ep: Path, seen: dict) -> None:
+        """Keep {turn: {"disappeared", "appeared"}} (designer/observe.py) with ep; its log rows show them."""
+
+    def seen(self, ep: Path) -> dict:
+        return {}
+
+    def task_target(self, task: str) -> tuple | None:
+        """(item, count) the task's success check asks for, from the environment's task spec; None: not known."""
         return None
 
     def llm_config(self, opts: dict) -> str:

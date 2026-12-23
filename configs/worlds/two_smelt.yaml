@@ -1,0 +1,26 @@
+name: two_smelt
+type: process chain (smelting) changes
+summary: the furnace refines iron and gold ore only to a nugget; the nugget smelted again gives the ingot (an ingot crafts to 1 nugget, not 9)
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+  - {kind: recipe, file: iron_ingot, json: {type: "minecraft:smelting", ingredient: {item: "minecraft:iron_ore"}, result: "minecraft:iron_nugget", experience: 0.35, cookingtime: 200}}
+  - {kind: recipe, file: iron_ingot_from_blasting, json: {type: "minecraft:blasting", ingredient: {item: "minecraft:iron_ore"}, result: "minecraft:iron_nugget", experience: 0.35, cookingtime: 100}}
+  - {kind: recipe, file: iron_ingot_from_smelting_nugget, json: {type: "minecraft:smelting", ingredient: {item: "minecraft:iron_nugget"}, result: "minecraft:iron_ingot", experience: 0.35, cookingtime: 200}}
+  - {kind: recipe, file: iron_nugget, json: {type: "minecraft:crafting_shapeless", ingredients: [{item: "minecraft:iron_ingot"}], result: {item: "minecraft:iron_nugget", count: 1}}}
+  - {kind: recipe, file: gold_ingot, json: {type: "minecraft:smelting", ingredient: {tag: "minecraft:gold_ores"}, result: "minecraft:gold_nugget", experience: 0.5, cookingtime: 200}}
+  - {kind: recipe, file: gold_ingot_from_blasting, json: {type: "minecraft:blasting", ingredient: {tag: "minecraft:gold_ores"}, result: "minecraft:gold_nugget", experience: 0.5, cookingtime: 100}}
+  - {kind: recipe, file: gold_ingot_from_smelting_nugget, json: {type: "minecraft:smelting", ingredient: {item: "minecraft:gold_nugget"}, result: "minecraft:gold_ingot", experience: 0.5, cookingtime: 200}}
+  - {kind: recipe, file: gold_nugget, json: {type: "minecraft:crafting_shapeless", ingredients: [{item: "minecraft:gold_ingot"}], result: {item: "minecraft:gold_nugget", count: 1}}}
+start:
+  time: [[0, 11000, 1.0]]
+  rain: 0.3
+checks:
+  - {kind: start}  # seeded start applied by episode.py (also turns on the helper recipes of this world)
+  - {kind: smelt, input: iron_ore, expect: iron_nugget}
+  - {kind: smelt, input: iron_nugget, expect: iron_ingot}
+  - {kind: smelt, input: gold_ore, expect: gold_nugget}
+  - {kind: smelt, input: gold_nugget, expect: gold_ingot}
+  - {kind: smelt, input: oak_log, expect: charcoal}
+  - {kind: helper, typ: smelt, item: iron_nugget, give: {iron_ore: 1, coal: 2, furnace: 1, wooden_pickaxe: 1}, expect: {iron_nugget: 1, iron_ingot: 0}}
+  - {kind: helper, typ: smelt, item: iron_ingot, give: {iron_nugget: 1, coal: 2, furnace: 1, wooden_pickaxe: 1}, expect: {iron_ingot: 1}}
+  - {kind: helper, typ: craft, item: iron_nugget, give: {iron_ingot: 1}, expect: {iron_nugget: 1, iron_ingot: -1}}

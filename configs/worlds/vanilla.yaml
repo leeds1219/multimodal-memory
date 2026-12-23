@@ -1,0 +1,17 @@
+name: vanilla
+type: control (no rule changes)
+summary: the /save-all jar unchanged; the same checks as the worlds, every one must show vanilla behaviour
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules: []
+start:
+  time: [[0, 1, 1.0]]   # vanilla start (time 0, clear)
+  rain: 0.0
+checks:
+  - {kind: count, block: iron_ore, y: [44, 64], r: 32, expect: some}
+  - {kind: count, block: iron_ore, y: [5, 36], r: 32, expect: some}
+  - {kind: mine, state: day-room, block: stone, tool: iron_pickaxe, expect: {cobblestone: 1}}
+  - {kind: mine, state: night-open, block: iron_ore, tool: iron_pickaxe, expect: {iron_ore: 1}}
+  - {kind: mine, state: day-open, block: oak_log, tool: air, expect: {oak_log: 1}}
+  - {kind: mine, state: day-open, block: oak_log, below: oak_log, tool: air, expect: {oak_log: 1}}
+  - {kind: smelt, input: iron_ore, expect: iron_ingot}
+  - {kind: daytime_rate, ticks: 200, expect: [180, 220]}

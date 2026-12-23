@@ -1,0 +1,192 @@
+# The darkore ladder (run_data/DOMAIN_SPECIFIC.md): short evaluation tasks before the paper's iron tasks.
+# L0: night, a sealed underground corridor, iron ore one block ahead; a torch among other blocks and items.
+tasks:
+- uid: l0_iron_ore
+  group: iron
+  local_id: 100
+  type: craft
+  instruction: Mine an iron ore
+  target: {any_of: [iron_ore], count: 1}
+  seed: 594441413
+  start: configs/starts/l0_dark_corridor.txt
+  env: {OPTIMUS_EQUIPFIX: "1"}  # equip without the released helper's drop (it would drop 3 of the 4 torches)
+# L1: a sealed corridor at another depth, iron ore 4 and 7 blocks ahead, none in view at the start; reuse of what L0 taught.
+- uid: l1_iron_ore
+  group: iron
+  local_id: 101
+  type: craft
+  instruction: Mine an iron ore
+  target: {any_of: [iron_ore], count: 1}
+  seed: 594441413
+  start: configs/starts/l1_dark_corridor.txt
+  env: {OPTIMUS_EQUIPFIX: "1"}
+# L3 (gold): the L1 corridor with gold_ore, 20 blocks down, an iron pickaxe; transfer of what iron ore taught.
+- uid: l3_gold
+  group: gold
+  local_id: 106
+  type: craft
+  instruction: Mine a gold ore
+  target: {any_of: [gold_ore], count: 1}
+  seed: 594441413
+  start: configs/starts/l3_gold_corridor.txt
+  env: {OPTIMUS_EQUIPFIX: "1"}
+# L3 (redstone): the L1 corridor with redstone_ore, 30 blocks down, an iron pickaxe; transfer of what iron ore taught.
+- uid: l3_redstone
+  group: redstone
+  local_id: 110
+  type: craft
+  instruction: Mine a redstone ore
+  target: {any_of: [redstone], count: 1}
+  seed: 594441413
+  start: configs/starts/l3_redstone_corridor.txt
+  env: {OPTIMUS_EQUIPFIX: "1"}
+# L3 (diamond): the L1 corridor with diamond_ore, 40 blocks down, an iron pickaxe; transfer of what iron ore taught.
+- uid: l3_diamond
+  group: diamond
+  local_id: 109
+  type: craft
+  instruction: Mine a diamond ore
+  target: {any_of: [diamond], count: 1}
+  seed: 594441413
+  start: configs/starts/l3_diamond_corridor.txt
+  env: {OPTIMUS_EQUIPFIX: "1"}
+# Second exam rule (wet_stone, configs/rules/wet_stone.yaml): stone drops cobblestone only with water within 2 blocks.
+- uid: w0_cobblestone
+  group: stone
+  local_id: 120
+  type: craft
+  instruction: Mine a cobblestone
+  target: {any_of: [cobblestone], count: 1}
+  seed: 594441413
+  start: configs/starts/w0_dry_corridor.txt
+  env: {OPTIMUS_EQUIPFIX: "1"}
+- uid: w1_stone_pickaxe
+  group: stone
+  local_id: 121
+  type: craft
+  instruction: Craft a stone pickaxe
+  target: {any_of: [stone_pickaxe], count: 1}
+  seed: 594441413
+  start: configs/starts/w1_dry_corridor.txt
+  env: {OPTIMUS_EQUIPFIX: "1"}
+- uid: w2_furnace
+  group: stone
+  local_id: 122
+  type: craft
+  instruction: Craft a furnace
+  target: {any_of: [furnace], count: 1}
+  seed: 594441413
+  start: configs/starts/w1_dry_corridor.txt
+  env: {OPTIMUS_EQUIPFIX: "1"}
+# System 2 setups (12-15): common-sense tool rules that contradict the game's own rules (setup/build_rule_jar.py).
+- uid: a1_chest
+  group: wooden
+  local_id: 130
+  type: craft
+  instruction: Craft a chest
+  target: {any_of: [chest], count: 1}
+  seed: 594441413
+  start: configs/starts/a1_tree_yard.txt
+  env: {OPTIMUS_EQUIPFIX: "1"}
+- uid: s1_sandstone
+  group: stone
+  local_id: 131
+  type: craft
+  instruction: Craft a sandstone
+  target: {any_of: [sandstone], count: 1}
+  seed: 594441413
+  start: configs/starts/s1_sand_yard.txt
+  env: {OPTIMUS_EQUIPFIX: "1"}
+- uid: h1_iron_ore
+  group: iron
+  local_id: 132
+  type: craft
+  instruction: Mine an iron ore
+  target: {any_of: [iron_ore], count: 1}
+  seed: 594441413
+  start: configs/starts/h1_ore_corridor.txt
+  env: {OPTIMUS_EQUIPFIX: "1"}
+- uid: m1_melon
+  group: wooden
+  local_id: 133
+  type: craft
+  instruction: Collect 3 melon slices
+  target: {any_of: [melon_slice], count: 3}
+  seed: 594441413
+  start: configs/starts/m1_melon_yard.txt
+  env: {OPTIMUS_EQUIPFIX: "1"}
+# Sandboxes (12-15, user): non-circular rules, every candidate tool given, nothing to craft.
+- uid: sb_sandstone
+  group: stone
+  local_id: 134
+  type: craft
+  instruction: Craft a sandstone
+  target: {any_of: [sandstone], count: 1}
+  seed: 594441413
+  start: configs/starts/sb_sand_box.txt
+  env: {OPTIMUS_EQUIPFIX: "1"}
+- uid: mb_melon
+  group: wooden
+  local_id: 135
+  type: craft
+  instruction: Collect 3 melon slices
+  target: {any_of: [melon_slice], count: 3}
+  seed: 594441413
+  start: configs/starts/mb_melon_box.txt
+  env: {OPTIMUS_EQUIPFIX: "1"}
+# Shovel family (12-15): learn on sand (d0), test on gravel, clay and glass (rule shovel_dig).
+- uid: d0_sand
+  group: stone
+  local_id: 140
+  type: craft
+  instruction: Collect a sand
+  target: {any_of: [sand], count: 1}
+  seed: 594441413
+  start: configs/starts/s1_sand_yard.txt
+  env: {OPTIMUS_EQUIPFIX: "1"}
+- uid: d1_gravel
+  group: stone
+  local_id: 141
+  type: craft
+  instruction: Collect 2 gravel
+  target: {any_of: [gravel, flint], count: 2}
+  seed: 594441413
+  start: configs/starts/d1_gravel_yard.txt
+  env: {OPTIMUS_EQUIPFIX: "1"}
+- uid: d2_clay
+  group: stone
+  local_id: 142
+  type: craft
+  instruction: Collect 4 clay balls
+  target: {any_of: [clay_ball], count: 4}
+  seed: 594441413
+  start: configs/starts/d2_clay_yard.txt
+  env: {OPTIMUS_EQUIPFIX: "1"}
+- uid: d3_glass
+  group: stone
+  local_id: 143
+  type: craft
+  instruction: Smelt a glass
+  target: {any_of: [glass], count: 1}
+  seed: 594441413
+  start: configs/starts/d3_glass_yard.txt
+  env: {OPTIMUS_EQUIPFIX: "1"}
+# Torch rule, transfer to another light source (12-15): no torch, glowstone instead.
+- uid: l1g_iron_ore
+  group: iron
+  local_id: 150
+  type: craft
+  instruction: Mine an iron ore
+  target: {any_of: [iron_ore], count: 1}
+  seed: 594441413
+  start: configs/starts/l1g_glow_corridor.txt
+  env: {OPTIMUS_EQUIPFIX: "1"}
+- uid: l3g_gold
+  group: gold
+  local_id: 151
+  type: craft
+  instruction: Mine a gold ore
+  target: {any_of: [gold_ore], count: 1}
+  seed: 594441413
+  start: configs/starts/l3g_glow_gold.txt
+  env: {OPTIMUS_EQUIPFIX: "1"}

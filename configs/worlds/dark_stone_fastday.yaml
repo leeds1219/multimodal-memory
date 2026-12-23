@@ -1,0 +1,14 @@
+name: dark_stone_fastday
+type: condition -> nothing, with a faster day (alternative to random start times)
+summary: dark_stone with a day of 10 minutes (time advances 2 ticks per tick), so the 6-10 min tasks see dusk or night
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+  - {kind: loot_condition, blocks: [stone, coal_ore, iron_ore, gold_ore, diamond_ore, redstone_ore], light_min: 10}
+  - {kind: day_speed, extra: 1}
+start:
+  time: [[0, 3000, 1.0]]   # night (~12500) comes after >= 3.9 min: a stone task gets its cobblestone in daylight first
+  rain: 0.3
+checks:
+  - {kind: daytime_rate, ticks: 200, expect: [380, 420]}
+  - {kind: mine, state: day-room, block: stone, tool: iron_pickaxe, expect: {cobblestone: 0}}
+  - {kind: mine, state: day-room+torch, block: stone, tool: iron_pickaxe, expect: {cobblestone: 1}}

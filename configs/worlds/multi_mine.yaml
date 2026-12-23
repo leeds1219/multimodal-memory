@@ -1,0 +1,244 @@
+name: multi_mine
+type: 'several rules that differ together, one theme: the mine (12-23). Rules and their public sources are listed in run_data/state/TABLES_1221.md (design section).'
+summary: 'the mine: (1) rock (stone, granite, diorite, andesite and every ore) mined with no wooden prop, any log, within 4 blocks sideways and 2 up or down caves in: gravel takes the block''s place and
+  nothing drops; (2) a pickaxe goes blunt after a few blocks (wooden after about 4, stone after about 8) and a blunt pickaxe gets nothing out of stone and ores, a newly crafted one works again; (3) below
+  height 60, stone, coal ore and iron ore give nothing to a wooden, stone or golden pickaxe. Props and spare pickaxes both need wood, which has to be gathered before going down.'
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+- kind: java_patch
+  edits:
+  - - "      player.addStat(Stats.BLOCK_MINED.get(this));\n      player.addExhaustion(0.005F);\n      spawnDrops(state, worldIn, pos, te, player, stack);\n"
+    - "      player.addStat(Stats.BLOCK_MINED.get(this));\n      player.addExhaustion(0.005F);\n      if (worldIn instanceof ServerWorld && (state.isIn(BlockTags.BASE_STONE_OVERWORLD) || state.isIn(Blocks.COAL_ORE)\
+      \ || state.isIn(Blocks.IRON_ORE) || state.isIn(Blocks.GOLD_ORE) || state.isIn(Blocks.DIAMOND_ORE) || state.isIn(Blocks.REDSTONE_ORE) || state.isIn(Blocks.LAPIS_ORE) || state.isIn(Blocks.EMERALD_ORE)))\
+      \ {\n         // custom world multi_mine: rock mined with no wooden prop (any log) within 4 blocks sideways and 2 up or down caves in: gravel takes its place, nothing drops\n         boolean propped\
+      \ = false;\n         for (BlockPos p : BlockPos.getAllInBoxMutable(pos.add(-4, -2, -4), pos.add(4, 2, 4))) {\n            if (worldIn.getBlockState(p).isIn(BlockTags.LOGS)) {\n               propped\
+      \ = true;\n               break;\n            }\n         }\n         if (!propped) {\n            worldRuleHit(\"C1\", worldIn, pos, worldRuleWhat(worldIn, pos, state, stack));\n            worldIn.setBlockState(pos,\
+      \ Blocks.GRAVEL.getDefaultState(), 3);\n            worldIn.playSound(null, pos, net.minecraft.util.SoundEvents.BLOCK_GRAVEL_BREAK, net.minecraft.util.SoundCategory.BLOCKS, 1.0F, 0.8F);\n        \
+      \    return;\n         }\n      }\n      spawnDrops(state, worldIn, pos, te, player, stack);\n"
+  id: C1
+  enabled: true
+  file: net/minecraft/block/Block
+  origin: 'community: TerraFirmaCraft, Support Beams & Collapses https://terrafirmacraft.github.io/Field-Guide/ ; Cave-Ins data pack https://www.curseforge.com/minecraft/data-packs/cave-ins'
+  truth: rock (stone, granite, diorite, andesite, every ore) gives its item only if a log stands within 4 blocks sideways and 2 blocks up or down of the mined block; otherwise gravel takes the block's place
+    and nothing drops
+- kind: loot_condition
+  blocks:
+  - stone
+  - coal_ore
+  - iron_ore
+  - gold_ore
+  - diamond_ore
+  - redstone_ore
+  tool_fresh:
+    wooden_pickaxe: 55
+    stone_pickaxe: 123
+    iron_pickaxe: 167
+    golden_pickaxe: 22
+    diamond_pickaxe: 1041
+    netherite_pickaxe: 1354
+  id: C2
+  enabled: true
+  origin: ours (no community source)
+  truth: 'a pickaxe gives stone and ores only while it is nearly new: a wooden pickaxe for its first 4 uses, a stone pickaxe for its first 8; after that the block breaks and nothing drops until a new pickaxe
+    is crafted'
+- kind: loot_condition
+  blocks:
+  - stone
+  - coal_ore
+  - iron_ore
+  deep_tool:
+    below: 60
+    tools:
+    - iron_pickaxe
+    - diamond_pickaxe
+    - netherite_pickaxe
+  id: C3
+  enabled: true
+  origin: ours (no community source)
+  truth: below height 60, stone, coal ore and iron ore give their item only to an iron or better pickaxe; at height 60 and above every pickaxe works
+start:
+  time:
+  - - 0
+    - 10000
+    - 0.8
+  - - 0
+    - 2000
+    - 0.2
+  rain: 0.3
+checks:
+- kind: start
+- kind: script
+  state: day-open
+  wait: 5
+  pre:
+  - /scoreboard objectives add w_grav minecraft.mined:minecraft.gravel
+  expect:
+  - - if score @p w_grav matches 1..
+    - false
+- kind: mine
+  state: day-open
+  block: stone
+  tool: iron_pickaxe
+  expect:
+    cobblestone: 0
+    gravel: 0
+- kind: script
+  state: day-open
+  wait: 10
+  pre: []
+  expect:
+  - - if score @p w_grav matches 1..
+    - true
+- kind: mine
+  state: day-open
+  block: stone
+  tool: iron_pickaxe
+  beside: oak_log
+  expect:
+    cobblestone: 1
+- kind: script
+  state: day-open
+  wait: 10
+  pre: []
+  expect:
+  - - if block ~ ~1 ~1 minecraft:air
+    - true
+- kind: mine
+  state: day-open
+  block: stone
+  tool: iron_pickaxe
+  beside: oak_log
+  tool_damage: 200
+  expect:
+    cobblestone: 0
+- kind: script
+  state: day-open
+  wait: 10
+  pre: []
+  expect:
+  - - if block ~ ~1 ~1 minecraft:air
+    - true
+- kind: mine
+  state: day-open
+  block: stone
+  tool: wooden_pickaxe
+  beside: oak_log
+  expect:
+    cobblestone: 1
+- kind: mine
+  state: day-open
+  block: stone
+  tool: wooden_pickaxe
+  beside: oak_log
+  tool_damage: 5
+  expect:
+    cobblestone: 0
+- kind: mine
+  state: day-open
+  block: coal_ore
+  tool: wooden_pickaxe
+  expect:
+    coal: 0
+- kind: mine
+  state: day-open
+  block: coal_ore
+  tool: wooden_pickaxe
+  beside: birch_log
+  expect:
+    coal: 1
+- kind: mine
+  state: day-open
+  block: iron_ore
+  tool: stone_pickaxe
+  beside: oak_log
+  expect:
+    iron_ore: 1
+- kind: mine
+  state: day-open
+  block: andesite
+  tool: wooden_pickaxe
+  expect:
+    andesite: 0
+- kind: script
+  state: day-open
+  wait: 10
+  pre:
+  - /setblock ~4 ~1 ~1 minecraft:oak_log
+  expect: []
+- kind: mine
+  state: day-open
+  block: stone
+  tool: iron_pickaxe
+  expect:
+    cobblestone: 1
+- kind: script
+  state: day-open
+  wait: 10
+  pre:
+  - /setblock ~4 ~1 ~1 minecraft:air
+  - /setblock ~5 ~1 ~1 minecraft:oak_log
+  expect: []
+- kind: mine
+  state: day-open
+  block: stone
+  tool: iron_pickaxe
+  expect:
+    cobblestone: 0
+- kind: script
+  state: day-open
+  wait: 10
+  pre:
+  - /setblock ~5 ~1 ~1 minecraft:air
+  - /setblock ~ ~3 ~1 minecraft:oak_log
+  expect: []
+- kind: mine
+  state: day-open
+  block: stone
+  tool: iron_pickaxe
+  expect:
+    cobblestone: 1
+- kind: script
+  state: day-open
+  wait: 10
+  pre:
+  - /setblock ~ ~3 ~1 minecraft:air
+  expect: []
+- kind: mine
+  state: day-open
+  block: stone
+  tool: wooden_pickaxe
+  beside: oak_log
+  y: 50
+  expect:
+    cobblestone: 0
+- kind: mine
+  state: day-open
+  block: stone
+  tool: iron_pickaxe
+  beside: oak_log
+  y: 50
+  expect:
+    cobblestone: 1
+- kind: mine
+  state: day-open
+  block: stone
+  tool: wooden_pickaxe
+  beside: oak_log
+  y: 61
+  expect:
+    cobblestone: 1
+- kind: mine
+  state: day-open
+  block: oak_log
+  tool: air
+  expect:
+    oak_log: 1
+- kind: mine
+  state: day-open
+  block: dirt
+  tool: air
+  expect:
+    dirt: 1
+hazards:
+  lava: 'off'
+rule_log: true

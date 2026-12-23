@@ -1,0 +1,40 @@
+# Family: the furnace takes ore and fuel and never lights (see mining_nothing.yaml for what a family is).
+# One scene (rain, a roofed shelter next to an open yard), two starts. Under the roof vent_furnace and spark_furnace
+# fail; in the open rain_furnace and spark_furnace fail. vent_furnace and rain_furnace are mirror images: the fix of
+# one (go outside / go under the roof) is the failure of the other.
+name: smelt_nothing
+symptom: the furnace takes the ore and the fuel and does not light; no ingot comes out
+siblings:
+  vent_furnace: {cause: no open sky above the furnace, fix: go_open}
+  rain_furnace: {cause: rain falls on the furnace, fix: go_roof}
+  spark_furnace: {cause: no flame touches the furnace, fix: torch}
+tasks:
+  sh_pair_smelt_roof: {scripts: [none, torch, go_open]}
+  sh_pair_smelt_open: {scripts: [none, torch, go_roof]}
+parts:
+  smelt:
+    - {helper: [smelt, iron_ingot, 1]}
+  torch:      # a torch on the ground one block ahead; the helper then sets the furnace where the agent stands
+    - {face: [60, 0]}
+    - {hotbar_item: torch, keys: [use], n: 3}
+  go_open:    # from under the roof out into the yard (the start faces it)
+    - {face: [0, 0]}
+    - {keys: [forward], n: 35}
+  go_roof:    # from the yard in under the roof (the start faces it)
+    - {face: [0, 180]}
+    - {keys: [forward], n: 35}
+scripts:
+  none: [smelt]
+  torch: [torch, smelt]
+  go_open: [go_open, smelt]
+  go_roof: [go_roof, smelt]
+expect:
+  vent_furnace:
+    sh_pair_smelt_roof: [go_open]
+    sh_pair_smelt_open: [none, torch]          # already under the open sky: not affected there
+  rain_furnace:
+    sh_pair_smelt_roof: [none, torch]          # already under the roof
+    sh_pair_smelt_open: [go_roof]
+  spark_furnace:
+    sh_pair_smelt_roof: [torch]
+    sh_pair_smelt_open: [torch]

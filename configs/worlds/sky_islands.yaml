@@ -1,0 +1,66 @@
+name: sky_islands
+type: 'world composition: floating islands (the built-in floating_islands terrain as the overworld)'
+summary: 'the overworld is an archipelago of floating stone islands over the void, with the usual biomes, trees and ores on and in them: no ground below, islands must be bridged; falling is death. Cue: open sky and void below at spawn'
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+- kind: java_patch
+  source: net/minecraft/world/gen/DimensionSettings
+  edits:
+  - - '   private static final DimensionSettings field_242740_q = func_242745_a(field_242734_c, func_242743_a(new DimensionStructuresSettings(true), false, field_242734_c.getLocation()));'
+    - '   private static final DimensionSettings field_242740_q = func_242745_a(field_242734_c, func_242742_a(new DimensionStructuresSettings(true), Blocks.STONE.getDefaultState(), Blocks.WATER.getDefaultState(), field_242734_c.getLocation(), false, false));  // custom world sky_islands'
+start:
+  time:
+  - - 0
+    - 11000
+    - 1.0
+  rain: 0.0
+checks:
+- kind: count
+  block: oak_log
+  y:
+  - 0
+  - 127
+  r: 32
+  expect: some
+- kind: count
+  block: stone
+  y:
+  - 0
+  - 127
+  r: 32
+  expect: some
+- kind: count
+  block: coal_ore
+  y:
+  - 0
+  - 127
+  r: 32
+  expect: some
+- kind: count
+  block: iron_ore
+  y:
+  - 0
+  - 127
+  r: 32
+  expect: some
+- kind: count
+  block: gold_ore
+  y:
+  - 0
+  - 40
+  r: 32
+  expect: some
+- kind: count
+  block: redstone_ore
+  y:
+  - 0
+  - 20
+  r: 32
+  expect: some
+- kind: count
+  block: diamond_ore
+  y:
+  - 0
+  - 20
+  r: 32
+  expect: some

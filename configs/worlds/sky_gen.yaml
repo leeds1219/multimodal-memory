@@ -1,0 +1,122 @@
+name: sky_gen
+type: 'world composition: void + small island, stone only from a cobblestone generator, ores from generated cobblestone (Classic Skyblock + ore generator idea)'
+summary: 'the overworld is empty void; the player starts on a 7x7 grass island with one oak tree and a chest (lava bucket, 2 ice, 2 saplings, bone meal). There is no stone anywhere: cobblestone comes only from a lava-water generator (melt the ice for water); cobblestone mined with a pickaxe sometimes drops coal, iron ore, gold ore, redstone or a diamond instead.'
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+- kind: java_patch
+  source: net/minecraft/world/gen/DimensionSettings
+  edits:
+  - - '   private static final DimensionSettings field_242740_q = func_242745_a(field_242734_c, func_242743_a(new DimensionStructuresSettings(true), false, field_242734_c.getLocation()));'
+    - '   private static final DimensionSettings field_242740_q = func_242745_a(field_242734_c, func_242742_a(new DimensionStructuresSettings(false), Blocks.AIR.getDefaultState(), Blocks.AIR.getDefaultState(), field_242734_c.getLocation(), false, false));  // custom world: void overworld'
+- kind: loot_table
+  path: blocks/cobblestone
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      conditions:
+      - condition: minecraft:survives_explosion
+      - condition: minecraft:alternative
+        terms:
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:wooden_pickaxe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:stone_pickaxe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:iron_pickaxe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:golden_pickaxe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:diamond_pickaxe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:netherite_pickaxe
+      entries:
+      - type: minecraft:alternatives
+        children:
+        - type: minecraft:item
+          name: minecraft:diamond
+          conditions:
+          - condition: minecraft:random_chance
+            chance: 0.02
+        - type: minecraft:item
+          name: minecraft:redstone
+          conditions:
+          - condition: minecraft:random_chance
+            chance: 0.04
+          functions:
+          - function: minecraft:set_count
+            count:
+              min: 1
+              max: 3
+        - type: minecraft:item
+          name: minecraft:gold_ore
+          conditions:
+          - condition: minecraft:random_chance
+            chance: 0.04
+        - type: minecraft:item
+          name: minecraft:iron_ore
+          conditions:
+          - condition: minecraft:random_chance
+            chance: 0.1
+        - type: minecraft:item
+          name: minecraft:coal
+          conditions:
+          - condition: minecraft:random_chance
+            chance: 0.1
+        - type: minecraft:item
+          name: minecraft:cobblestone
+start:
+  time:
+  - - 0
+    - 11000
+    - 1.0
+  rain: 0.0
+  commands:
+  - /effect give @p minecraft:slow_falling 30 0 true
+  - /tp @p 0.5 70 0.5
+  - /tp @p 0.5 70 0.5
+  - /tp @p 0.5 70 0.5
+  - /tp @p 0.5 70 0.5
+  - /tp @p 0.5 70 0.5
+  - /fill -3 60 -3 3 62 3 minecraft:dirt
+  - /fill -3 63 -3 3 63 3 minecraft:grass_block
+  - /fill 2 64 2 2 68 2 minecraft:oak_log
+  - /fill 0 67 0 4 69 4 minecraft:oak_leaves[persistent=true] replace minecraft:air
+  - /setblock 2 70 2 minecraft:oak_leaves[persistent=true]
+  - /setblock -2 64 -2 minecraft:chest{Items:[{Slot:0b,id:"minecraft:lava_bucket",Count:1b},{Slot:1b,id:"minecraft:ice",Count:2b},{Slot:2b,id:"minecraft:oak_sapling",Count:2b},{Slot:3b,id:"minecraft:bone_meal",Count:4b}]}
+  - /tp @p 0.5 64 0.5
+  - /spawnpoint @p 0 64 0
+  - /setworldspawn 0 64 0
+  - /effect clear @p
+checks:
+- kind: start
+- kind: count
+  block: stone
+  y:
+  - 0
+  - 120
+  r: 32
+  expect: none
+- kind: mine
+  state: day-open
+  block: cobblestone
+  tool: air
+  expect:
+    cobblestone: 0
+- kind: script
+  state: day-open
+  pre:
+  - /scoreboard objectives add w_chk dummy
+  - '/execute store result score #c w_chk run fill -3 64 -3 3 70 3 minecraft:oak_log replace minecraft:oak_log'
+  wait: 2
+  expect:
+  - - if block 2 66 2 minecraft:oak_log
+    - true
+  - - if block -2 64 -2 minecraft:chest
+    - true

@@ -83,20 +83,60 @@ def _log_dir(ctx: dict) -> Path:
 # Global ledger (all processes)
 # ----------------------------------------------------------------------------
 
-def ledger_total(since: float = 0.0) -> float:
+_SCAN = {"path": None, "pos": 0, "total": 0.0, "recent": []}
+
+
+def _ledger_scan() -> None:
+    """Read only the lines appended since the last call (12-21: the whole ledger, 66 MB on the NAS,
+    was re-read before every LLM call and took 2.5-61 s per read when the NAS was slow).
+    Keeps the running total and the rows of the last hour."""
     p = Path(CFG["ledger_path"])
+    if _SCAN["path"] != str(p):
+        _SCAN.update(path=str(p), pos=0, total=0.0, recent=[])
     if not p.exists():
-        return 0.0
-    total = 0.0
-    with open(p) as f:
-        for line in f:
-            try:
-                r = json.loads(line)
-                if r.get("ts", 0) >= since:
-                    total += r["cost"]
-            except (ValueError, KeyError):
-                pass
-    return total
+        return
+    with open(p, "rb") as f:
+        f.seek(0, 2)
+        if f.tell() < _SCAN["pos"]:  # the file was replaced by a shorter one: start over
+            _SCAN.update(pos=0, total=0.0, recent=[])
+        f.seek(_SCAN["pos"])
+        data = f.read()
+    end = data.rfind(b"\n") + 1  # a line still being written is left for the next call
+    for line in data[:end].splitlines():
+        try:
+            r = json.loads(line)
+            c = r["cost"]
+        except (ValueError, KeyError, TypeError):
+            continue
+        _SCAN["total"] += c
+        _SCAN["recent"].append((r.get("ts", 0), c))
+    _SCAN["pos"] += end
+    cut = time.time() - 3700
+    if _SCAN["recent"] and _SCAN["recent"][0][0] < cut - 600:
+        _SCAN["recent"] = [x for x in _SCAN["recent"] if x[0] >= cut]
+
+
+def ledger_total(since: float = 0.0) -> float:
+    """Spend of all processes: everything (since 0), or the rows with ts >= since when since is within
+    the last hour; an older since falls back to one full read."""
+    if since and since < time.time() - 3650:
+        p = Path(CFG["ledger_path"])
+        if not p.exists():
+            return 0.0
+        total = 0.0
+        with open(p) as f:
+            for line in f:
+                try:
+                    r = json.loads(line)
+                    if r.get("ts", 0) >= since:
+                        total += r["cost"]
+                except (ValueError, KeyError):
+                    pass
+        return total
+    _ledger_scan()
+    if not since:
+        return _SCAN["total"]
+    return sum(c for ts, c in _SCAN["recent"] if ts >= since)
 
 
 def stop_file() -> Path:
@@ -131,13 +171,36 @@ _RATE_CACHE = {"t": 0.0, "v": 0.0}
 
 
 def _ledger_append(rec: dict) -> float:
+    """One line per paid call. 12-21: the NAS gave "Input/output error" on this file for minutes at a time. The error
+    came after the line was already written (five retries wrote the same line five times, 20:50), so a failed append
+    is not retried: the file's tail is read for this line's id; only when it is not there (or cannot be read) the
+    line goes to a file on the local disk, to be merged by hand (rows carry "id": drop the ones already present)."""
+    import uuid
     p = Path(CFG["ledger_path"])
-    p.parent.mkdir(parents=True, exist_ok=True)
-    with open(p, "a+") as f:
-        fcntl.flock(f, fcntl.LOCK_EX)
-        f.write(json.dumps(rec) + "\n")
-        f.flush()
-        fcntl.flock(f, fcntl.LOCK_UN)
+    rec = {**rec, "id": uuid.uuid4().hex[:16]}
+    line = json.dumps(rec) + "\n"
+    try:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with open(p, "a+") as f:
+            fcntl.flock(f, fcntl.LOCK_EX)
+            f.write(line)
+            f.flush()
+            fcntl.flock(f, fcntl.LOCK_UN)
+        return rec["cost"]
+    except OSError as e:
+        err = e
+    try:
+        with open(p, "rb") as f:
+            f.seek(0, 2)
+            f.seek(max(0, f.tell() - 262144))
+            if rec["id"].encode() in f.read():
+                return rec["cost"]
+    except OSError:
+        pass
+    fb = Path(os.environ.get("LLM_LEDGER_FALLBACK", "/home/rag/scratch/mm/llm_ledger_fallback.jsonl"))
+    fb.parent.mkdir(parents=True, exist_ok=True)
+    with open(fb, "a") as f:
+        f.write(json.dumps({**rec, "ledger_error": repr(err)[:200]}) + "\n")
     return rec["cost"]
 
 
@@ -229,9 +292,12 @@ class _Completions:
             kw["temperature"] = CFG["default_temperature"]
         if kw.get("max_tokens") is None and CFG.get("default_max_tokens") is not None:
             kw["max_tokens"] = CFG["default_max_tokens"]
+        want_json = kw.pop("json", False)  # the caller wants a JSON object: response_format where the provider takes it
         kw = {k: v for k, v in kw.items() if v is not None}
         method_max_tokens = kw.get("max_tokens")
         kw = self._p.prepare(kw)
+        if want_json and self._p.json_mode:
+            kw["response_format"] = {"type": "json_object"}
 
         with _LOCK:
             spent = _global_spent()

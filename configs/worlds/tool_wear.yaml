@@ -1,0 +1,22 @@
+name: tool_wear
+type: resource quantity (tools wear out fast)
+summary: "tools last about a quarter as long (wood 16 uses, stone 32, iron 64, gold 8, diamond 400): plan for spare pickaxes. Cue: the durability bar under the tool drains visibly and the tool breaks with a sound"
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+  - kind: java_patch
+    source: net/minecraft/item/ItemTier
+    edits:
+      - ["WOOD(0, 59,", "WOOD(0, 16,"]
+      - ["STONE(1, 131,", "STONE(1, 32,"]
+      - ["IRON(2, 250,", "IRON(2, 64,"]
+      - ["DIAMOND(3, 1561,", "DIAMOND(3, 400,"]
+      - ["GOLD(0, 32,", "GOLD(0, 8,"]
+start:
+  time: [[0, 11000, 1.0]]
+  rain: 0.3
+checks:
+  - {kind: start}
+  - {kind: mine, state: day-open, block: stone, tool: wooden_pickaxe, tool_damage: 15, tool_kept: false, expect: {cobblestone: 1}}
+  - {kind: mine, state: day-open, block: stone, tool: wooden_pickaxe, tool_damage: 14, tool_kept: true, expect: {cobblestone: 1}}
+  - {kind: mine, state: day-open, block: iron_ore, tool: stone_pickaxe, tool_damage: 31, tool_kept: false, expect: {iron_ore: 1}}
+  - {kind: mine, state: day-open, block: oak_log, tool: iron_axe, tool_damage: 63, tool_kept: false, expect: {oak_log: 1}}

@@ -1,0 +1,11 @@
+# flint_axe short task (12-17): day, peaceful, a cleared yard: one oak tree 4 blocks ahead, a gravel patch 4 blocks left; empty hands.
+/time set 6000
+/weather clear 1000000
+/difficulty peaceful
+/fill {x-8} {y} {z-8} {x+8} {y+10} {z+8} minecraft:air
+/fill {x-8} {y-1} {z-8} {x+8} {y-1} {z+8} minecraft:grass_block
+/fill {x} {y} {z+4} {x} {y+4} {z+4} minecraft:oak_log
+/fill {x-2} {y+3} {z+2} {x+2} {y+5} {z+6} minecraft:oak_leaves[persistent=true] replace minecraft:air
+/fill {x-5} {y} {z-1} {x-4} {y} {z+1} minecraft:gravel
+/clear @p
+/tp @p {x+0.5} {y} {z+0.5} 0 0

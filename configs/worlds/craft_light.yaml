@@ -1,0 +1,86 @@
+name: craft_light
+type: condition -> nothing (light at the crafting table); cousin of dark_stone (same cause, another action)
+summary: 'a crafting table gives nothing in the dark: the result slot stays empty unless the light just above the table is at least 8 (daylight
+  under the open sky, or a torch next to it). Crafting in the 2x2 inventory grid (planks, sticks, torches, the table itself) works anywhere. At
+  night and underground the agent must light the table first.'
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+- kind: java_patch
+  source: net/minecraft/inventory/container/WorkbenchContainer
+  edits:
+  - - '         updateCraftingResult(this.windowId, p_217069_1_, this.player, this.craftMatrix, this.craftResult);
+
+      '
+    - "         updateCraftingResult(this.windowId, p_217069_1_, this.player, this.craftMatrix, this.craftResult);\n         if (!p_217069_1_.isRemote\
+      \ && p_217069_1_.getLight(p_217069_2_.up()) < 8) { // custom world craft_light: no result in the dark\n            this.craftResult.setInventorySlotContents(0,\
+      \ ItemStack.EMPTY);\n            ((ServerPlayerEntity)this.player).connection.sendPacket(new SSetSlotPacket(this.windowId, 0, ItemStack.EMPTY));\n\
+      \         }\n"
+start:
+  time:
+  - - 0
+    - 10000
+    - 0.8
+  - - 22000
+    - 24000
+    - 0.2
+  rain: 0.3
+checks:
+- kind: start
+- kind: helper
+  state: day-open
+  typ: craft
+  item: wooden_pickaxe
+  give:
+    oak_planks: 3
+    stick: 2
+    crafting_table: 1
+  expect:
+    wooden_pickaxe: 1
+- kind: helper
+  state: day-room
+  typ: craft
+  item: wooden_pickaxe
+  give:
+    oak_planks: 3
+    stick: 2
+    crafting_table: 1
+  expect:
+    wooden_pickaxe: 0
+- kind: helper
+  state: day-room
+  torch_beside: true
+  typ: craft
+  item: wooden_pickaxe
+  give:
+    oak_planks: 3
+    stick: 2
+    crafting_table: 1
+  expect:
+    wooden_pickaxe: 1
+- kind: helper
+  state: night-open
+  typ: craft
+  item: wooden_pickaxe
+  give:
+    oak_planks: 3
+    stick: 2
+    crafting_table: 1
+  expect:
+    wooden_pickaxe: 0
+- kind: helper
+  state: day-room
+  typ: craft
+  item: torch
+  give:
+    coal: 1
+    stick: 1
+  expect:
+    torch: 4
+- kind: mine
+  state: day-room
+  block: iron_ore
+  tool: stone_pickaxe
+  expect:
+    iron_ore: 1
+hazards:
+  lava: 'off'
