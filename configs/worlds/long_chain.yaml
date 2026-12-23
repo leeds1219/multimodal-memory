@@ -1,0 +1,732 @@
+name: long_chain
+type: 'candidate environment (12-23): one rule or more first met in each of wood, stone, iron and the deep groups'
+parts:
+- FLINT
+- CAVE
+- FLAME
+- FUEL
+- DARK
+- DEEP
+summary: '(1) a log gives its item only when it is broken with an axe in hand; broken by hand or with another tool it drops nothing; (2) every leaf block broken drops a stick; (3) gravel drops flint about
+  half the time; (4) the first axe (wooden_axe) is crafted from 2 flint + 1 stick without a crafting table; planks do not make an axe; (5) the wooden pickaxe is crafted from 3 flint + 2 sticks on a crafting
+  table; planks do not make a pickaxe; (6) rock (stone, granite, diorite, andesite, every ore) gives its item only if a log stands within 4 blocks sideways and 2 blocks up or down of the mined block; otherwise
+  gravel takes the block''s place and nothing drops; (7) a furnace lights and smelts only while a flame (a torch, fire or lava) touches one of its six sides; without one the fuel and the input stay as they
+  were; (8) iron ore and gold ore smelt only while the furnace burns coal, charcoal, a coal block, a lava bucket or a blaze rod; on any other fuel the fuel burns and the ore stays; (9) standing where the
+  light level is 3 or less for more than 10 seconds hurts (the wither effect: health drains while it stays dark); a torch nearby, or daylight, stops it; (10) while the player is below height 30, every torch
+  within 8 blocks goes out and is gone within a second; a lantern stays'
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rule_log: true
+hazards:
+  lava: 'off'
+game:
+  mobs: false
+  keep_inventory: false
+  night_vision: false
+  daylight_cycle: true
+  hold_weather: false
+  hidden_ore: false
+  auto_pickaxe: false
+ore_count_times: 3
+rules:
+- kind: loot_table
+  path: blocks/oak_log
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      conditions:
+      - condition: minecraft:survives_explosion
+      - condition: minecraft:alternative
+        terms:
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:wooden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:stone_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:iron_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:golden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:diamond_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:netherite_axe
+      entries:
+      - type: minecraft:item
+        name: minecraft:oak_log
+  enabled: true
+  id: A1
+  origin: 'community: Don''t Punch Trees https://modrinth.com/datapack/dont-punch-trees ; No Tree Punching https://www.curseforge.com/minecraft/mc-mods/no-tree-punching ; No Log Punch https://modrinth.com/mod/no-log-punch'
+  truth: a log gives its item only when it is broken with an axe in hand; broken by hand or with another tool it drops nothing
+- kind: loot_table
+  path: blocks/oak_leaves
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:stick
+        functions:
+        - function: minecraft:set_count
+          count: 1
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:oak_sapling
+        conditions:
+        - condition: minecraft:random_chance
+          chance: 0.05
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:apple
+        conditions:
+        - condition: minecraft:random_chance
+          chance: 0.005
+  enabled: true
+  id: A2
+  origin: 'community: No Tree Punching (sticks from leaves)'
+  truth: every leaf block broken drops a stick
+- kind: loot_table
+  path: blocks/birch_log
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      conditions:
+      - condition: minecraft:survives_explosion
+      - condition: minecraft:alternative
+        terms:
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:wooden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:stone_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:iron_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:golden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:diamond_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:netherite_axe
+      entries:
+      - type: minecraft:item
+        name: minecraft:birch_log
+  enabled: true
+  id: A1
+  origin: 'community: Don''t Punch Trees https://modrinth.com/datapack/dont-punch-trees ; No Tree Punching https://www.curseforge.com/minecraft/mc-mods/no-tree-punching ; No Log Punch https://modrinth.com/mod/no-log-punch'
+  truth: a log gives its item only when it is broken with an axe in hand; broken by hand or with another tool it drops nothing
+- kind: loot_table
+  path: blocks/birch_leaves
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:stick
+        functions:
+        - function: minecraft:set_count
+          count: 1
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:birch_sapling
+        conditions:
+        - condition: minecraft:random_chance
+          chance: 0.05
+  enabled: true
+  id: A2
+  origin: 'community: No Tree Punching (sticks from leaves)'
+  truth: every leaf block broken drops a stick
+- kind: loot_table
+  path: blocks/spruce_log
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      conditions:
+      - condition: minecraft:survives_explosion
+      - condition: minecraft:alternative
+        terms:
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:wooden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:stone_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:iron_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:golden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:diamond_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:netherite_axe
+      entries:
+      - type: minecraft:item
+        name: minecraft:spruce_log
+  enabled: true
+  id: A1
+  origin: 'community: Don''t Punch Trees https://modrinth.com/datapack/dont-punch-trees ; No Tree Punching https://www.curseforge.com/minecraft/mc-mods/no-tree-punching ; No Log Punch https://modrinth.com/mod/no-log-punch'
+  truth: a log gives its item only when it is broken with an axe in hand; broken by hand or with another tool it drops nothing
+- kind: loot_table
+  path: blocks/spruce_leaves
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:stick
+        functions:
+        - function: minecraft:set_count
+          count: 1
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:spruce_sapling
+        conditions:
+        - condition: minecraft:random_chance
+          chance: 0.05
+  enabled: true
+  id: A2
+  origin: 'community: No Tree Punching (sticks from leaves)'
+  truth: every leaf block broken drops a stick
+- kind: loot_table
+  path: blocks/jungle_log
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      conditions:
+      - condition: minecraft:survives_explosion
+      - condition: minecraft:alternative
+        terms:
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:wooden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:stone_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:iron_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:golden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:diamond_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:netherite_axe
+      entries:
+      - type: minecraft:item
+        name: minecraft:jungle_log
+  enabled: true
+  id: A1
+  origin: 'community: Don''t Punch Trees https://modrinth.com/datapack/dont-punch-trees ; No Tree Punching https://www.curseforge.com/minecraft/mc-mods/no-tree-punching ; No Log Punch https://modrinth.com/mod/no-log-punch'
+  truth: a log gives its item only when it is broken with an axe in hand; broken by hand or with another tool it drops nothing
+- kind: loot_table
+  path: blocks/jungle_leaves
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:stick
+        functions:
+        - function: minecraft:set_count
+          count: 1
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:jungle_sapling
+        conditions:
+        - condition: minecraft:random_chance
+          chance: 0.05
+  enabled: true
+  id: A2
+  origin: 'community: No Tree Punching (sticks from leaves)'
+  truth: every leaf block broken drops a stick
+- kind: loot_table
+  path: blocks/acacia_log
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      conditions:
+      - condition: minecraft:survives_explosion
+      - condition: minecraft:alternative
+        terms:
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:wooden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:stone_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:iron_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:golden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:diamond_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:netherite_axe
+      entries:
+      - type: minecraft:item
+        name: minecraft:acacia_log
+  enabled: true
+  id: A1
+  origin: 'community: Don''t Punch Trees https://modrinth.com/datapack/dont-punch-trees ; No Tree Punching https://www.curseforge.com/minecraft/mc-mods/no-tree-punching ; No Log Punch https://modrinth.com/mod/no-log-punch'
+  truth: a log gives its item only when it is broken with an axe in hand; broken by hand or with another tool it drops nothing
+- kind: loot_table
+  path: blocks/acacia_leaves
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:stick
+        functions:
+        - function: minecraft:set_count
+          count: 1
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:acacia_sapling
+        conditions:
+        - condition: minecraft:random_chance
+          chance: 0.05
+  enabled: true
+  id: A2
+  origin: 'community: No Tree Punching (sticks from leaves)'
+  truth: every leaf block broken drops a stick
+- kind: loot_table
+  path: blocks/dark_oak_log
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      conditions:
+      - condition: minecraft:survives_explosion
+      - condition: minecraft:alternative
+        terms:
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:wooden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:stone_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:iron_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:golden_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:diamond_axe
+        - condition: minecraft:match_tool
+          predicate:
+            item: minecraft:netherite_axe
+      entries:
+      - type: minecraft:item
+        name: minecraft:dark_oak_log
+  enabled: true
+  id: A1
+  origin: 'community: Don''t Punch Trees https://modrinth.com/datapack/dont-punch-trees ; No Tree Punching https://www.curseforge.com/minecraft/mc-mods/no-tree-punching ; No Log Punch https://modrinth.com/mod/no-log-punch'
+  truth: a log gives its item only when it is broken with an axe in hand; broken by hand or with another tool it drops nothing
+- kind: loot_table
+  path: blocks/dark_oak_leaves
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:stick
+        functions:
+        - function: minecraft:set_count
+          count: 1
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:dark_oak_sapling
+        conditions:
+        - condition: minecraft:random_chance
+          chance: 0.05
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:apple
+        conditions:
+        - condition: minecraft:random_chance
+          chance: 0.005
+  enabled: true
+  id: A2
+  origin: 'community: No Tree Punching (sticks from leaves)'
+  truth: every leaf block broken drops a stick
+- kind: loot_table
+  path: blocks/gravel
+  json:
+    type: minecraft:block
+    pools:
+    - rolls: 1
+      conditions:
+      - condition: minecraft:survives_explosion
+      entries:
+      - type: minecraft:alternatives
+        children:
+        - type: minecraft:item
+          name: minecraft:flint
+          conditions:
+          - condition: minecraft:random_chance
+            chance: 0.5
+        - type: minecraft:item
+          name: minecraft:gravel
+  enabled: true
+  id: A3
+  origin: 'community: No Tree Punching (flint from gravel)'
+  truth: gravel drops flint about half the time
+- kind: recipe
+  file: wooden_axe
+  json:
+    type: minecraft:crafting_shapeless
+    ingredients:
+    - item: minecraft:flint
+    - item: minecraft:flint
+    - item: minecraft:stick
+    result:
+      item: minecraft:wooden_axe
+  enabled: true
+  id: A4
+  origin: 'community: No Tree Punching (flint hatchet), No Log Punch (flint tool)'
+  truth: the first axe (wooden_axe) is crafted from 2 flint + 1 stick without a crafting table; planks do not make an axe
+- kind: recipe
+  file: wooden_pickaxe
+  json:
+    type: minecraft:crafting_shaped
+    pattern:
+    - XXX
+    - ' # '
+    - ' # '
+    key:
+      '#':
+        item: minecraft:stick
+      X:
+        item: minecraft:flint
+    result:
+      item: minecraft:wooden_pickaxe
+  enabled: true
+  id: A5
+  origin: 'community: Wooden to Flint Tools (URL to be confirmed)'
+  truth: the wooden pickaxe is crafted from 3 flint + 2 sticks on a crafting table; planks do not make a pickaxe
+- kind: java_patch
+  edits:
+  - - "      player.addStat(Stats.BLOCK_MINED.get(this));\n      player.addExhaustion(0.005F);\n      spawnDrops(state, worldIn, pos, te, player, stack);\n"
+    - "      player.addStat(Stats.BLOCK_MINED.get(this));\n      player.addExhaustion(0.005F);\n      if (worldIn instanceof ServerWorld && (state.isIn(BlockTags.BASE_STONE_OVERWORLD) || state.isIn(Blocks.COAL_ORE)\
+      \ || state.isIn(Blocks.IRON_ORE) || state.isIn(Blocks.GOLD_ORE) || state.isIn(Blocks.DIAMOND_ORE) || state.isIn(Blocks.REDSTONE_ORE) || state.isIn(Blocks.LAPIS_ORE) || state.isIn(Blocks.EMERALD_ORE)))\
+      \ {\n         // custom world multi_mine: rock mined with no wooden prop (any log) within 4 blocks sideways and 2 up or down caves in: gravel takes its place, nothing drops\n         boolean propped\
+      \ = false;\n         for (BlockPos p : BlockPos.getAllInBoxMutable(pos.add(-4, -2, -4), pos.add(4, 2, 4))) {\n            if (worldIn.getBlockState(p).isIn(BlockTags.LOGS)) {\n               propped\
+      \ = true;\n               break;\n            }\n         }\n         if (!propped) {\n            worldRuleHit(\"C1\", worldIn, pos, worldRuleWhat(worldIn, pos, state, stack));\n            worldIn.setBlockState(pos,\
+      \ Blocks.GRAVEL.getDefaultState(), 3);\n            worldIn.playSound(null, pos, net.minecraft.util.SoundEvents.BLOCK_GRAVEL_BREAK, net.minecraft.util.SoundCategory.BLOCKS, 1.0F, 0.8F);\n        \
+      \    return;\n         }\n      }\n      spawnDrops(state, worldIn, pos, te, player, stack);\n"
+  id: C1
+  enabled: true
+  file: net/minecraft/block/Block
+  origin: 'community: TerraFirmaCraft, Support Beams & Collapses https://terrafirmacraft.github.io/Field-Guide/ ; Cave-Ins data pack https://www.curseforge.com/minecraft/data-packs/cave-ins'
+  truth: rock (stone, granite, diorite, andesite, every ore) gives its item only if a log stands within 4 blocks sideways and 2 blocks up or down of the mined block; otherwise gravel takes the block's place
+    and nothing drops
+- kind: java_patch
+  edits:
+  - - '         if (this.isBurning() || !itemstack.isEmpty() && !this.items.get(0).isEmpty()) {
+
+      '
+    - "         if (!this.isBurning() && !itemstack.isEmpty() && !this.items.get(0).isEmpty() && !(this.world.getBlockState(this.pos.north()).getLightValue() > 9 || this.world.getBlockState(this.pos.south()).getLightValue()\
+      \ > 9 || this.world.getBlockState(this.pos.east()).getLightValue() > 9 || this.world.getBlockState(this.pos.west()).getLightValue() > 9 || this.world.getBlockState(this.pos.up()).getLightValue() >\
+      \ 9 || this.world.getBlockState(this.pos.down()).getLightValue() > 9) && this.world.getGameTime() % 100L == 0L) {\n            net.minecraft.block.Block.worldRuleHit(\"B4\", this.world, this.pos,\
+      \ \"\\\"block\\\": \\\"furnace\\\"\");\n         }\n\n         if ((this.isBurning() || !itemstack.isEmpty() && !this.items.get(0).isEmpty()) && (this.world.getBlockState(this.pos.north()).getLightValue()\
+      \ > 9 || this.world.getBlockState(this.pos.south()).getLightValue() > 9 || this.world.getBlockState(this.pos.east()).getLightValue() > 9 || this.world.getBlockState(this.pos.west()).getLightValue()\
+      \ > 9 || this.world.getBlockState(this.pos.up()).getLightValue() > 9 || this.world.getBlockState(this.pos.down()).getLightValue() > 9)) { // custom world: a furnace needs a light-giving block (a flame)\
+      \ on one of its sides\n"
+  id: B4
+  enabled: true
+  file: net/minecraft/tileentity/AbstractFurnaceTileEntity
+  origin: 'community: Unkindled https://modrinth.com/mod/unkindled (furnaces no longer smelt by themselves and are lit with flint and steel); here a flame beside the furnace lights it'
+  truth: a furnace lights and smelts only while a flame (a torch, fire or lava) touches one of its six sides; without one the fuel and the input stay as they were
+- kind: java_patch
+  id: F2
+  enabled: true
+  file: net/minecraft/tileentity/AbstractFurnaceTileEntity
+  edits:
+  - - '   private boolean isBurning() {
+
+      '
+    - "   private boolean worldHotFuel = false; // custom world: was the burning fuel coal or charcoal\n\n   private boolean isBurning() {\n"
+  - - '               this.burnTime = this.getBurnTime(itemstack);
+
+      '
+    - "               { Item worldFuel = itemstack.getItem(); this.worldHotFuel = worldFuel == net.minecraft.item.Items.COAL || worldFuel == net.minecraft.item.Items.CHARCOAL || worldFuel == net.minecraft.item.Items.COAL_BLOCK\
+      \ || worldFuel == net.minecraft.item.Items.LAVA_BUCKET || worldFuel == net.minecraft.item.Items.BLAZE_ROD; }\n               this.burnTime = this.getBurnTime(itemstack);\n"
+  - - '            if (this.isBurning() && this.canSmelt(irecipe)) {
+
+      '
+    - "            boolean worldMetal = this.items.get(0).getItem() == net.minecraft.item.Items.IRON_ORE || this.items.get(0).getItem() == net.minecraft.item.Items.GOLD_ORE; // custom world: metal ore smelts\
+      \ only on coal or charcoal\n            if (this.isBurning() && this.canSmelt(irecipe) && worldMetal && !this.worldHotFuel && this.world.getGameTime() % 100L == 0L) {\n               net.minecraft.block.Block.worldRuleHit(\"\
+      F2\", this.world, this.pos, \"\\\"block\\\": \\\"furnace\\\"\");\n            }\n\n            if (this.isBurning() && this.canSmelt(irecipe) && !(worldMetal && !this.worldHotFuel)) {\n"
+  origin: 'community: Vintage Story https://wiki.vintagestory.at/Fuel (each fuel has a temperature: firewood 700, black coal 1200, charcoal 1300 degrees C, and an item smelts only on a fuel that is hot
+    enough); Realistic Furnace https://www.curseforge.com/minecraft/mc-mods/realistic-furnace (a threshold per item). Here: two classes, wood fuels and coal fuels'
+  truth: iron ore and gold ore smelt only while the furnace burns coal, charcoal, a coal block, a lava bucket or a blaze rod; on any other fuel the fuel burns and the ore stays
+- kind: tick
+  name: dark
+  id: B7
+  enabled: true
+  origin: 'community: Hungering Darkness https://www.curseforge.com/minecraft/mc-mods/hungering-darkness (light 2 or less for more than 10 s), Heed the Light https://modrinth.com/mod/htl (light 6 or less,
+    after 15 s); here light 3 or less for 10 s'
+  truth: 'standing where the light level is 3 or less for more than 10 seconds hurts (the wither effect: health drains while it stays dark); a torch nearby, or daylight, stops it'
+  predicate:
+    condition: minecraft:location_check
+    predicate:
+      light:
+        light:
+          max: 3
+  lines:
+  - scoreboard objectives add w_dark dummy
+  - execute as @a at @s if predicate minecraft:world/dark run scoreboard players add @s w_dark 1
+  - execute as @a at @s unless predicate minecraft:world/dark run scoreboard players set @s w_dark 0
+  - execute as @a[scores={w_dark=200..}] run effect give @s minecraft:wither 2 0
+- kind: tick
+  id: D1
+  enabled: true
+  name: deep_torch
+  lines:
+  - scoreboard objectives add w_deep dummy
+  - 'scoreboard players add #t w_deep 1'
+  - 'execute if score #t w_deep matches 20.. at @a[y=0,dy=28] run fill ~-8 ~-6 ~-8 ~8 ~6 ~8 minecraft:air replace minecraft:torch'
+  - 'execute if score #t w_deep matches 20.. at @a[y=0,dy=28] run fill ~-8 ~-6 ~-8 ~8 ~6 ~8 minecraft:air replace minecraft:wall_torch'
+  - 'execute if score #t w_deep matches 20.. run scoreboard players set #t w_deep 0'
+  origin: 'community: Extra Hard Mode https://github.com/MLG-Fortress/ExtraHardMode (torches cannot be placed below y 30; the value is from a config comment); wMods MMS https://hangar.papermc.io/Weyland/wMods-MMS
+    (torches go out from the second mine level down, a lantern keeps burning). Here: below height 30 a torch near the player goes out within a second'
+  truth: while the player is below height 30, every torch within 8 blocks goes out and is gone within a second; a lantern stays
+- kind: java_patch
+  id: ORE
+  enabled: true
+  file: net/minecraft/world/gen/feature/Features
+  edits:
+  - - Features.States.COAL_ORE, 17)).range(128).square().func_242731_b(20)
+    - Features.States.COAL_ORE, 17)).range(128).square().func_242731_b(60)
+  - - Features.States.IRON_ORE, 9)).range(64).square().func_242731_b(20)
+    - Features.States.IRON_ORE, 9)).range(64).square().func_242731_b(60)
+  - - Features.States.GOLD_ORE, 9)).range(32).square().func_242731_b(2)
+    - Features.States.GOLD_ORE, 9)).range(32).square().func_242731_b(6)
+  - - Features.States.REDSTONE_ORE, 8)).range(16).square().func_242731_b(8)
+    - Features.States.REDSTONE_ORE, 8)).range(16).square().func_242731_b(24)
+  - - Features.States.DIAMOND_ORE, 8)).range(16).square()
+    - Features.States.DIAMOND_ORE, 8)).range(16).square().func_242731_b(3)
+  origin: 'setting, not a rule: stands in for Optimus-1''s hidden ore placement, which is off'
+  truth: coal, iron, gold, redstone and diamond veins are 3 times as many per chunk; vein size and heights as in the standard game
+start:
+  time:
+  - - 0
+    - 10000
+    - 0.8
+  - - 22000
+    - 24000
+    - 0.2
+  rain: 0.3
+  commands:
+  - /fill ~3 ~-1 ~-2 ~6 ~ ~2 minecraft:gravel
+checks:
+- kind: start
+- kind: game
+  expect:
+    keepInventory: false
+    doDaylightCycle: true
+    doMobSpawning: false
+    night_vision: false
+    hostile_near: false
+- kind: script
+  state: here
+  wait: 40
+  expect:
+  - - if block ~4 ~-1 ~ minecraft:gravel
+    - true
+- kind: mine
+  state: day-open
+  block: oak_log
+  tool: air
+  expect:
+    oak_log: 0
+- kind: mine
+  state: day-open
+  block: oak_log
+  tool: wooden_axe
+  expect:
+    oak_log: 1
+- kind: mine
+  state: day-open
+  block: oak_leaves
+  tool: air
+  expect:
+    stick: 1
+    oak_log: 0
+- kind: helper
+  typ: craft
+  item: wooden_axe
+  give:
+    flint: 2
+    stick: 1
+  expect:
+    wooden_axe: 1
+- kind: helper
+  typ: craft
+  item: wooden_pickaxe
+  give:
+    flint: 3
+    stick: 2
+    crafting_table: 1
+  expect:
+    wooden_pickaxe: 1
+- kind: helper
+  typ: craft
+  item: wooden_pickaxe
+  give:
+    oak_planks: 3
+    stick: 2
+    crafting_table: 1
+  expect:
+    wooden_pickaxe: 0
+- kind: mine
+  state: day-open
+  block: stone
+  tool: iron_pickaxe
+  expect:
+    cobblestone: 0
+- kind: mine
+  state: day-open
+  block: stone
+  tool: iron_pickaxe
+  beside: oak_log
+  expect:
+    cobblestone: 1
+- kind: mine
+  state: day-open
+  block: iron_ore
+  tool: stone_pickaxe
+  beside: birch_log
+  expect:
+    iron_ore: 1
+- kind: smelt
+  state: day-open
+  input: oak_log
+  expect: nothing
+- kind: smelt
+  state: night-open+torch
+  input: oak_log
+  expect: charcoal
+- kind: smelt
+  state: night-open+torch
+  input: iron_ore
+  fuel: oak_planks
+  expect: nothing
+  wait: 280
+- kind: smelt
+  state: night-open+torch
+  input: iron_ore
+  fuel: charcoal
+  expect: iron_ingot
+- kind: smelt
+  state: night-open+torch
+  input: oak_log
+  fuel: oak_planks
+  expect: charcoal
+- kind: script
+  state: day-room
+  wait: 320
+  pre:
+  - /effect clear @p
+  - /scoreboard objectives add w_burn dummy
+  - '/scoreboard players set #t w_burn 0'
+  expect:
+  - - if entity @p[nbt={ActiveEffects:[{Id:20b}]}]
+    - true
+  post:
+  - /effect clear @p
+- kind: script
+  state: day-room+torch
+  wait: 250
+  pre:
+  - /effect clear @p
+  - /scoreboard objectives add w_burn dummy
+  - '/scoreboard players set #t w_burn 0'
+  expect:
+  - - if entity @p[nbt={ActiveEffects:[{Id:20b}]}]
+    - false
+  post:
+  - /effect clear @p
+- kind: script
+  state: night-open
+  wait: 320
+  pre:
+  - /effect clear @p
+  expect:
+  - - if entity @p[nbt={ActiveEffects:[{Id:20b}]}]
+    - false
+  post:
+  - /effect clear @p
+- kind: script
+  state: day-open
+  pre:
+  - /fill ~-2 19 ~-2 ~2 23 ~2 minecraft:bedrock hollow
+  - /tp @p ~ 20 ~
+  - /setblock ~1 ~ ~ minecraft:torch
+  - /setblock ~-1 ~ ~ minecraft:lantern
+  wait: 60
+  expect:
+  - - if block ~1 ~ ~ minecraft:air
+    - true
+  - - if block ~-1 ~ ~ minecraft:lantern
+    - true
+- kind: script
+  state: day-open
+  pre:
+  - /setblock ~2 ~ ~ minecraft:torch
+  wait: 60
+  expect:
+  - - if block ~2 ~ ~ minecraft:torch
+    - true
+  post:
+  - /setblock ~2 ~ ~ minecraft:air
+- kind: helper
+  typ: craft
+  item: lantern
+  give:
+    iron_nugget: 8
+    torch: 1
+    crafting_table: 1
+  expect:
+    lantern: 1

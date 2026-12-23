@@ -1,0 +1,189 @@
+name: smelter
+type: 'candidate environment (12-23): three rules on the smelting step (flame, fuel, open space); tool wear'
+parts:
+- FLAME
+- FUEL
+- OPEN
+- WEAR
+summary: '(1) a furnace lights and smelts only while a flame (a torch, fire or lava) touches one of its six sides; without one the fuel and the input stay as they were; (2) iron ore and gold ore smelt only
+  while the furnace burns coal, charcoal, a coal block, a lava bucket or a blaze rod; on any other fuel the fuel burns and the ore stays; (3) a furnace smelts only while the block right above it is air;
+  with any block there the fuel burns and the input stays; (4) a tool digs slower the more it is worn: speed falls linearly and is one tenth once one eighth of its durability is used (a wooden pickaxe after
+  about 7 blocks, a stone one after about 15, an iron one after about 28); a new tool is fast again'
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rule_log: true
+hazards:
+  lava: 'off'
+game:
+  mobs: false
+  keep_inventory: false
+  night_vision: false
+  daylight_cycle: true
+  hold_weather: false
+  hidden_ore: false
+  auto_pickaxe: false
+ore_count_times: 3
+rules:
+- kind: java_patch
+  edits:
+  - - '         if (this.isBurning() || !itemstack.isEmpty() && !this.items.get(0).isEmpty()) {
+
+      '
+    - "         if (!this.isBurning() && !itemstack.isEmpty() && !this.items.get(0).isEmpty() && !(this.world.getBlockState(this.pos.north()).getLightValue() > 9 || this.world.getBlockState(this.pos.south()).getLightValue()\
+      \ > 9 || this.world.getBlockState(this.pos.east()).getLightValue() > 9 || this.world.getBlockState(this.pos.west()).getLightValue() > 9 || this.world.getBlockState(this.pos.up()).getLightValue() >\
+      \ 9 || this.world.getBlockState(this.pos.down()).getLightValue() > 9) && this.world.getGameTime() % 100L == 0L) {\n            net.minecraft.block.Block.worldRuleHit(\"B4\", this.world, this.pos,\
+      \ \"\\\"block\\\": \\\"furnace\\\"\");\n         }\n\n         if ((this.isBurning() || !itemstack.isEmpty() && !this.items.get(0).isEmpty()) && (this.world.getBlockState(this.pos.north()).getLightValue()\
+      \ > 9 || this.world.getBlockState(this.pos.south()).getLightValue() > 9 || this.world.getBlockState(this.pos.east()).getLightValue() > 9 || this.world.getBlockState(this.pos.west()).getLightValue()\
+      \ > 9 || this.world.getBlockState(this.pos.up()).getLightValue() > 9 || this.world.getBlockState(this.pos.down()).getLightValue() > 9)) { // custom world: a furnace needs a light-giving block (a flame)\
+      \ on one of its sides\n"
+  id: B4
+  enabled: true
+  file: net/minecraft/tileentity/AbstractFurnaceTileEntity
+  origin: 'community: Unkindled https://modrinth.com/mod/unkindled (furnaces no longer smelt by themselves and are lit with flint and steel); here a flame beside the furnace lights it'
+  truth: a furnace lights and smelts only while a flame (a torch, fire or lava) touches one of its six sides; without one the fuel and the input stay as they were
+- kind: java_patch
+  id: F2
+  enabled: true
+  file: net/minecraft/tileentity/AbstractFurnaceTileEntity
+  edits:
+  - - '   private boolean isBurning() {
+
+      '
+    - "   private boolean worldHotFuel = false; // custom world: was the burning fuel coal or charcoal\n\n   private boolean isBurning() {\n"
+  - - '               this.burnTime = this.getBurnTime(itemstack);
+
+      '
+    - "               { Item worldFuel = itemstack.getItem(); this.worldHotFuel = worldFuel == net.minecraft.item.Items.COAL || worldFuel == net.minecraft.item.Items.CHARCOAL || worldFuel == net.minecraft.item.Items.COAL_BLOCK\
+      \ || worldFuel == net.minecraft.item.Items.LAVA_BUCKET || worldFuel == net.minecraft.item.Items.BLAZE_ROD; }\n               this.burnTime = this.getBurnTime(itemstack);\n"
+  - - '            if (this.isBurning() && this.canSmelt(irecipe)) {
+
+      '
+    - "            boolean worldMetal = this.items.get(0).getItem() == net.minecraft.item.Items.IRON_ORE || this.items.get(0).getItem() == net.minecraft.item.Items.GOLD_ORE; // custom world: metal ore smelts\
+      \ only on coal or charcoal\n            if (this.isBurning() && this.canSmelt(irecipe) && worldMetal && !this.worldHotFuel && this.world.getGameTime() % 100L == 0L) {\n               net.minecraft.block.Block.worldRuleHit(\"\
+      F2\", this.world, this.pos, \"\\\"block\\\": \\\"furnace\\\"\");\n            }\n\n            if (this.isBurning() && this.canSmelt(irecipe) && !(worldMetal && !this.worldHotFuel)) {\n"
+  origin: 'community: Vintage Story https://wiki.vintagestory.at/Fuel (each fuel has a temperature: firewood 700, black coal 1200, charcoal 1300 degrees C, and an item smelts only on a fuel that is hot
+    enough); Realistic Furnace https://www.curseforge.com/minecraft/mc-mods/realistic-furnace (a threshold per item). Here: two classes, wood fuels and coal fuels'
+  truth: iron ore and gold ore smelt only while the furnace burns coal, charcoal, a coal block, a lava bucket or a blaze rod; on any other fuel the fuel burns and the ore stays
+- kind: java_patch
+  id: F3
+  enabled: true
+  file: net/minecraft/tileentity/AbstractFurnaceTileEntity
+  edits:
+  - - '               ++this.cookTime;
+
+      '
+    - "               if (this.world.isAirBlock(this.pos.up())) { // custom world: a furnace smelts only with open space above it\n                  ++this.cookTime;\n               } else if (this.world.getGameTime()\
+      \ % 100L == 0L) {\n                  net.minecraft.block.Block.worldRuleHit(\"F3\", this.world, this.pos, \"\\\"block\\\": \\\"furnace\\\"\");\n               }\n"
+  origin: 'community: Valheim (a smelter stops within seconds when its smoke cannot escape) https://timesaver.gg/blog/valheim-smelter-blast-furnace-guide-kiln-eitr-refinery ; TerraFirmaCraft charcoal forge
+    (the block above must be air) https://terrafirmacraft.github.io/Field-Guide/en_us/metalworking/charcoal_forge.html . Here: the block right above the furnace must be air'
+  truth: a furnace smelts only while the block right above it is air; with any block there the fuel burns and the input stays
+- kind: java_patch
+  id: W1
+  enabled: true
+  file: net/minecraft/entity/player/PlayerEntity
+  edits:
+  - - '      float f = this.inventory.getDestroySpeed(state);
+
+      '
+    - "      float f = this.inventory.getDestroySpeed(state);\n      ItemStack worldTool = this.getHeldItemMainhand(); // custom world: a worn tool digs slower\n      if (f > 1.0F && worldTool.isDamageable()\
+      \ && worldTool.getMaxDamage() > 0) {\n         float worldLeft = Math.max(0.1F, 1.0F - 8.0F * (float)worldTool.getDamage() / (float)worldTool.getMaxDamage());\n         f *= worldLeft;\n         if\
+      \ (worldLeft < 0.3F && !this.world.isRemote && this.world.getGameTime() % 100L == 0L) {\n            net.minecraft.block.Block.worldRuleHit(\"W1\", this.world, this.getPosition(), \"\\\"tool\\\":\
+      \ \\\"worn\\\"\");\n         }\n      }\n"
+  origin: 'community: Durability Speed https://modrinth.com/project/durability-speed (2x when new, falling toward 0x at zero durability); Nayzy''s Combat Realism https://modrinth.com/project/nayzys-combat-realism
+    ; DurabilityPlus https://modrinth.com/plugin/durabilityplusplugin . Here: speed x max(0.1, 1 - 8 x used share), so the slowdown shows within one episode'
+  truth: 'a tool digs slower the more it is worn: speed falls linearly and is one tenth once one eighth of its durability is used (a wooden pickaxe after about 7 blocks, a stone one after about 15, an iron
+    one after about 28); a new tool is fast again'
+- kind: java_patch
+  id: ORE
+  enabled: true
+  file: net/minecraft/world/gen/feature/Features
+  edits:
+  - - Features.States.COAL_ORE, 17)).range(128).square().func_242731_b(20)
+    - Features.States.COAL_ORE, 17)).range(128).square().func_242731_b(60)
+  - - Features.States.IRON_ORE, 9)).range(64).square().func_242731_b(20)
+    - Features.States.IRON_ORE, 9)).range(64).square().func_242731_b(60)
+  - - Features.States.GOLD_ORE, 9)).range(32).square().func_242731_b(2)
+    - Features.States.GOLD_ORE, 9)).range(32).square().func_242731_b(6)
+  - - Features.States.REDSTONE_ORE, 8)).range(16).square().func_242731_b(8)
+    - Features.States.REDSTONE_ORE, 8)).range(16).square().func_242731_b(24)
+  - - Features.States.DIAMOND_ORE, 8)).range(16).square()
+    - Features.States.DIAMOND_ORE, 8)).range(16).square().func_242731_b(3)
+  origin: 'setting, not a rule: stands in for Optimus-1''s hidden ore placement, which is off'
+  truth: coal, iron, gold, redstone and diamond veins are 3 times as many per chunk; vein size and heights as in the standard game
+start:
+  time:
+  - - 0
+    - 10000
+    - 0.8
+  - - 22000
+    - 24000
+    - 0.2
+  rain: 0.3
+checks:
+- kind: start
+- kind: game
+  expect:
+    keepInventory: false
+    doDaylightCycle: true
+    doMobSpawning: false
+    night_vision: false
+    hostile_near: false
+- kind: smelt
+  state: day-open
+  input: oak_log
+  expect: nothing
+- kind: smelt
+  state: night-open+torch
+  input: oak_log
+  expect: charcoal
+- kind: smelt
+  state: night-open+torch
+  input: iron_ore
+  fuel: oak_planks
+  expect: nothing
+  wait: 280
+- kind: smelt
+  state: night-open+torch
+  input: iron_ore
+  fuel: charcoal
+  expect: iron_ingot
+- kind: smelt
+  state: night-open+torch
+  input: oak_log
+  fuel: oak_planks
+  expect: charcoal
+- kind: smelt
+  state: night-open+torch
+  input: oak_log
+  above: cobblestone
+  expect: nothing
+- kind: smelt
+  state: night-open+torch
+  input: oak_log
+  expect: charcoal
+- kind: mine
+  state: day-open
+  block: stone
+  tool: wooden_pickaxe
+  expect:
+    cobblestone: 1
+- kind: mine
+  state: day-open
+  block: stone
+  tool: wooden_pickaxe
+  tool_damage: 8
+  expect:
+    cobblestone: 0
+- kind: mine
+  state: day-open
+  block: stone
+  tool: stone_pickaxe
+  tool_damage: 20
+  expect:
+    cobblestone: 0
+- kind: mine
+  state: day-open
+  block: stone
+  tool: stone_pickaxe
+  tool_damage: 2
+  expect:
+    cobblestone: 1

@@ -1,0 +1,259 @@
+"""Compose candidate environments from a library of rules (12-23).
+
+Each rule is one part with its source, its in-game checks and the sentence of the hand-written world knowledge. An
+environment is a list of rule ids; the composer writes configs/worlds/<env>.yaml (built by setup/build_world.py, checked
+by scripts/check_world.py) and run_data/memory/wk_handwritten_<env>.json.
+
+    python setup/compose_envs.py [--ore N]      # writes every environment of ENVS
+
+Rules taken unchanged from the 12-22 configs (multi_primitive, multi_fire_v2, multi_mine) are read from those files by id.
+Every environment: the standard game except hostile creatures (game: block), ore veins per chunk times N (count only,
+heights as in the standard game), rule log on.
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import json
+import sys
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+W = ROOT / "configs" / "worlds"
+HIT = 'net.minecraft.block.Block.worldRuleHit("{id}", this.world, {pos}, "\\"{k}\\": \\"{v}\\"");'
+
+GAME = {"mobs": False, "keep_inventory": False, "night_vision": False, "daylight_cycle": True, "hold_weather": False,
+        "hidden_ore": False, "auto_pickaxe": False}
+
+
+def old(world: str, ids: tuple) -> list:
+    c = yaml.safe_load((W / f"{world}.yaml").read_text())
+    return [r for r in c["rules"] if r.get("id") in ids and r.get("enabled", True)]
+
+
+def ore_rule(n: int) -> dict:
+    e = [("Features.States.COAL_ORE, 17)).range(128).square().func_242731_b(20)", 20),
+         ("Features.States.IRON_ORE, 9)).range(64).square().func_242731_b(20)", 20),
+         ("Features.States.GOLD_ORE, 9)).range(32).square().func_242731_b(2)", 2),
+         ("Features.States.REDSTONE_ORE, 8)).range(16).square().func_242731_b(8)", 8)]
+    edits = [[a, a.rsplit("(", 1)[0] + f"({c * n})"] for a, c in e]
+    d = "Features.States.DIAMOND_ORE, 8)).range(16).square()"
+    edits.append([d, d + f".func_242731_b({n})"])
+    return {"kind": "java_patch", "id": "ORE", "enabled": True, "file": "net/minecraft/world/gen/feature/Features", "edits": edits,
+            "origin": "setting, not a rule: stands in for Optimus-1's hidden ore placement, which is off",
+            "truth": f"coal, iron, gold, redstone and diamond veins are {n} times as many per chunk; vein size and heights as in the standard game"}
+
+
+WEAR = {"kind": "java_patch", "id": "W1", "enabled": True, "file": "net/minecraft/entity/player/PlayerEntity", "edits": [[
+    "      float f = this.inventory.getDestroySpeed(state);\n",
+    "      float f = this.inventory.getDestroySpeed(state);\n"
+    "      ItemStack worldTool = this.getHeldItemMainhand(); // custom world: a worn tool digs slower\n"
+    "      if (f > 1.0F && worldTool.isDamageable() && worldTool.getMaxDamage() > 0) {\n"
+    "         float worldLeft = Math.max(0.1F, 1.0F - 8.0F * (float)worldTool.getDamage() / (float)worldTool.getMaxDamage());\n"
+    "         f *= worldLeft;\n"
+    "         if (worldLeft < 0.3F && !this.world.isRemote && this.world.getGameTime() % 100L == 0L) {\n"
+    "            " + HIT.format(id="W1", pos="this.getPosition()", k="tool", v="worn") + "\n"
+    "         }\n"
+    "      }\n"]],
+    "origin": "community: Durability Speed https://modrinth.com/project/durability-speed (2x when new, falling toward 0x at zero durability); "
+              "Nayzy's Combat Realism https://modrinth.com/project/nayzys-combat-realism ; DurabilityPlus https://modrinth.com/plugin/durabilityplusplugin . "
+              "Here: speed x max(0.1, 1 - 8 x used share), so the slowdown shows within one episode",
+    "truth": "a tool digs slower the more it is worn: speed falls linearly and is one tenth once one eighth of its durability is used "
+             "(a wooden pickaxe after about 7 blocks, a stone one after about 15, an iron one after about 28); a new tool is fast again"}
+RAIN = {"kind": "java_patch", "id": "W2", "enabled": True, "file": "net/minecraft/entity/player/PlayerEntity", "edits": [[
+    "      if (EffectUtils.hasMiningSpeedup(this)) {\n",
+    "      if (this.world.isRainingAt(this.getPosition().up())) { // custom world: digging in the rain is slower\n"
+    "         f *= 0.15F;\n"
+    "         if (!this.world.isRemote && this.world.getGameTime() % 100L == 0L) {\n"
+    "            " + HIT.format(id="W2", pos="this.getPosition()", k="weather", v="rain") + "\n"
+    "         }\n"
+    "      }\n\n"
+    "      if (EffectUtils.hasMiningSpeedup(this)) {\n"]],
+    "origin": "community: Harsh Rain https://modrinth.com/project/harsh-rain (mining and movement slower in rain without cover; no number on the page). Here: digging speed x 0.15",
+    "truth": "while rain falls on the player (rain, and open sky above), breaking any block takes about seven times as long; under cover or after the rain the speed is normal"}
+FURNACE = "net/minecraft/tileentity/AbstractFurnaceTileEntity"
+FUEL = {"kind": "java_patch", "id": "F2", "enabled": True, "file": FURNACE, "edits": [
+    ["   private boolean isBurning() {\n", "   private boolean worldHotFuel = false; // custom world: was the burning fuel coal or charcoal\n\n   private boolean isBurning() {\n"],
+    ["               this.burnTime = this.getBurnTime(itemstack);\n",
+     "               { Item worldFuel = itemstack.getItem(); this.worldHotFuel = worldFuel == net.minecraft.item.Items.COAL || worldFuel == net.minecraft.item.Items.CHARCOAL || worldFuel == net.minecraft.item.Items.COAL_BLOCK || worldFuel == net.minecraft.item.Items.LAVA_BUCKET || worldFuel == net.minecraft.item.Items.BLAZE_ROD; }\n"
+     "               this.burnTime = this.getBurnTime(itemstack);\n"],
+    ["            if (this.isBurning() && this.canSmelt(irecipe)) {\n",
+     "            boolean worldMetal = this.items.get(0).getItem() == net.minecraft.item.Items.IRON_ORE || this.items.get(0).getItem() == net.minecraft.item.Items.GOLD_ORE; // custom world: metal ore smelts only on coal or charcoal\n"
+     "            if (this.isBurning() && this.canSmelt(irecipe) && worldMetal && !this.worldHotFuel && this.world.getGameTime() % 100L == 0L) {\n"
+     "               " + HIT.format(id="F2", pos="this.pos", k="block", v="furnace") + "\n"
+     "            }\n\n"
+     "            if (this.isBurning() && this.canSmelt(irecipe) && !(worldMetal && !this.worldHotFuel)) {\n"]],
+    "origin": "community: Vintage Story https://wiki.vintagestory.at/Fuel (each fuel has a temperature: firewood 700, black coal 1200, charcoal 1300 degrees C, and an item smelts only on a fuel that is hot enough); "
+              "Realistic Furnace https://www.curseforge.com/minecraft/mc-mods/realistic-furnace (a threshold per item). Here: two classes, wood fuels and coal fuels",
+    "truth": "iron ore and gold ore smelt only while the furnace burns coal, charcoal, a coal block, a lava bucket or a blaze rod; on any other fuel the fuel burns and the ore stays"}
+OPEN = {"kind": "java_patch", "id": "F3", "enabled": True, "file": FURNACE, "edits": [[
+    "               ++this.cookTime;\n",
+    "               if (this.world.isAirBlock(this.pos.up())) { // custom world: a furnace smelts only with open space above it\n"
+    "                  ++this.cookTime;\n"
+    "               } else if (this.world.getGameTime() % 100L == 0L) {\n"
+    "                  " + HIT.format(id="F3", pos="this.pos", k="block", v="furnace") + "\n"
+    "               }\n"]],
+    "origin": "community: Valheim (a smelter stops within seconds when its smoke cannot escape) https://timesaver.gg/blog/valheim-smelter-blast-furnace-guide-kiln-eitr-refinery ; "
+              "TerraFirmaCraft charcoal forge (the block above must be air) https://terrafirmacraft.github.io/Field-Guide/en_us/metalworking/charcoal_forge.html . Here: the block right above the furnace must be air",
+    "truth": "a furnace smelts only while the block right above it is air; with any block there the fuel burns and the input stays"}
+DEEP = {"kind": "tick", "id": "D1", "enabled": True, "name": "deep_torch", "lines": [
+    "scoreboard objectives add w_deep dummy",
+    "scoreboard players add #t w_deep 1",
+    "execute if score #t w_deep matches 20.. at @a[y=0,dy=28] run fill ~-8 ~-6 ~-8 ~8 ~6 ~8 minecraft:air replace minecraft:torch",
+    "execute if score #t w_deep matches 20.. at @a[y=0,dy=28] run fill ~-8 ~-6 ~-8 ~8 ~6 ~8 minecraft:air replace minecraft:wall_torch",
+    "execute if score #t w_deep matches 20.. run scoreboard players set #t w_deep 0"],
+    "origin": "community: Extra Hard Mode https://github.com/MLG-Fortress/ExtraHardMode (torches cannot be placed below y 30; the value is from a config comment); "
+              "wMods MMS https://hangar.papermc.io/Weyland/wMods-MMS (torches go out from the second mine level down, a lantern keeps burning). Here: below height 30 a torch near the player goes out within a second",
+    "truth": "while the player is below height 30, every torch within 8 blocks goes out and is gone within a second; a lantern stays"}
+
+MINE_P = {"kind": "mine", "state": "day-open", "block": "stone"}  # filled per check below
+RULES = {  # id: (rule entries, checks, hand-written sentences)
+    "FLINT": (lambda: old("multi_primitive", ("A1", "A2", "A3", "A4", "A5")), [
+        {"kind": "script", "state": "here", "wait": 40, "expect": [["if block ~4 ~-1 ~ minecraft:gravel", True]]},
+        {"kind": "mine", "state": "day-open", "block": "oak_log", "tool": "air", "expect": {"oak_log": 0}},
+        {"kind": "mine", "state": "day-open", "block": "oak_log", "tool": "wooden_axe", "expect": {"oak_log": 1}},
+        {"kind": "mine", "state": "day-open", "block": "oak_leaves", "tool": "air", "expect": {"stick": 1, "oak_log": 0}},
+        {"kind": "helper", "typ": "craft", "item": "wooden_axe", "give": {"flint": 2, "stick": 1}, "expect": {"wooden_axe": 1}},
+        {"kind": "helper", "typ": "craft", "item": "wooden_pickaxe", "give": {"flint": 3, "stick": 2, "crafting_table": 1}, "expect": {"wooden_pickaxe": 1}},
+        {"kind": "helper", "typ": "craft", "item": "wooden_pickaxe", "give": {"oak_planks": 3, "stick": 2, "crafting_table": 1}, "expect": {"wooden_pickaxe": 0}}],
+        ("multi_primitive", (0, 1, 2, 3))),
+    "BURN": (lambda: old("multi_fire_v2", ("B2", "B3")), [
+        {"kind": "script", "state": "day-open", "pre": ["/scoreboard objectives add w_burn dummy", "/scoreboard players set #t w_burn 0", "/setblock ~2 ~ ~ minecraft:torch"], "wait": 200, "expect": [["if block ~2 ~ ~ minecraft:torch", True]]},
+        {"kind": "script", "state": "day-open", "wait": 100, "expect": [["if block ~2 ~ ~ minecraft:air", True]], "pre": ["/scoreboard players set #t w_burn 1150"]}],
+        ("multi_fire_v2", (0,))),
+    "FLAME": (lambda: old("multi_fire_v2", ("B4",)), [
+        {"kind": "smelt", "state": "day-open", "input": "oak_log", "expect": "nothing", "noflame": True},
+        {"kind": "smelt", "state": "night-open+torch", "input": "oak_log", "expect": "charcoal"}],
+        ("multi_fire_v2", (1,))),
+    "DARK": (lambda: old("multi_fire_v2", ("B7",)), [
+        {"kind": "script", "state": "day-room", "wait": 320, "pre": ["/effect clear @p", "/scoreboard objectives add w_burn dummy", "/scoreboard players set #t w_burn 0"], "expect": [["if entity @p[nbt={ActiveEffects:[{Id:20b}]}]", True]], "post": ["/effect clear @p"]},
+        {"kind": "script", "state": "day-room+torch", "wait": 250, "pre": ["/effect clear @p", "/scoreboard objectives add w_burn dummy", "/scoreboard players set #t w_burn 0"], "expect": [["if entity @p[nbt={ActiveEffects:[{Id:20b}]}]", False]], "post": ["/effect clear @p"]},
+        {"kind": "script", "state": "night-open", "wait": 320, "pre": ["/effect clear @p"], "expect": [["if entity @p[nbt={ActiveEffects:[{Id:20b}]}]", False]], "post": ["/effect clear @p"]}],
+        ("multi_fire_v2", (2,))),
+    "CAVE": (lambda: old("multi_mine", ("C1",)), [
+        {"kind": "mine", "state": "day-open", "block": "stone", "tool": "iron_pickaxe", "expect": {"cobblestone": 0}, "noprop": True},
+        {"kind": "mine", "state": "day-open", "block": "stone", "tool": "iron_pickaxe", "beside": "oak_log", "expect": {"cobblestone": 1}},
+        {"kind": "mine", "state": "day-open", "block": "iron_ore", "tool": "stone_pickaxe", "beside": "birch_log", "expect": {"iron_ore": 1}}],
+        ("multi_mine", (0,))),
+    "WEAR": (lambda: [copy.deepcopy(WEAR)], [
+        {"kind": "mine", "state": "day-open", "block": "stone", "tool": "wooden_pickaxe", "expect": {"cobblestone": 1}},
+        {"kind": "mine", "state": "day-open", "block": "stone", "tool": "wooden_pickaxe", "tool_damage": 8, "expect": {"cobblestone": 0}},
+        {"kind": "mine", "state": "day-open", "block": "stone", "tool": "stone_pickaxe", "tool_damage": 20, "expect": {"cobblestone": 0}},
+        {"kind": "mine", "state": "day-open", "block": "stone", "tool": "stone_pickaxe", "tool_damage": 2, "expect": {"cobblestone": 1}}],
+        ["A tool digs slower the more worn it is. A pickaxe that has mined a few blocks (a wooden one after about 5, a stone one after about 12, an iron one after about 25) is several times slower, and a block attacked for the usual time does not break. "
+         "When mining stops giving blocks although the pickaxe is the right kind, craft a new pickaxe and mine with the new one; carry sticks and material for spare pickaxes."]),
+    "RAIN": (lambda: [copy.deepcopy(RAIN)], [
+        {"kind": "mine", "state": "day-open", "block": "stone", "tool": "wooden_pickaxe", "expect": {"cobblestone": 1}},
+        {"kind": "mine", "state": "day-open-rain", "settle": 150, "block": "stone", "tool": "wooden_pickaxe", "expect": {"cobblestone": 0}},
+        {"kind": "mine", "state": "day-room+torch-rain", "settle": 20, "block": "stone", "tool": "wooden_pickaxe", "expect": {"cobblestone": 1}}],
+        ["Rain slows digging. While rain falls on you, breaking any block takes about seven times as long, so chopping and mining seem to do nothing. "
+         "Work under cover (under the leaves of a tree, under an overhang, or below ground with blocks above your head), or wait until the rain stops."]),
+    "FUEL": (lambda: [copy.deepcopy(FUEL)], [
+        {"kind": "smelt", "state": "day-open", "input": "iron_ore", "fuel": "oak_planks", "expect": "nothing", "wait": 280},
+        {"kind": "smelt", "state": "day-open", "input": "iron_ore", "fuel": "charcoal", "expect": "iron_ingot"},
+        {"kind": "smelt", "state": "day-open", "input": "oak_log", "fuel": "oak_planks", "expect": "charcoal"}],
+        ["Iron ore and gold ore smelt only on coal or charcoal. With logs, planks or sticks as fuel the fuel burns away and the ore stays in the furnace. "
+         "Get coal first (mine coal ore), or make charcoal (smelt a log, with planks as fuel), and use that as the fuel for ore."]),
+    "OPEN": (lambda: [copy.deepcopy(OPEN)], [
+        {"kind": "smelt", "state": "day-open", "input": "oak_log", "above": "cobblestone", "expect": "nothing"},
+        {"kind": "smelt", "state": "day-open", "input": "oak_log", "expect": "charcoal"}],
+        ["A furnace needs open space above it. If any block stands directly on top of the furnace (rock, dirt, a torch), the fuel burns but nothing smelts. "
+         "Place the furnace where the block above it is air, or dig the block above it away; underground, dig one block out of the ceiling above the furnace."]),
+    "DEEP": (lambda: [copy.deepcopy(DEEP)], [
+        {"kind": "script", "state": "day-open", "pre": ["/fill ~-2 19 ~-2 ~2 23 ~2 minecraft:bedrock hollow", "/tp @p ~ 20 ~", "/setblock ~1 ~ ~ minecraft:torch", "/setblock ~-1 ~ ~ minecraft:lantern"], "wait": 60,
+         "expect": [["if block ~1 ~ ~ minecraft:air", True], ["if block ~-1 ~ ~ minecraft:lantern", True]]},
+        {"kind": "script", "state": "day-open", "pre": ["/setblock ~2 ~ ~ minecraft:torch"], "wait": 60, "expect": [["if block ~2 ~ ~ minecraft:torch", True]], "post": ["/setblock ~2 ~ ~ minecraft:air"]},
+        {"kind": "helper", "typ": "craft", "item": "lantern", "give": {"iron_nugget": 8, "torch": 1, "crafting_table": 1}, "expect": {"lantern": 1}}],
+        ["Below height 30 torches do not stay lit: a torch placed there goes out and is gone within a second. A lantern keeps burning at any depth "
+         "(craft: 1 torch surrounded by 8 iron nuggets on a crafting table; 1 iron ingot gives 9 nuggets). Craft a lantern before going below height 30 and place the lantern where you work."]),
+}
+ORDER_NOTE = {
+    ("FLAME", "DARK"): "Because of these rules the order matters: torches need coal or charcoal, and charcoal needs a lit furnace, which needs a flame beside it. So get coal first (coal ore near the surface), craft torches, and only then smelt or go underground.",
+    ("CAVE", "WEAR"): "Props and spare pickaxes both need wood, and there is none underground. Before going down gather enough logs: one or two to place as props, and planks and sticks for the spare pickaxes.",
+}
+ENVS = {  # name: (rule parts, one line on what the combination is for)
+    "flint_age": (["FLINT", "WEAR", "FUEL"], "held item (wood) -> tool wear (stone) -> fuel in the furnace (iron)"),
+    "fading_fire": (["BURN", "FLAME", "DARK", "DEEP"], "a torch is gone for three reasons (time, rain, depth); flame beside the furnace; light"),
+    "hard_rock": (["CAVE", "WEAR", "OPEN"], "two rules on the mining step (prop, wear); the block above the furnace"),
+    "wet_season": (["RAIN", "BURN", "FLAME", "DARK"], "weather on two steps (digging, torches); flame; light"),
+    "deep_mine": (["CAVE", "DARK", "BURN", "DEEP", "FUEL"], "prop and light on the mining step; depth; fuel"),
+    "long_chain": (["FLINT", "CAVE", "FLAME", "FUEL", "DARK", "DEEP"], "one rule or more first met in each of wood, stone, iron and the deep groups"),
+    "smelter": (["FLAME", "FUEL", "OPEN", "WEAR"], "three rules on the smelting step (flame, fuel, open space); tool wear"),
+}
+
+
+def adapt(ch: dict, parts: list) -> dict:
+    """A check of one rule, changed so the other rules of the environment do not decide its outcome."""
+    c = {k: v for k, v in ch.items() if k not in ("noprop", "noflame")}
+    rock = c["kind"] == "mine" and c.get("block") in ("stone", "iron_ore", "coal_ore")
+    if "CAVE" in parts and rock and not ch.get("noprop") and "beside" not in c:
+        c["beside"] = "oak_log"
+    if "FLAME" in parts and c["kind"] == "smelt" and not ch.get("noflame") and "torch" not in c.get("state", ""):
+        c["state"] = "night-open+torch"
+    if "OPEN" in parts and c["kind"] == "smelt" and "torch" in c.get("state", "") and "above" not in c:
+        pass  # the check's torch stands beside the furnace, not on it
+    if "DEEP" in parts and c["kind"] == "script" and "day-room" in c.get("state", ""):
+        pass  # the check room is at the surface
+    return c
+
+
+def statements(parts: list) -> list:
+    out = []
+    for p in parts:
+        s = RULES[p][2]
+        if isinstance(s, tuple):
+            d = json.loads((ROOT / "run_data" / "memory" / f"wk_oracle_cw_{s[0]}.json").read_text())
+            out += [d[i]["statement"] for i in s[1]]
+        else:
+            out += s
+    out += [v for k, v in ORDER_NOTE.items() if all(x in parts for x in k)]
+    return out
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--ore", type=int, default=3)
+    ap.add_argument("--only", default="")
+    a = ap.parse_args()
+    for name, (parts, why) in ENVS.items():
+        if a.only and name not in a.only.split(","):
+            continue
+        rules = [r for p in parts for r in RULES[p][0]()] + [ore_rule(a.ore)]
+        truths = []
+        for r in rules:
+            if r.get("truth") and r["truth"] not in truths and r["id"] != "ORE":
+                truths.append(r["truth"])
+        start = {"time": [[0, 10000, 0.8], [22000, 24000, 0.2]], "rain": 0.3}
+        if "FLINT" in parts:
+            start["commands"] = ["/fill ~3 ~-1 ~-2 ~6 ~ ~2 minecraft:gravel"]
+        checks = [{"kind": "start"}, {"kind": "game", "expect": {"keepInventory": False, "doDaylightCycle": True, "doMobSpawning": False, "night_vision": False, "hostile_near": False}}]
+        checks += [adapt(c, parts) for p in parts for c in RULES[p][1]]
+        cfg = {"name": name, "type": f"candidate environment (12-23): {why}", "parts": parts,
+               "summary": "; ".join(f"({i}) {t}" for i, t in enumerate(truths, 1)),
+               "base_jar": "run_data/infra/mcprec-6.13-saveall.jar", "rule_log": True, "hazards": {"lava": "off"},
+               "game": dict(GAME), "ore_count_times": a.ore, "rules": rules, "start": start, "checks": checks}
+        (W / f"{name}.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False, width=200, allow_unicode=True))
+        wk = [{"statement": s, "situation": "", "action": "", "result": "", "verdict": "Supported", "k": 3, "n": 3,
+               "source": f"hand-written (rules of environment {name})"} for s in statements(parts)]
+        mem = ROOT / "run_data" / "memory"
+        mem.mkdir(parents=True, exist_ok=True)
+        (mem / f"wk_handwritten_{name}.json").write_text(json.dumps(wk, indent=1))
+        print(f"{name}: {len(rules)} rule entries ({', '.join(parts)}), {len(checks)} checks, {len(wk)} hand-written sentences")
+    for n in (1, 3, 6):  # the standard game with the ore count only: to measure N
+        if a.only:
+            break
+        c = yaml.safe_load((W / "standard.yaml").read_text())
+        c["name"] = f"standard_n{n}"
+        c["rules"] = [ore_rule(n)] if n > 1 else []
+        c["ore_count_times"] = n
+        c["start"] = {"time": [[0, 10000, 0.8], [22000, 24000, 0.2]], "rain": 0.3}
+        c["checks"] = c["checks"] + [{"kind": "count", "block": "iron_ore", "y": [5, 60], "r": 32, "expect": ["100..999", "1000..100000"]},
+                                     {"kind": "count", "block": "diamond_ore", "y": [1, 16], "r": 32, "expect": "some"}]
+        (W / f"standard_n{n}.yaml").write_text(yaml.safe_dump(c, sort_keys=False, width=200, allow_unicode=True))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -15,6 +15,8 @@ import argparse, json, os, shutil, subprocess, sys, threading, time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+import paths  # noqa: E402
 PY = paths.PYTHON
 
 

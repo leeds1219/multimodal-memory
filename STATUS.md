@@ -13,6 +13,7 @@
 - 09:05 게임 설정을 world 설정의 `game:` 블록으로 구현(`setup/world_start.py`). 규칙 없는 표준 world `configs/worlds/standard.yaml`에서 게임 안 확인 3/3: 인벤토리 유지 끔, 낮밤 흐름, 날씨 흐름, 몬스터 안 생김, 주변 128칸에 몬스터 없음, 동물은 남음, night vision 없음, 즉시 부활 유지. **아직 게임 안에서 확인 못 한 것**: 숨은 광석 끔과 곡괭이 자동 선택 끔(agent가 도는 에피소드에서만 보임).
 - 09:05 저장 지점에서 다시 시작할 때 시각을 0으로 되돌리던 줄을 `game:`이 있는 world에서는 뺌(낮밤이 흐르면 다시 시작한 에피소드의 시각이 틀어짐).
 - 규칙 추리기(B1): 352행 → 묶음 48개 → 여섯 기준을 지나는 후보 13개, 하나만 걸리는 것 17개. `docs/rules/rules_shortlist.md`.
+- 11:20 [30분 점검] 세션이 한 번 끊겨 새 세션이 이어받음. 돌고 있는 것: `d1_standard_nm`(표준 environment, 기억 없음; 끝난 13개 모두 성공, 나무 10 + 돌 3). rule 부품 10개와 후보 environment 7개를 `setup/compose_envs.py`로 생성(설정 + 사람이 쓴 world knowledge). 게임 안 확인은 `smelter`, `long_chain`부터 시작(`run_data/state/worlds_check/*_1223a`). 옛 `multi_*` 실행의 시뮬레이터 3개가 남아 있음(그대로 둠). `mm_work/multimodal-memory`의 이름 바꾸기(step→tick, turn→step; 116개 파일)는 commit 안 된 채로 멈춰 둠.
 
 ## 멈춘 실행 (A1; 12-23 07:01에 전부 멈춤, 07:22쯤 컨테이너 재시작)
 

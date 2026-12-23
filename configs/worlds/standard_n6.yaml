@@ -1,0 +1,76 @@
+name: standard_n6
+type: 'the standard game with the settings of the new environments and no rule (12-23): the control every environment is compared with'
+summary: 'the /save-all jar unchanged. Game settings (user decisions of 12-23): no hostile creatures, items are lost on death, no night vision, day and night pass, weather changes, no ore placed under the
+  agent, the hand is not changed for the agent.'
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+- kind: java_patch
+  id: ORE
+  enabled: true
+  file: net/minecraft/world/gen/feature/Features
+  edits:
+  - - Features.States.COAL_ORE, 17)).range(128).square().func_242731_b(20)
+    - Features.States.COAL_ORE, 17)).range(128).square().func_242731_b(120)
+  - - Features.States.IRON_ORE, 9)).range(64).square().func_242731_b(20)
+    - Features.States.IRON_ORE, 9)).range(64).square().func_242731_b(120)
+  - - Features.States.GOLD_ORE, 9)).range(32).square().func_242731_b(2)
+    - Features.States.GOLD_ORE, 9)).range(32).square().func_242731_b(12)
+  - - Features.States.REDSTONE_ORE, 8)).range(16).square().func_242731_b(8)
+    - Features.States.REDSTONE_ORE, 8)).range(16).square().func_242731_b(48)
+  - - Features.States.DIAMOND_ORE, 8)).range(16).square()
+    - Features.States.DIAMOND_ORE, 8)).range(16).square().func_242731_b(6)
+  origin: 'setting, not a rule: stands in for Optimus-1''s hidden ore placement, which is off'
+  truth: coal, iron, gold, redstone and diamond veins are 6 times as many per chunk; vein size and heights as in the standard game
+game:
+  mobs: false
+  keep_inventory: false
+  night_vision: false
+  daylight_cycle: true
+  hold_weather: false
+  hidden_ore: false
+  auto_pickaxe: false
+start:
+  time:
+  - - 0
+    - 10000
+    - 0.8
+  - - 22000
+    - 24000
+    - 0.2
+  rain: 0.3
+checks:
+- kind: game
+  expect:
+    keepInventory: false
+    doDaylightCycle: true
+    doWeatherCycle: true
+    doMobSpawning: false
+    doImmediateRespawn: true
+    night_vision: false
+    hostile_near: false
+- kind: mine
+  state: day-open
+  block: stone
+  tool: wooden_pickaxe
+  expect:
+    cobblestone: 1
+- kind: smelt
+  input: iron_ore
+  expect: iron_ingot
+- kind: count
+  block: iron_ore
+  y:
+  - 5
+  - 60
+  r: 32
+  expect:
+  - 100..999
+  - 1000..100000
+- kind: count
+  block: diamond_ore
+  y:
+  - 1
+  - 16
+  r: 32
+  expect: some
+ore_count_times: 6

@@ -1,0 +1,214 @@
+name: wet_season
+type: 'candidate environment (12-23): weather on two steps (digging, torches); flame; light'
+parts:
+- RAIN
+- BURN
+- FLAME
+- DARK
+summary: '(1) while rain falls on the player (rain, and open sky above), breaking any block takes about seven times as long; under cover or after the rain the speed is normal; (2) a placed torch that rain
+  falls on goes out and is gone; a torch under a roof stays; (3) placed torches burn out: once a minute every torch within 16 blocks of the player goes out and is gone; (4) a furnace lights and smelts only
+  while a flame (a torch, fire or lava) touches one of its six sides; without one the fuel and the input stay as they were; (5) standing where the light level is 3 or less for more than 10 seconds hurts
+  (the wither effect: health drains while it stays dark); a torch nearby, or daylight, stops it'
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rule_log: true
+hazards:
+  lava: 'off'
+game:
+  mobs: false
+  keep_inventory: false
+  night_vision: false
+  daylight_cycle: true
+  hold_weather: false
+  hidden_ore: false
+  auto_pickaxe: false
+ore_count_times: 3
+rules:
+- kind: java_patch
+  id: W2
+  enabled: true
+  file: net/minecraft/entity/player/PlayerEntity
+  edits:
+  - - '      if (EffectUtils.hasMiningSpeedup(this)) {
+
+      '
+    - "      if (this.world.isRainingAt(this.getPosition().up())) { // custom world: digging in the rain is slower\n         f *= 0.15F;\n         if (!this.world.isRemote && this.world.getGameTime() %\
+      \ 100L == 0L) {\n            net.minecraft.block.Block.worldRuleHit(\"W2\", this.world, this.getPosition(), \"\\\"weather\\\": \\\"rain\\\"\");\n         }\n      }\n\n      if (EffectUtils.hasMiningSpeedup(this))\
+      \ {\n"
+  origin: 'community: Harsh Rain https://modrinth.com/project/harsh-rain (mining and movement slower in rain without cover; no number on the page). Here: digging speed x 0.15'
+  truth: while rain falls on the player (rain, and open sky above), breaking any block takes about seven times as long; under cover or after the rain the speed is normal
+- kind: java_patch
+  edits:
+  - - '   protected TorchBlock(AbstractBlock.Properties properties, IParticleData particleData) {'
+    - "   public boolean ticksRandomly(BlockState state) {  // custom world dark_stone_rain: rain puts out torches\n      return true;\n   }\n\n   public void randomTick(BlockState state, net.minecraft.world.server.ServerWorld\
+      \ worldIn, BlockPos pos, Random random) {\n      if ((state.isIn(Blocks.TORCH) || state.isIn(Blocks.WALL_TORCH)) && worldIn.isRainingAt(pos.up())) {\n         worldIn.removeBlock(pos, false);\n  \
+      \       worldRuleHit(\"B3\", worldIn, pos, \"\\\"block\\\": \\\"torch\\\"\");\n         worldIn.playSound(null, pos, net.minecraft.util.SoundEvents.BLOCK_FIRE_EXTINGUISH, net.minecraft.util.SoundCategory.BLOCKS,\
+      \ 0.6F, 1.0F);\n         worldIn.spawnParticle(ParticleTypes.LARGE_SMOKE, pos.getX() + 0.5D, pos.getY() + 0.6D, pos.getZ() + 0.5D, 8, 0.1D, 0.1D, 0.1D, 0.0D);\n      }\n   }\n\n   protected TorchBlock(AbstractBlock.Properties\
+      \ properties, IParticleData particleData) {"
+  id: B3
+  enabled: true
+  file: net/minecraft/block/TorchBlock
+  origin: 'community: Vintage Story (weather) , Hardcore Torches https://modrinth.com/mod/hardcore-torches'
+  truth: a placed torch that rain falls on goes out and is gone; a torch under a roof stays
+- kind: tick
+  name: burnout
+  lines:
+  - scoreboard objectives add w_burn dummy
+  - 'scoreboard players add #t w_burn 1'
+  - 'execute if score #t w_burn matches 1200.. at @a run fill ~-16 ~-8 ~-16 ~16 ~8 ~16 minecraft:air replace minecraft:torch'
+  - 'execute if score #t w_burn matches 1200.. at @a run fill ~-16 ~-8 ~-16 ~16 ~8 ~16 minecraft:air replace minecraft:wall_torch'
+  - 'execute if score #t w_burn matches 1200.. run scoreboard players set #t w_burn 0'
+  id: B2
+  enabled: true
+  origin: 'community: TerraFirmaCraft (a torch burns out after 3 days), Vintage Story (48 hours) https://wiki.vintagestory.at/Torch , Hardcore Torches (40 minutes) https://modrinth.com/mod/hardcore-torches
+    ; here 1 minute, and all torches near the player go out together'
+  truth: 'placed torches burn out: once a minute every torch within 16 blocks of the player goes out and is gone'
+- kind: java_patch
+  edits:
+  - - '         if (this.isBurning() || !itemstack.isEmpty() && !this.items.get(0).isEmpty()) {
+
+      '
+    - "         if (!this.isBurning() && !itemstack.isEmpty() && !this.items.get(0).isEmpty() && !(this.world.getBlockState(this.pos.north()).getLightValue() > 9 || this.world.getBlockState(this.pos.south()).getLightValue()\
+      \ > 9 || this.world.getBlockState(this.pos.east()).getLightValue() > 9 || this.world.getBlockState(this.pos.west()).getLightValue() > 9 || this.world.getBlockState(this.pos.up()).getLightValue() >\
+      \ 9 || this.world.getBlockState(this.pos.down()).getLightValue() > 9) && this.world.getGameTime() % 100L == 0L) {\n            net.minecraft.block.Block.worldRuleHit(\"B4\", this.world, this.pos,\
+      \ \"\\\"block\\\": \\\"furnace\\\"\");\n         }\n\n         if ((this.isBurning() || !itemstack.isEmpty() && !this.items.get(0).isEmpty()) && (this.world.getBlockState(this.pos.north()).getLightValue()\
+      \ > 9 || this.world.getBlockState(this.pos.south()).getLightValue() > 9 || this.world.getBlockState(this.pos.east()).getLightValue() > 9 || this.world.getBlockState(this.pos.west()).getLightValue()\
+      \ > 9 || this.world.getBlockState(this.pos.up()).getLightValue() > 9 || this.world.getBlockState(this.pos.down()).getLightValue() > 9)) { // custom world: a furnace needs a light-giving block (a flame)\
+      \ on one of its sides\n"
+  id: B4
+  enabled: true
+  file: net/minecraft/tileentity/AbstractFurnaceTileEntity
+  origin: 'community: Unkindled https://modrinth.com/mod/unkindled (furnaces no longer smelt by themselves and are lit with flint and steel); here a flame beside the furnace lights it'
+  truth: a furnace lights and smelts only while a flame (a torch, fire or lava) touches one of its six sides; without one the fuel and the input stay as they were
+- kind: tick
+  name: dark
+  id: B7
+  enabled: true
+  origin: 'community: Hungering Darkness https://www.curseforge.com/minecraft/mc-mods/hungering-darkness (light 2 or less for more than 10 s), Heed the Light https://modrinth.com/mod/htl (light 6 or less,
+    after 15 s); here light 3 or less for 10 s'
+  truth: 'standing where the light level is 3 or less for more than 10 seconds hurts (the wither effect: health drains while it stays dark); a torch nearby, or daylight, stops it'
+  predicate:
+    condition: minecraft:location_check
+    predicate:
+      light:
+        light:
+          max: 3
+  lines:
+  - scoreboard objectives add w_dark dummy
+  - execute as @a at @s if predicate minecraft:world/dark run scoreboard players add @s w_dark 1
+  - execute as @a at @s unless predicate minecraft:world/dark run scoreboard players set @s w_dark 0
+  - execute as @a[scores={w_dark=200..}] run effect give @s minecraft:wither 2 0
+- kind: java_patch
+  id: ORE
+  enabled: true
+  file: net/minecraft/world/gen/feature/Features
+  edits:
+  - - Features.States.COAL_ORE, 17)).range(128).square().func_242731_b(20)
+    - Features.States.COAL_ORE, 17)).range(128).square().func_242731_b(60)
+  - - Features.States.IRON_ORE, 9)).range(64).square().func_242731_b(20)
+    - Features.States.IRON_ORE, 9)).range(64).square().func_242731_b(60)
+  - - Features.States.GOLD_ORE, 9)).range(32).square().func_242731_b(2)
+    - Features.States.GOLD_ORE, 9)).range(32).square().func_242731_b(6)
+  - - Features.States.REDSTONE_ORE, 8)).range(16).square().func_242731_b(8)
+    - Features.States.REDSTONE_ORE, 8)).range(16).square().func_242731_b(24)
+  - - Features.States.DIAMOND_ORE, 8)).range(16).square()
+    - Features.States.DIAMOND_ORE, 8)).range(16).square().func_242731_b(3)
+  origin: 'setting, not a rule: stands in for Optimus-1''s hidden ore placement, which is off'
+  truth: coal, iron, gold, redstone and diamond veins are 3 times as many per chunk; vein size and heights as in the standard game
+start:
+  time:
+  - - 0
+    - 10000
+    - 0.8
+  - - 22000
+    - 24000
+    - 0.2
+  rain: 0.3
+checks:
+- kind: start
+- kind: game
+  expect:
+    keepInventory: false
+    doDaylightCycle: true
+    doMobSpawning: false
+    night_vision: false
+    hostile_near: false
+- kind: mine
+  state: day-open
+  block: stone
+  tool: wooden_pickaxe
+  expect:
+    cobblestone: 1
+- kind: mine
+  state: day-open-rain
+  settle: 150
+  block: stone
+  tool: wooden_pickaxe
+  expect:
+    cobblestone: 0
+- kind: mine
+  state: day-room+torch-rain
+  settle: 20
+  block: stone
+  tool: wooden_pickaxe
+  expect:
+    cobblestone: 1
+- kind: script
+  state: day-open
+  pre:
+  - /scoreboard objectives add w_burn dummy
+  - '/scoreboard players set #t w_burn 0'
+  - /setblock ~2 ~ ~ minecraft:torch
+  wait: 200
+  expect:
+  - - if block ~2 ~ ~ minecraft:torch
+    - true
+- kind: script
+  state: day-open
+  wait: 100
+  expect:
+  - - if block ~2 ~ ~ minecraft:air
+    - true
+  pre:
+  - '/scoreboard players set #t w_burn 1150'
+- kind: smelt
+  state: day-open
+  input: oak_log
+  expect: nothing
+- kind: smelt
+  state: night-open+torch
+  input: oak_log
+  expect: charcoal
+- kind: script
+  state: day-room
+  wait: 320
+  pre:
+  - /effect clear @p
+  - /scoreboard objectives add w_burn dummy
+  - '/scoreboard players set #t w_burn 0'
+  expect:
+  - - if entity @p[nbt={ActiveEffects:[{Id:20b}]}]
+    - true
+  post:
+  - /effect clear @p
+- kind: script
+  state: day-room+torch
+  wait: 250
+  pre:
+  - /effect clear @p
+  - /scoreboard objectives add w_burn dummy
+  - '/scoreboard players set #t w_burn 0'
+  expect:
+  - - if entity @p[nbt={ActiveEffects:[{Id:20b}]}]
+    - false
+  post:
+  - /effect clear @p
+- kind: script
+  state: night-open
+  wait: 320
+  pre:
+  - /effect clear @p
+  expect:
+  - - if entity @p[nbt={ActiveEffects:[{Id:20b}]}]
+    - false
+  post:
+  - /effect clear @p

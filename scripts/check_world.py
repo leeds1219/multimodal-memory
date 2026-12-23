@@ -171,7 +171,10 @@ def scripted(cfg, env, obs, instruction, mon, ep, logger, **kw):
             inv0 = step(5)
             cmd(f'/setblock {fx} {Y} {fz} minecraft:furnace{{Items:[{{Slot:0b,id:"minecraft:{ch["input"]}",Count:1b}},'
                 f'{{Slot:1b,id:"minecraft:{ch.get("fuel", "coal")}",Count:1b}}],CookTimeTotal:{int(ch.get("cook", 200))}s}}')  # NBT-made furnaces start at 0
+            if ch.get("above"):  # a block right on top of the furnace (a rule on the space above it)
+                cmd(f"/setblock {fx} {Y + 1} {fz} minecraft:{ch['above']}")
             step(int(ch.get("wait", 240)))
+            cmd(f"/setblock {fx} {Y + 1} {fz} minecraft:air")
             cmd(f"/setblock {fx} {Y} {fz} minecraft:air destroy")
             inv1 = step(40)
             cmd("/kill @e[type=item]")
