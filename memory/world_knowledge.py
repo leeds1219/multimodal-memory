@@ -81,10 +81,15 @@ def lines(items) -> str:
         for k in items or [])
 
 
+NOTE_GIVEN = ("\n\nRules of this world, written by a person who knows the world. Each says what an action does "
+              "in a situation, and what to do about it.\n{items}")
+
+
 def prompt_text(items) -> str:
     """The agent's view: the Supported statements, then the Generalized rule marked as not tested itself."""
     s = supported(items)
     g = [k for k in items or [] if k.get("verdict") == "Generalized"]
     text = "\n".join([f"- {k['statement']}" for k in s] +
                      [f"- Generalized from the items above, not tested itself: {k['statement']}" for k in g])
-    return NOTE.format(items=text) if s else ""
+    given = s and all(str(k.get("source", "")).startswith("hand-written") for k in s)  # setup/compose_envs.py
+    return (NOTE_GIVEN if given else NOTE).format(items=text) if s else ""

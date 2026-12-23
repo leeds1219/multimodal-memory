@@ -167,7 +167,7 @@ RULE_LOG_PATCH = {"kind": "java_patch", "file": "net/minecraft/block/Block", "ed
          if (rule.length < 2 || !java.util.Arrays.asList(rule[1].split(",")).contains(name)) {
             continue;
          }
-         LootContext.Builder b = (new LootContext.Builder((ServerWorld)w)).withRandom(w.rand).withParameter(LootParameters.field_237457_g_, Vector3d.copyCentered(pos)).withParameter(LootParameters.TOOL, stack).withParameter(LootParameters.BLOCK_STATE, state).withNullableParameter(LootParameters.THIS_ENTITY, player).withNullableParameter(LootParameters.BLOCK_ENTITY, te);
+         LootContext.Builder b = (new LootContext.Builder((ServerWorld)w)).withRandom(new java.util.Random(pos.toLong())).withParameter(LootParameters.field_237457_g_, Vector3d.copyCentered(pos)).withParameter(LootParameters.TOOL, stack).withParameter(LootParameters.BLOCK_STATE, state).withNullableParameter(LootParameters.THIS_ENTITY, player).withNullableParameter(LootParameters.BLOCK_ENTITY, te);
          if (((ServerWorld)w).getServer().getLootTableManager().getLootTableFromLocation(new net.minecraft.util.ResourceLocation("minecraft", "world/probe/" + rule[0].toLowerCase())).generate(b.build(net.minecraft.loot.LootParameterSets.BLOCK)).isEmpty()) {
             worldRuleHit(rule[0], w, pos, worldRuleWhat(w, pos, state, stack));
          }

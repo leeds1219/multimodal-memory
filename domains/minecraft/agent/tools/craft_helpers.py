@@ -1,5 +1,6 @@
 """Tool: Optimus-1's own scripted helpers, equip / craft / smelt (the "equip", "craft", "smelt" commands).
-Kept as released: their quirks (e.g. equipping with a full hotbar drops a stack) are part of what an agent meets.
+Kept as released for the old worlds: their quirks (e.g. equipping with a full hotbar drops a stack) are part of what an
+agent meets there. MM_TOOLS=ours (environments with a game: block): see ours().
 OPTIMUS_EQUIPFIX=1 (world variant): equip does not drop anything; see equip_nodrop."""
 from __future__ import annotations
 
@@ -37,7 +38,93 @@ def equip_nodrop(h, target_item: str):
     return True, None
 
 
-def run(ctl, typ: str, item: str, n: int, tag: str) -> str:
+PICKAXES = ("diamond_pickaxe", "iron_pickaxe", "stone_pickaxe", "golden_pickaxe", "wooden_pickaxe")
+
+
+def ours() -> bool:
+    """MM_TOOLS=ours (12-23, environments with a game: block): the commands are ours where the released helpers kept the
+    agent from acting on a condition. equip drops nothing (equip_nodrop); smelt burns the fuel the agent names and
+    makes nothing by itself (smelt_ours); place puts a block down (place)."""
+    return os.environ.get("MM_TOOLS") == "ours"
+
+
+def smelt_ours(h, target: str, n: int, fuel: str):
+    """The released smelt, changed in three ways. (1) The fuel is the item the agent names: one piece per item
+    smelted; the released helper chose it (coal, else charcoal it first made itself from a log on planks, else planks
+    or logs). (2) The furnace is taken back with whatever pickaxe the agent has; the released helper needed a wooden
+    pickaxe and, with it in the first hotbar slot, left the furnace screen open. (3) No pickaxe: the furnace stays
+    where it is and the outcome says so. As released: the furnace is put on the block the agent stands on."""
+    import json
+    try:
+        h._null_action(1)
+        if h.info["isGuiOpen"]:
+            h._call_func("inventory")
+        h._assert(fuel, 'name the fuel: {"type": "smelt", "item": ..., "n": ..., "fuel": "<item id>"}')
+        with open(os.path.join(h.recipe_path, target + ".json")) as file:
+            recipe = json.load(file)
+        labels = h.get_labels()
+        h._assert(h.find_in_inventory(labels, "^" + fuel + "$") or h.find_in_inventory(labels, fuel),
+                  f'missing material: {{"{fuel}": 1}}')
+        h.open_furnace_wo_recipe()
+        find = h.find_in_inventory
+
+        def find_fuel(labels, item, item_type="item", path=None):  # smelting_once asks for its fuel as a tag
+            if item == "__fuel__":
+                return find(labels, fuel)
+            return find(labels, item, item_type, path)
+        h.find_in_inventory = find_fuel
+        try:
+            h.smelting_once(target, recipe, target_num=n, fuels="__fuel__")
+        finally:
+            h.find_in_inventory = find
+        labels = h.get_labels()
+        pick = next((p for p in PICKAXES if h.find_in_inventory(labels, p)), None)
+        if pick:
+            inv = h.find_in_inventory(labels, pick)
+            if inv != "inventory_0":
+                if labels["inventory_0"]["type"] != "none":
+                    for i in range(2):
+                        del labels["resource_" + str(i)]
+                    h.pull_item_all(h.crafting_slotpos, "inventory_0", h.find_in_inventory(labels, "none"))
+                h.pull_item(h.crafting_slotpos, inv, "inventory_0", 1)
+        h._call_func("inventory")
+        h.current_gui_type, h.crafting_slotpos = None, "none"
+        h.resource_record = {f"resource_{x}": {"type": "none", "quantity": 0} for x in range(2)}
+        if not pick:
+            return True, "the furnace stays on the block where you stood: no pickaxe to take it back"
+        h.return_furnace()
+    except AssertionError as e:
+        return False, str(e)
+    return True, None
+
+
+def place(ctl, item: str, tag: str) -> str:
+    """Our command: put one `item` on the ground one block in front of the agent, at foot level. The item goes to the
+    hand (equip), the view turns down to the ground in front (pitch 60), "use" is pressed once. Placed or not is read
+    from the inventory count."""
+    import numpy as np
+    from inventory import inv_counts
+    out = run(ctl, "equip", item, 1, tag)
+    if out != "done":
+        return out
+    before = inv_counts(ctl.obs).get(item, 0)
+    a = ctl.noop()
+    a["camera"] = np.asarray([60.0 - float(ctl.prev["pitch"]), 0.0], dtype=np.float32)
+    ctl.step(a, tag)
+    for _ in range(2):
+        a = ctl.noop()
+        a["use"] = np.array(1)
+        ctl.step(a, tag)
+        for _ in range(4):
+            ctl.step(ctl.noop(), tag)
+        if inv_counts(ctl.obs).get(item, 0) < before:
+            return "done"
+    return "failed: not placed (nothing to place it on, or no room, in front of you)"
+
+
+def run(ctl, typ: str, item: str, n: int, tag: str, fuel: str = "") -> str:
+    if typ == "place":
+        return place(ctl, item, tag)
     from optimus1.helper import Helper
 
     class Proxy:  # helper steps go through Controller.step (logged, timed, checked)
@@ -56,16 +143,19 @@ def run(ctl, typ: str, item: str, n: int, tag: str) -> str:
                             (ctl._helper.smelt_helper, "smelt")):
                 hh.recipe_path = os.path.join(rp, sub)
                 hh.all_recipes = [f[:-5] for f in os.listdir(hh.recipe_path)]
-        if os.environ.get("OPTIMUS_EQUIPFIX") == "1":
+        if os.environ.get("OPTIMUS_EQUIPFIX") == "1" or ours():
             eh = ctl._helper.equip_helper
             eh.equip_item = lambda target: equip_nodrop(eh, target)
     ctl.env.can_change_hotbar = ctl.env.can_open_inventory = True
     try:
         task = f"{typ} {item}"
         ctl._helper.reset(task, None, None, None)
-        done, info = ctl._helper.step(task, (item, n))
+        if typ == "smelt" and ours():
+            done, info = smelt_ours(ctl._helper.smelt_helper, item, n, fuel)
+        else:
+            done, info = ctl._helper.step(task, (item, n))
     except Exception as e:  # time limit or script error
         done, info = False, repr(e)[:120]
     finally:
         ctl.env.can_change_hotbar = ctl.env.can_open_inventory = False
-    return "done" if done else f"failed: {info}"
+    return ("done" + (f" ({info})" if info else "")) if done else f"failed: {info}"

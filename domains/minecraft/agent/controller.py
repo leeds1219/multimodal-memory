@@ -97,8 +97,9 @@ class Controller:
         typ = cmd.get("type")
         if typ == "steve":
             return steve1_policy.run(self, cmd.get("prompt"), cmd.get("steps"), tag)
-        if typ in ("equip", "craft", "smelt"):
-            return craft_helpers.run(self, typ, str(cmd.get("item", "")).strip(), int(cmd.get("n", 1) or 1), tag)
+        if typ in ("equip", "craft", "smelt") or (typ == "place" and craft_helpers.ours()):
+            return craft_helpers.run(self, typ, str(cmd.get("item", "")).strip(), int(cmd.get("n", 1) or 1), tag,
+                                     fuel=str(cmd.get("fuel", "") or "").strip())
         if typ == "keys":
             return keys.run(self, cmd, tag)
         return f"unknown command {typ!r}"
@@ -110,13 +111,31 @@ class Controller:
         return (f"Height y={s['pos'][1]:.0f} (sea level is y=63). Position relative to start: dx={s['pos'][0] - x0:+.1f} (east), "
                 f"dy={s['pos'][1] - y0:+.1f} (up), dz={s['pos'][2] - z0:+.1f} (south). Facing yaw {s['yaw']:.0f} "
                 f"(0 = south, 90 = west, -90 = east, 180 = north), pitch {s['pitch']:.0f}. Health {s['hp']}/20. "
-                + self.light() + self.hand() + f"Inventory: {json.dumps(inv)}.")
+                + self.light() + self.sky() + self.hand() + f"Inventory: {json.dumps(inv)}.")
+
+    def sky(self):
+        """MM_OBS=full (environments with a game: block, 12-23): the other properties the game reports with every
+        observation, as reported and not chosen by rule: sky light, whether the sky is visible, rain, sun brightness,
+        food and air. Equal for all rows of an environment."""
+        if os.environ.get("MM_OBS") != "full":
+            return ""
+        loc = (self.obs or {}).get("location_stats") or {}
+        life = (self.obs or {}).get("life_stats") or {}
+        out = []
+        for name, src, key, fmt in (("Sky light", loc, "sky_light_level", "{:.0f}"), ("Sky visible", loc, "can_see_sky", "b"),
+                                    ("Raining", loc, "is_raining", "b"), ("Sun brightness", loc, "sun_brightness", "{:.2f}"),
+                                    ("Food", life, "food", "{:.0f}/20"), ("Air", life, "air", "{:.0f}/300")):
+            if key not in src:
+                continue
+            v = f(src[key])
+            out.append(f"{name} {('yes' if v else 'no') if fmt == 'b' else fmt.format(v)}")
+        return (", ".join(out) + ". ") if out else ""
 
     def light(self):
         """OPTIMUS_VLM_LIGHT=1: the light level the game reports where the agent stands, as the turn rows of the log
         have it; off by default, so that episodes without it stay comparable."""
         loc = (self.obs or {}).get("location_stats") or {}
-        if os.environ.get("OPTIMUS_VLM_LIGHT") != "1" or "light_level" not in loc:
+        if (os.environ.get("OPTIMUS_VLM_LIGHT") != "1" and os.environ.get("MM_OBS") != "full") or "light_level" not in loc:
             return ""
         return f"Light level where you stand {f(loc['light_level']):.0f} (0 = dark, 15 = full daylight). "
 
@@ -125,7 +144,7 @@ class Controller:
         what the game reports about the item in the main hand, as the step log has it (hand, hand_damage,
         hand_maxDamage): its type and every number reported with it. Off by default, so that episodes without it
         stay comparable."""
-        if os.environ.get("OPTIMUS_VLM_HAND") != "1":
+        if os.environ.get("OPTIMUS_VLM_HAND") != "1" and os.environ.get("MM_OBS") != "full":
             return ""
         mh = ((self.obs or {}).get("equipped_items") or {}).get("mainhand")
         if not hasattr(mh, "items"):

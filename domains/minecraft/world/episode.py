@@ -168,6 +168,8 @@ def main() -> int:
                     with open_dict(cfg_):
                         cfg_["commands"] = OmegaConf.create(world_start.reset_commands(game, replay=bool(side)))
                     os.environ["MM_HIDDEN_ORE"] = "1" if game["hidden_ore"] else "0"
+                    os.environ["MM_TOOLS"] = "ours"  # equip without the drop, smelt with a named fuel, place (tools/craft_helpers.py)
+                    os.environ["MM_OBS"] = "full"  # the state line shows every property the game reports (controller.describe)
                     os.environ["MM_AUTO_PICKAXE"] = "1" if game["auto_pickaxe"] else "0"
                     world_info.update(game=game)
             om.register_custom_env(cfg_)

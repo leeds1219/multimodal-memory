@@ -66,13 +66,16 @@ class _Env:
     def __init__(self, env):
         object.__setattr__(self, "_env", env)
         object.__setattr__(self, "_ore", os.environ.get("MM_HIDDEN_ORE", "1") == "1")
+        patched = False
         if os.environ.get("MM_AUTO_PICKAXE", "1") != "1":  # world `game: {auto_pickaxe: false}`: the hand stays as it is
             e = env
             while e is not None:
                 if "find_best_pickaxe" in dir(type(e)):
                     e.find_best_pickaxe = lambda: None
+                    patched = True
                     break
                 e = getattr(e, "env", None)
+        print(f"[game] in effect: hidden_ore={self._ore} auto_pickaxe={'off' if patched else 'on'} obs={os.environ.get('MM_OBS', 'short')}", flush=True)
 
     def __getattr__(self, k):
         return getattr(self._env, k)
@@ -132,7 +135,7 @@ class VLMAgent(Controller):
         extras.refresh(self.opts)  # World Knowledge read live: what other loops added since shows from this turn on
         plan, reached = self.opts.get("plan"), self.opts.get("plan_reached", [])
         subgoal = planner.subgoal_text(plan, reached) if plan else P.NO_SUBGOAL
-        out = P.SYSTEM.format(task=self.task, subgoal=subgoal, commands="\n".join([P.CMD_KEYS, P.CMD_STEVE, P.CMD_HELPERS]))
+        out = P.SYSTEM.format(task=self.task, subgoal=subgoal, commands="\n".join([P.CMD_KEYS, P.CMD_STEVE, P.CMD_HELPERS_OURS if os.environ.get("MM_TOOLS") == "ours" else P.CMD_HELPERS]))
         if plan:
             out += planner.note(plan, reached)
         if self.opts.get("ore_hint"):
@@ -288,7 +291,7 @@ def run_task(cfg, env, obs, instruction, mon, ep: Path, logger, target: str | No
                 tf.flush()
                 if me is not None:
                     typ = cmd.get("type") if isinstance(cmd, dict) else None
-                    failed = f"{typ} {outcome}" if typ in ("craft", "smelt", "equip") and str(outcome).startswith("failed") else None
+                    failed = f"{typ} {outcome}" if typ in ("craft", "smelt", "equip", "place") and str(outcome).startswith("failed") else None
                     seg = agent.rows[t_start:agent.t]
                     me.after_turn({"turn": n, "cmd": json.dumps(cmd), "outcome": outcome, "effect": eff}, frame, seg,
                                   agent.prev, inv1, agent.t, any(r.get("died") for r in seg), failed)

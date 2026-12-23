@@ -12,7 +12,7 @@
                   animal_near (within 128 blocks, after 200 ticks), compared to `expect`
      start        (first check, with --world-start) the day time the episode began with, read back by bisection;
                   compared after the run with the seeded start episode.py recorded in result.json (OPTIMUS_WORLD_CFG)
-     helper       the agent's own scripted craft/smelt tool (Optimus-1 helper via craft_helpers.run, with this world's
+     helper       the agent's own command (craft, smelt with `fuel`, equip, place; `before`: [[typ, item, n], ...] run first), with this world's
                   helper recipes): clear the inventory, `give` items, run `typ item n`, compare the items gained to `expect`
      effect_in    stand in `block` (placed at the feet) for `wait` ticks: does the player have potion effect id `effect`
      script       `pre` commands (relative ~ coordinates are the agent's), wait `wait` ticks, then each [condition, bool] in
@@ -76,11 +76,13 @@ def scripted(cfg, env, obs, instruction, mon, ep, logger, **kw):
         inv1 = step(5).get("emerald", 0)
         return inv1 > inv0
 
-    start_time = None
+    start_time = daylight_seen = None
     if wcfg.get("checks") and wcfg["checks"][0]["kind"] == "start" and os.environ.get("OPTIMUS_WORLD_CFG"):
-        cmd("/gamerule doDaylightCycle false")
         cmd("/scoreboard objectives add w_chk dummy")
-        cmd("/execute store result score #t w_chk run time query daytime")
+        cmd("/execute store result score #t w_chk run time query daytime")  # the time is stored first: reading the rule takes ticks
+        cmd("/execute store result score #g w_chk run gamerule doDaylightCycle")
+        daylight_seen = marker("if score #g w_chk matches 1")  # read before the next line switches the cycle off
+        cmd("/gamerule doDaylightCycle false")
         lo, hi = 0, 23999
         while lo < hi:
             mid = (lo + hi) // 2
@@ -95,6 +97,8 @@ def scripted(cfg, env, obs, instruction, mon, ep, logger, **kw):
         for rule in ("keepInventory", "doDaylightCycle", "doWeatherCycle", "doMobSpawning", "doImmediateRespawn"):
             cmd(f"/execute store result score #g w_chk run gamerule {rule}")
             game_seen[rule] = marker("if score #g w_chk matches 1")
+        if daylight_seen is not None:  # the start check above already switched the cycle off
+            game_seen["doDaylightCycle"] = daylight_seen
         game_seen["night_vision"] = marker("if entity @p[nbt={ActiveEffects:[{Id:16b}]}]")
         step(200)  # creatures that spawned before the reset commands ran would still be here
         game_seen["hostile_near"] = any(marker(f"if entity @e[type=minecraft:{m},distance=..128]")
@@ -222,7 +226,11 @@ def scripted(cfg, env, obs, instruction, mon, ep, logger, **kw):
             for it, n in (ch.get("give") or {}).items():
                 cmd(f"/give @p minecraft:{it} {n}")
             inv0 = step(20)
-            out = craft_helpers.run(Controller(env, cfg, 10 ** 6, logger.info), ch["typ"], ch["item"], int(ch.get("n", 1)), "check")
+            ctl = Controller(env, cfg, 10 ** 6, logger.info)
+            ctl.step(env.noop_action(), "check")  # the controller's own view of the state (pitch for place)
+            pre = [craft_helpers.run(ctl, t, it, int(k), "check") for t, it, k in ch.get("before") or []]  # the agent's commands first
+            out = craft_helpers.run(ctl, ch["typ"], ch["item"], int(ch.get("n", 1)), "check", fuel=ch.get("fuel", ""))
+            row["before"] = pre
             inv1 = step(20)
             cmd("/kill @e[type=item]")
             if ch.get("torch_beside"):

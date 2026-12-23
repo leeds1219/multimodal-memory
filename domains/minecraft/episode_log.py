@@ -58,9 +58,9 @@ def _cmd_short(c) -> str:
     if typ == "steve":
         return f"steve {c.get('prompt')!r} x{c.get('steps')}"
     if typ in ("craft", "smelt"):
-        return f"{typ} {c.get('item')} {c.get('n', 1)}"
-    if typ == "equip":
-        return f"equip {c.get('item')}"
+        return f"{typ} {c.get('item')} {c.get('n', 1)}" + (f" fuel {c['fuel']}" if c.get("fuel") else "")
+    if typ in ("equip", "place"):
+        return f"{typ} {c.get('item')}"
     return json.dumps(c)[:80]
 
 

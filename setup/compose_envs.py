@@ -125,7 +125,10 @@ RULES = {  # id: (rule entries, checks, hand-written sentences)
         ("multi_fire_v2", (0,))),
     "FLAME": (lambda: old("multi_fire_v2", ("B4",)), [
         {"kind": "smelt", "state": "day-open", "input": "oak_log", "expect": "nothing", "noflame": True},
-        {"kind": "smelt", "state": "night-open+torch", "input": "oak_log", "expect": "charcoal"}],
+        {"kind": "smelt", "state": "night-open+torch", "input": "oak_log", "expect": "charcoal"},
+        # the agent's own commands: smelt puts the furnace under the agent; place puts the torch one block in front
+        {"kind": "helper", "typ": "smelt", "item": "charcoal", "fuel": "oak_planks", "give": {"furnace": 1, "oak_log": 1, "oak_planks": 4, "wooden_pickaxe": 1, "torch": 1}, "expect": {"charcoal": 0}, "noflame": True},
+        {"kind": "helper", "typ": "smelt", "item": "charcoal", "fuel": "oak_planks", "before": [["place", "torch", 1]], "give": {"furnace": 1, "oak_log": 1, "oak_planks": 4, "wooden_pickaxe": 1, "torch": 1}, "expect": {"charcoal": 1, "torch": -1}, "noflame": True}],
         ("multi_fire_v2", (1,))),
     "DARK": (lambda: old("multi_fire_v2", ("B7",)), [
         {"kind": "script", "state": "day-room", "wait": 320, "pre": ["/effect clear @p", "/scoreboard objectives add w_burn dummy", "/scoreboard players set #t w_burn 0"], "expect": [["if entity @p[nbt={ActiveEffects:[{Id:20b}]}]", True]], "post": ["/effect clear @p"]},
@@ -135,7 +138,8 @@ RULES = {  # id: (rule entries, checks, hand-written sentences)
     "CAVE": (lambda: old("multi_mine", ("C1",)), [
         {"kind": "mine", "state": "day-open", "block": "stone", "tool": "iron_pickaxe", "expect": {"cobblestone": 0}, "noprop": True},
         {"kind": "mine", "state": "day-open", "block": "stone", "tool": "iron_pickaxe", "beside": "oak_log", "expect": {"cobblestone": 1}},
-        {"kind": "mine", "state": "day-open", "block": "iron_ore", "tool": "stone_pickaxe", "beside": "birch_log", "expect": {"iron_ore": 1}}],
+        {"kind": "mine", "state": "day-open", "block": "iron_ore", "tool": "stone_pickaxe", "beside": "birch_log", "expect": {"iron_ore": 1}},
+        {"kind": "helper", "typ": "place", "item": "oak_log", "give": {"oak_log": 2}, "expect": {"oak_log": -1}}],
         ("multi_mine", (0,))),
     "WEAR": (lambda: [copy.deepcopy(WEAR)], [
         {"kind": "mine", "state": "day-open", "block": "stone", "tool": "wooden_pickaxe", "expect": {"cobblestone": 1}},
@@ -153,7 +157,11 @@ RULES = {  # id: (rule entries, checks, hand-written sentences)
     "FUEL": (lambda: [copy.deepcopy(FUEL)], [
         {"kind": "smelt", "state": "day-open", "input": "iron_ore", "fuel": "oak_planks", "expect": "nothing", "wait": 280},
         {"kind": "smelt", "state": "day-open", "input": "iron_ore", "fuel": "charcoal", "expect": "iron_ingot"},
-        {"kind": "smelt", "state": "day-open", "input": "oak_log", "fuel": "oak_planks", "expect": "charcoal"}],
+        {"kind": "smelt", "state": "day-open", "input": "oak_log", "fuel": "oak_planks", "expect": "charcoal"},
+        # the agent's own smelt command burns the fuel the agent names and makes no charcoal by itself
+        {"kind": "helper", "typ": "smelt", "item": "iron_ingot", "fuel": "oak_planks", "give": {"furnace": 1, "iron_ore": 1, "oak_log": 2, "oak_planks": 6, "stone_pickaxe": 1, "torch": 1}, "expect": {"iron_ingot": 0}},
+        {"kind": "helper", "typ": "smelt", "item": "iron_ingot", "fuel": "coal", "give": {"furnace": 1, "iron_ore": 1, "coal": 2, "stone_pickaxe": 1, "torch": 1}, "expect": {"iron_ingot": 1}},
+        {"kind": "helper", "typ": "smelt", "item": "iron_ingot", "give": {"furnace": 1, "iron_ore": 1, "coal": 2, "stone_pickaxe": 1, "torch": 1}, "expect": {"iron_ingot": 0}}],
         ["Iron ore and gold ore smelt only on coal or charcoal. With logs, planks or sticks as fuel the fuel burns away and the ore stays in the furnace. "
          "Get coal first (mine coal ore), or make charcoal (smelt a log, with planks as fuel), and use that as the fuel for ore."]),
     "OPEN": (lambda: [copy.deepcopy(OPEN)], [
@@ -195,6 +203,8 @@ def adapt(ch: dict, parts: list) -> dict:
         c["beside"] = "oak_log"
     if "FLAME" in parts and c["kind"] == "smelt" and not ch.get("noflame") and "torch" not in c.get("state", ""):
         c["state"] = "night-open+torch"
+    if "FLAME" in parts and c["kind"] == "helper" and c.get("typ") == "smelt" and not ch.get("noflame"):
+        c["before"] = [["place", "torch", 1]]
     if "OPEN" in parts and c["kind"] == "smelt" and "torch" in c.get("state", "") and "above" not in c:
         pass  # the check's torch stands beside the furnace, not on it
     if "DEEP" in parts and c["kind"] == "script" and "day-room" in c.get("state", ""):
@@ -217,13 +227,15 @@ def statements(parts: list) -> list:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ore", type=int, default=3)
+    ap.add_argument("--ore", type=int, default=1, help="ore veins per chunk times N; 1 = the real game")
     ap.add_argument("--only", default="")
+    ap.add_argument("--suffix", default="", help="added to every name written, so that a new version does not replace files a running batch uses")
     a = ap.parse_args()
     for name, (parts, why) in ENVS.items():
         if a.only and name not in a.only.split(","):
             continue
-        rules = [r for p in parts for r in RULES[p][0]()] + [ore_rule(a.ore)]
+        rules = [r for p in parts for r in RULES[p][0]()] + ([ore_rule(a.ore)] if a.ore > 1 else [])
+        key, name = name, name + a.suffix
         truths = []
         for r in rules:
             if r.get("truth") and r["truth"] not in truths and r["id"] != "ORE":
@@ -235,26 +247,28 @@ def main() -> int:
         checks += [adapt(c, parts) for p in parts for c in RULES[p][1]]
         cfg = {"name": name, "type": f"candidate environment (12-23): {why}", "parts": parts,
                "summary": "; ".join(f"({i}) {t}" for i, t in enumerate(truths, 1)),
-               "base_jar": "run_data/infra/mcprec-6.13-saveall.jar", "rule_log": True, "hazards": {"lava": "off"},
+               "base_jar": "run_data/infra/mcprec-6.13-saveall.jar", "rule_log": True, "hazards": {"lava": "on"},
                "game": dict(GAME), "ore_count_times": a.ore, "rules": rules, "start": start, "checks": checks}
         (W / f"{name}.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False, width=200, allow_unicode=True))
         wk = [{"statement": s, "situation": "", "action": "", "result": "", "verdict": "Supported", "k": 3, "n": 3,
-               "source": f"hand-written (rules of environment {name})"} for s in statements(parts)]
+               "source": f"hand-written (rules of environment {key})"} for s in statements(parts)]
         mem = ROOT / "run_data" / "memory"
         mem.mkdir(parents=True, exist_ok=True)
         (mem / f"wk_handwritten_{name}.json").write_text(json.dumps(wk, indent=1))
+        name = key
         print(f"{name}: {len(rules)} rule entries ({', '.join(parts)}), {len(checks)} checks, {len(wk)} hand-written sentences")
     for n in (1, 3, 6):  # the standard game with the ore count only: to measure N
-        if a.only:
+        if a.only and "standard" not in a.only.split(","):
             break
         c = yaml.safe_load((W / "standard.yaml").read_text())
-        c["name"] = f"standard_n{n}"
+        c["name"] = f"standard_n{n}{a.suffix}"
         c["rules"] = [ore_rule(n)] if n > 1 else []
         c["ore_count_times"] = n
         c["start"] = {"time": [[0, 10000, 0.8], [22000, 24000, 0.2]], "rain": 0.3}
+        c["hazards"] = {"lava": "on"}
         c["checks"] = c["checks"] + [{"kind": "count", "block": "iron_ore", "y": [5, 60], "r": 32, "expect": ["100..999", "1000..100000"]},
                                      {"kind": "count", "block": "diamond_ore", "y": [1, 16], "r": 32, "expect": "some"}]
-        (W / f"standard_n{n}.yaml").write_text(yaml.safe_dump(c, sort_keys=False, width=200, allow_unicode=True))
+        (W / f"standard_n{n}{a.suffix}.yaml").write_text(yaml.safe_dump(c, sort_keys=False, width=200, allow_unicode=True))
     return 0
 
 
