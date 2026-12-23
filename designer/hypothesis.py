@@ -1,9 +1,13 @@
-"""The Designer, step 2: one hypothesis at one failure point (designer/terms.py "Hypothesis"): S, A and R in the
-words of the log, the change the agent is given, and the prediction (when, what) the rollouts are judged by. A retry
-at the same failure point gets that point's experiment record. The statement goes to World Knowledge with its
-verdict.
+"""The Designer, step 2: one hypothesis at one failure point (designer/terms.py "Hypothesis"): the situation and action
+under which the agent gains the failure point's item, in the words of the log, the change the agent is given, and the
+prediction (when, what) the rollouts are judged by. A retry at the same failure point gets that point's experiment
+record; the gains of the item in this timeline and in earlier episodes come as <gains>. The hypothesis sentence goes to
+World Knowledge with its verdict (stored under "statement").
 """
 from __future__ import annotations
+
+import json
+import re
 
 from llm_json import ask_json
 from terms import COMMANDS_INPUT, KNOWLEDGE_LINES, MILESTONES_INPUT, PLAN_INPUT, tagged, terms
@@ -11,63 +15,67 @@ from terms import COMMANDS_INPUT, KNOWLEDGE_LINES, MILESTONES_INPUT, PLAN_INPUT,
 HEAD = """You are the Designer. You propose one hypothesis at one failure point of a failed attempt at a {domain}
 task, and the experiment that tests it.
 
-""" + terms("Episode", "Attempt", "Timeline", "Milestone", "Turn row", "Failure point", "Kinds of failure point",
-            "World Knowledge", "Restart point", "Rollout", "Window", "Hypothesis", "Change", "Prediction",
+""" + terms("Episode", "Attempt", "Timeline", "Milestone", "Turn row", "Failure point", "Gain", "World Knowledge", "Restart point", "Rollout", "Window", "Hypothesis", "Change", "Prediction",
             "Experiment record") + """
 
 Input:
 - <task>: the task, one line.
 """ + COMMANDS_INPUT + "\n" + MILESTONES_INPUT + """
 - <failure_point>: the failure point to work on, one field per line:
-    turn: T<turn>
-    kind: <mismatch | missed response | ignored knowledge | judgment>
-    decision: <what the agent decided, and what it believed then>
-    shown: <what the log shows instead; for judgment, the better choice>
-    knowledge: <the Supported item of World Knowledge it went against, or empty>
-    evidence: <the turn rows that show it>
+    milestone: <item> <count>
+    held: <how many the agent held at the timeline end>
+    segment: <n>, T<first>-T<last>
 - <restart>: the restart point, one line:
     step <step> (after T<turn>), window <window steps> steps, y <height>, inventory: <item> <n>, <item> <n>, ...
-- <log>: the timeline the failure point is in, in the same layout as the failure point search: segment
-  headings, turn rows and markers for episodes replayed from a save. Two more markers show where the
-  restart point and the failure point are:
+- <log>: the timeline the failure point is in: segment headings, turn rows and markers for episodes
+  replayed from a save. One more marker shows where the restart point is:
     -- Restart point: the experiment starts here --
-    -- Failure point: T<turn> --
-- <knowledge>: the World Knowledge, one hypothesis per line (may be empty):
+- <knowledge>: the World Knowledge, one entry per block (may be empty):
 """ + KNOWLEDGE_LINES + """
 - <record>: the experiment record of this failure point, one experiment per block (may be empty):
-    hypothesis: <in S, doing A leads to R>
+    hypothesis: <in this situation, doing this action leads to this result>
     change: start <...>; do <...>; stop <...>
     prediction: when <...>; what <...>
-    verdict: <Refuted | Not reached>
-    observed: <what the log of each rollout showed>"""
+    verdict: <Refuted | Not reached | Unclear: the result followed in too few rollouts to hold>
+    observed: <what the log of each rollout showed>
+- <gains>: gains of the failure point's item, in this timeline and in earlier episodes, newest first,
+  each with the turn rows before it, up to the previous gain (may be empty):
+    == <this timeline | earlier episode of <task>> ==
+    <turn rows before the gain>
+    <turn row of the gain>"""
 
 WORK = """
 
 Write, in this order:
-1. hypothesis: S, A and R, filled by the kind of the failure point:
-   - mismatch: S is the state at the failure point, A its command, R the unexpected result that came;
-     the hypothesis says this result is a rule, not chance;
-   - missed response: S is the state after the unexpected result, A the command the agent should have
-     sent then, R the result that command should give;
-   - ignored knowledge: S is the state at the failure point, A what the knowledge says to do, R what
-     doing it in this situation gives;
-   - judgment: S is the state at the failure point, A the better choice, R the result it should give.
-   Within the window, the agent must be able to meet S and do A. A hypothesis whose test needs longer
-   than the window is the wrong hypothesis: pick an S and A that come sooner. It must not
-   be in <knowledge> or <record>, unless an observation there shows what is different; then say what is
-   different.
-2. change: start, what to do, stop, using <commands>. It brings the agent to S and has it do A. The agent
-   is given the change, not the hypothesis or the prediction.
+1. hypothesis: the situation and action under which the agent gains the failure point's item, and
+   the result "gain <item>". Read <gains> first: what held at the gains (the height, what was held, the
+   commands before them), and what did not hold in the turns of <log> of the failure point's segment,
+   where the agent fell short of the milestone. When <gains> is empty, use <log> and your own knowledge.
+   Within the window, the agent must be able to meet the situation and do the action. A hypothesis whose
+   test needs longer than the window is the wrong hypothesis: pick a situation and action that come
+   sooner. It must not be in <knowledge> or <record>, unless an observation there shows what is
+   different; then say what is different.
+2. change: start, what to do, stop, using <commands>. It brings the agent to the situation and has it do
+   the action. The agent is given the change, not the hypothesis or the prediction.
 3. plan: the few steps of the change only; after it the agent goes on with the task on its own.
-4. prediction: when and what. If <record> has a verdict Not reached, pick an S and A the agent will meet
-   sooner.
+4. prediction: when and what. If <record> has a verdict Not reached, pick a situation and action the
+   agent will meet sooner.
+
+Output:
+- hypothesis: string, one sentence: in this situation, doing this action leads to this result
+- situation: string, only the conditions the result depends on, in the words of the log
+- action: string, the command or short sequence of commands, each as its type and main argument
+- result: string, "gain <item>" with the failure point's item
+- change: object with start (string, a situation, not a turn number), do (string), stop (string)
+- plan: string, the few steps of the change
+- prediction: object with when (string) and what (string)
+- differs_from: string, the <knowledge> entry, <record> experiment or <gains> rows it draws on or revises
+  and how, or "" when none
 
 Answer with JSON only:
-{{"hypothesis": {{"situation": "...", "action": "...", "result": "..."}},
- "statement": "<one sentence: in S, doing A leads to R>",
+{{"hypothesis": "...", "situation": "...", "action": "...", "result": "...",
  "change": {{"start": "...", "do": "...", "stop": "..."}}, "plan": "...",
- "prediction": {{"when": "...", "what": "..."}},
- "differs_from": "<the item of <knowledge> or <record> it revises and how, or empty>"}}"""
+ "prediction": {{"when": "...", "what": "..."}}, "differs_from": "..."}}"""
 
 
 def propose_system(vocab, plan: bool) -> str:
@@ -75,8 +83,9 @@ def propose_system(vocab, plan: bool) -> str:
 
 
 def fp_lines(fp: dict) -> str:
-    return "\n".join([f"turn: T{fp['turn']}"] + [f"{k}: {fp.get(k, '')}" for k in
-                                                 ("kind", "decision", "shown", "knowledge", "evidence")])
+    n, first, last = fp["segment"]
+    return "\n".join([f"milestone: {fp['milestone'][0]} {fp['milestone'][1]}", f"held: {fp['held']}",
+                      f"segment: {n}, " + (f"T{first}-T{last}" if first is not None else "no turns yet")])
 
 
 def change_text(c) -> str:
@@ -91,21 +100,248 @@ def record_lines(record: list) -> str:
 
 
 def propose(task: str, commands: str, milestones: str, fp: dict, restart: str, log_text: str, knowledge: str,
-            record: list, plan: str | None, events: list, vocab, attempts: int = 3) -> dict | None:
-    """{hypothesis {situation, action, result}, statement, change {start, do, stop}, plan, prediction {when, what},
-    differs_from}; an unparsable answer is asked again, up to `attempts` calls; None if none parses."""
+            record: list, plan: str | None, events: list, vocab, gains: str = "", attempts: int = 3,
+            untried_on: bool = True, common_sense: bool = False, differences: str = "",
+            other_side: bool = False) -> dict | None:
+    """{hypothesis {situation, action, result}, statement (the hypothesis sentence), change {start, do, stop}, plan,
+    prediction {when, what}, differs_from}; `gains` the <gains> rows. An answer not as Output specifies is asked again,
+    up to `attempts` calls; None if none is."""
     user = tagged(task=task, commands=commands, milestones=milestones, failure_point=fp_lines(fp), restart=restart,
-                  log=log_text, knowledge=knowledge, record=record_lines(record), plan=plan)
+                  log=log_text, knowledge=knowledge, record=record_lines(record), gains=gains, plan=plan)
+    system = propose_system(vocab, bool(plan))
+    if differences:  # what the frames showed at the gains and not at the turns that fell short (designer/contrast.py)
+        user += "\n\n" + tagged(differences=differences)
+        system += DIFFERENCES + (OTHER_SIDE.format() if other_side else "")
+    refuted = any(e.get("verdict") == "Refuted" for e in record)  # the prior's own guess failed here first
+    left = untried(restart, log_text, record, knowledge) if untried_on and refuted and not gains.strip() else []
+    if left:  # no gain to contrast: try what the failed attempt never used (problem 27)
+        user += "\n\n" + tagged(untried=", ".join(left))
+        system += UNTRIED
+    if common_sense and refuted and not gains.strip():  # the log's own words ran out: general knowledge may name the cause
+        system += COMMON_SENSE
     for _ in range(attempts):
-        out = ask_json(propose_system(vocab, bool(plan)), user, events, "propose")
-        try:
-            h, c, p = out["hypothesis"], out["change"], out["prediction"]
-            hyp = {"hypothesis": {k: str(h[k]) for k in ("situation", "action", "result")},
-                   "statement": str(out["statement"]), "change": {k: str(c[k]) for k in ("start", "do", "stop")},
-                   "plan": str(out.get("plan", "")), "prediction": {k: str(p[k]) for k in ("when", "what")},
-                   "differs_from": str(out.get("differs_from", ""))}
-        except (TypeError, KeyError):
-            continue
-        if hyp["statement"].strip() and all(hyp["hypothesis"].values()):
-            return hyp
+        out = ask_json(system, user, events, "propose")
+        if valid(out) and (not (other_side and differences) or valid_other(out.get("other_side"))):
+            return {"hypothesis": {k: out[k].strip() for k in ("situation", "action", "result")},
+                    "statement": out["hypothesis"].strip(),
+                    "change": {k: out["change"][k].strip() for k in ("start", "do", "stop")},
+                    "plan": out["plan"], "prediction": {k: out["prediction"][k].strip() for k in ("when", "what")},
+                    "differs_from": out.get("differs_from", ""), **other(out)}
     return None
+
+
+DIFFERENCES = """
+
+- <differences>: what differed between the gains and the turns of the failure point's segment that
+  worked on the world and fell short of the milestone, one per line. A line that starts with a field
+  name comes from the agent's state in all those turns: the field's values at the gains and at the turns
+  that fell short did not overlap. The fields are the height, what the agent held, and the other values
+  the game reports where the agent stands (light is the light level of the turn rows); a gain is read at
+  the step the item came in, a turn that fell short over the steps it held attack. The other lines are what the camera frames of a sample of those turns
+  showed; no field of a turn row carries these. When the item was never gained, the gains are the turns
+  of the segment where the same kind of command brought another item in. A difference in the place where
+  the agent acts, in the thing it acts on or in what it holds may be the condition the result depends
+  on. The situation must include, as a condition, the first difference that no experiment of <record>
+  tested, in words the agent can act on (for a number, the side of the gap the gains lay on); the change
+  first brings it about with <commands> (go where it holds, or make it hold where the agent is with what
+  it holds or can make), then does the action. Lines that name the same field and the same side are one
+  difference seen on several items. When the difference was seen on other items than the failure
+  point's item (that item was never gained), make the hypothesis about one of those items, the one the
+  agent meets soonest from the restart point: the action is the kind of command its gains came from and
+  the result is "gain <that item>", not the failure point's item. Whether the failure point's item
+  depends on the same condition is a later hypothesis. A line that starts with "nothing to compare
+  with" does not come from a comparison: the work never gave the item, and the line names something that
+  was the same in the turns that fell short and that the agent could make different. It is a candidate
+  like the other lines, taken in the order the lines stand in: the hypothesis is that with it changed the same work gives the
+  failure point's item; the situation names the changed state, and the change first brings that state
+  about with <commands> at the place of the work (the set-up), then does the working commands of the
+  turns that fell short. The work must act on the same kind of thing as in those turns: name that thing
+  in the situation and in the action as the rows and frames of those turns show it, have the change
+  first get to such a thing the way <log> got there, do the set-up at that thing, and give as the
+  prediction's "when" the first time the agent does the work on that thing after the set-up. Work on
+  another thing says nothing about the candidate. The set-up must still hold at the moment of the work:
+  have the change get to the thing first and do the set-up there, right before the work, with nothing
+  in between that uses, wears, moves or removes what was set up (a tool made new is not used on anything
+  else first). To get to the thing, do not repeat the log's movement and camera commands one by one:
+  from another start they lead elsewhere. Say what thing to get to, as the frames show it, and use the
+  command of <commands> that searched for it or worked toward it in <log>, until the thing is at the
+  crosshair. An experiment of <record> whose observed line says NOT TESTED did not test its candidate:
+  propose that candidate again, with a change that keeps the set-up until the work. When its observed
+  line names commands of the set-up that failed for something missing, the change first gets what is
+  missing with <commands> where it can be got (at the restart point or on the way), carries it to the
+  thing, and only there does the set-up."""
+
+
+OTHER_SIDE = """
+
+The experiment has two sides. The first is the change above: where the condition taken from
+<differences> holds, the action gives the result. When <gains> shows gains of the item the hypothesis is
+about, the change's "do" repeats the working commands of those gain rows (the gain turn and the turns of
+the same work just before it), started where the condition holds: those commands are known to bring the
+item in there; another way of getting to the thing the action acts on may not get there within the
+window. Do not copy the moves and camera turns that only led to that place in that episode; name the
+place by the condition, with the value the agent can read. The other side is tested only if the
+first side is supported: where the condition does not hold, the same action must not give the result;
+if it gives it there too, the result does not depend on the condition. Add to the output:
+- other_side: object with
+  - situation: string, the situation with that one condition not holding (for a number, the side of the
+    gap the turns that fell short lay on, with the value from <differences>), the rest the same
+  - statement: string, one sentence: in this situation, doing this action does not lead to this result
+  - change: object with start, do, stop, using <commands>: it brings the agent to where the condition
+    does not hold and the thing the action acts on is of the same kind as at the gains, and has it do
+    the same action there. For a number, aim at the half of the range of the turns that fell short that
+    lies away from the gains, and give that range: the values next to the gap are the least certain.
+    "do" also says how the agent gets there with <commands> from where the gains came (the turns of
+    <log> that fell short show ways), to stay out of places where the condition holds, and to do the
+    action there in at least eight turns; "stop" is after those turns
+  - plan: string, the few steps of that change
+  - when: string, the first time in the rollout that the agent does the action there
+When the condition is not a number of the turn rows (something the agent holds, has made, has placed, or
+that stands or lies near the thing it acts on; how often or how long something was used), the two sides
+start at the same restart point and differ in one thing only. The first side's "do" has two parts: the
+set-up, the commands that bring the condition about there, then the working commands of the action; its
+"when" names what the turn rows show once the set-up is done (an inventory change, or what is then
+seen). The other side's "do" is the same working commands at the same place on the same kind of thing,
+without the set-up, in at least eight turns, and it says not to do the set-up. Each side is read from
+the turn rows afterwards: whether the result item came into the inventory in the turns of that work.
+In the JSON, after "differs_from":
+ "other_side": {{"situation": "...", "statement": "...", "change": {{"start": "...", "do": "...", "stop": "..."}},
+   "plan": "...", "when": "..."}}"""
+
+
+UNTRIED = """
+
+- <untried>: items held at the restart point that no turn of <log> held or commanded and no experiment
+  of <record> used. With <gains> empty and a Refuted hypothesis in <record>, the ways of doing the
+  action in <log> and <record> already failed, so the
+  missing cause is more likely a condition that never changed there. The situation must include a
+  condition brought about with one item of <untried> near the object the action acts on, and the change
+  brings it about first."""
+
+
+COMMON_SENSE = """
+
+With <gains> empty and a Refuted hypothesis in <record>, the actions of <log> and <record> already failed
+under the conditions the log shows. Ask what a person would expect the result to depend on besides the
+action, from general knowledge of how such things work (a property of the object, of what the agent
+holds or uses, of the surroundings), and test that. The situation may then name a condition the log
+never shows, if the agent can bring it about within the window with <commands> and what it holds or can
+make from it."""
+
+
+def untried(restart: str, log_text: str, record: list, knowledge: str = "") -> list:
+    """Items of the restart line's inventory that no turn row held or commanded and that no experiment's change and no
+    World Knowledge entry names (an item counts as named with "_" read as a space too)."""
+    m = re.search(r"inventory: (.*)", restart)
+    held = [x.rsplit(" ", 1)[0].strip() for x in m.group(1).split(",")] if m else []
+    rows = [l.split(" | ") for l in log_text.splitlines() if re.match(r"T\d", l)]
+    used = " ".join([" ".join(r[3:5]) for r in rows if len(r) > 4] + [change_text(e["change"]) + " " + e["statement"]
+                                                                     for e in record] + [knowledge]).replace("_", " ")
+    return [h for h in held if h and not re.search(rf"\b{re.escape(h.replace('_', ' '))}\b", used, re.I)]
+
+
+def valid(out) -> bool:
+    """The answer as Output specifies it: non-empty strings, change and prediction objects with all their fields."""
+    def strs(d, keys):
+        return isinstance(d, dict) and all(isinstance(d.get(k), str) and d[k].strip() for k in keys)
+    return (strs(out, ("hypothesis", "situation", "action", "result")) and isinstance(out.get("plan"), str)
+            and isinstance(out.get("differs_from", ""), str) and strs(out.get("change"), ("start", "do", "stop"))
+            and strs(out.get("prediction"), ("when", "what")))
+
+
+def valid_other(o) -> bool:
+    """The other side as OTHER_SIDE specifies it."""
+    def strs(d, keys):
+        return isinstance(d, dict) and all(isinstance(d.get(k), str) and d[k].strip() for k in keys)
+    return strs(o, ("situation", "statement", "plan", "when")) and strs(o.get("change"), ("start", "do", "stop"))
+
+
+def other(out: dict) -> dict:
+    """{"other_side": {...}} of an answer that has a valid one, else {}."""
+    o = out.get("other_side")
+    if not valid_other(o):
+        return {}
+    return {"other_side": {**{k: o[k].strip() for k in ("situation", "statement", "plan", "when")},
+                           "change": {k: o["change"][k].strip() for k in ("start", "do", "stop")}}}
+
+
+CHECK = """You are the Designer. You check one hypothesis against the log it was drawn from, before it is tested.
+
+Input:
+- <hypothesis>: the hypothesis as JSON: statement, situation, action, result, change, plan, prediction.
+- <log>: the turn rows of the failed attempt.
+- <gains>: turn rows before gains of the item in other episodes (may be empty).
+
+Write, in this order:
+1. contradicting: the turns of <log> where the situation held and the action was done, and the result did
+   not follow. Read every row, its changes included. Judge whether the action was done by its effect in
+   the row (what changed, what was seen), not by the exact keys, their order or the command type: a turn
+   that did the same thing to the same object counts, however it was commanded.
+2. If there are any: the situation misses a condition. Find a value that held in <gains> before the gains
+   and did not hold in those turns; any field of the rows, the commands done earlier, what the changes
+   report. Revise the hypothesis so its situation includes it, and change, plan and prediction to match.
+   If there are none, keep the hypothesis as it is.
+3. Then, whether or not there were any, keep in the situation only what the result depends on: a value
+   that also held in the turns of <log>, where the result never followed, does not explain it; leave it
+   out of the situation, change, plan and prediction.
+4. Write each condition of the situation relative to the object the action acts on (where it is, how
+   near, what it touches), not relative to the agent's start or the place of the log, so the
+   situation can be met wherever that object is.
+5. The change must bring the agent to the situation: its "do" first brings about, with the commands the
+   log shows, each condition of the situation that does not hold at the restart point, then does the
+   action. A condition left to chance makes the rollouts miss the situation.
+
+Answer with JSON only, the hypothesis fields revised or kept:
+{{"contradicting": ["T<n>: <why the situation and action held and the result did not>", ...],
+ "missing_condition": "<the value, or \\"\\">",
+ "hypothesis": "...", "situation": "...", "action": "...", "result": "...",
+ "change": {{"start": "...", "do": "...", "stop": "..."}}, "plan": "...",
+ "prediction": {{"when": "...", "what": "..."}}, "differs_from": "..."}}"""
+
+
+CHECK_DIFFERENCES = """
+
+- <differences>: what differed between the gains and the turns of <log> that fell short: a field of the
+  turn rows whose values did not overlap over all those turns, or what the camera frames of a sample of
+  them showed. A condition of the situation taken from it did not hold in those turns, though no single
+  row may say so: keep it in step 3, and in step 1 count a turn as contradicting only if the condition
+  held there."""
+
+
+CHECK_OTHER_SIDE = """
+
+<hypothesis> also has other_side: the second side of the experiment, the same action where the condition
+taken from <differences> does not hold (its situation, statement, change, plan and when). Its change
+must bring the agent to where that condition does not hold, to a thing of the same kind as at the gains,
+and must keep it out of places where the condition holds. When <gains> shows gains of the hypothesis'
+item, the first side's "do" repeats the commands of those gain rows, starting where the rows before them
+show the condition. Return other_side after "differs_from", revised to match the revised situation or
+kept:
+ "other_side": {{"situation": "...", "statement": "...", "change": {{"start": "...", "do": "...", "stop": "..."}},
+   "plan": "...", "when": "..."}}"""
+
+
+def check(hyp: dict, log_text: str, gains: str, events: list, attempts: int = 2, differences: str = "",
+          other_side: bool = False) -> dict:
+    """The hypothesis checked against the turns of the log that met its situation and action without its result,
+    revised when there are such turns; `hyp` itself when the answer is unusable. Adds "contradicting" and
+    "missing_condition"."""
+    two = bool(other_side and differences and hyp.get("other_side"))
+    h = {"statement": hyp["statement"], **hyp["hypothesis"], "change": hyp["change"], "plan": hyp["plan"],
+         "prediction": hyp["prediction"], **({"other_side": hyp["other_side"]} if two else {})}
+    user = tagged(hypothesis=json.dumps(h, ensure_ascii=False), log=log_text, gains=gains)
+    system = CHECK.format()
+    if differences:
+        user += "\n\n" + tagged(differences=differences)
+        system += CHECK_DIFFERENCES + (CHECK_OTHER_SIDE.format() if two else "")
+    for _ in range(attempts):
+        out = ask_json(system, user, events, "check")
+        if valid(out) and (not two or valid_other(out.get("other_side"))):
+            return {"hypothesis": {k: out[k].strip() for k in ("situation", "action", "result")},
+                    "statement": out["hypothesis"].strip(),
+                    "change": {k: out["change"][k].strip() for k in ("start", "do", "stop")},
+                    "plan": out["plan"], "prediction": {k: out["prediction"][k].strip() for k in ("when", "what")},
+                    "differs_from": out.get("differs_from", ""), "contradicting": out.get("contradicting", []),
+                    "missing_condition": out.get("missing_condition", ""), "before_check": hyp["statement"],
+                    **other(out)}
+    return hyp

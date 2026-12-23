@@ -1,0 +1,7 @@
+note: >-
+  System 2 pilot (12-17) in custom world axe_wood: Phase 1 builds memory on the train tasks (easy, the rule is met there);
+  Phase 2 plays the test tasks (harder, the same rule lies on their path) with the memory frozen, no state restored.
+levels:
+  - name: pilot
+    train: [o1_wooden_00, o1_wooden_02]
+    test: [o1_iron_01, o1_gold_05]

@@ -1,0 +1,17 @@
+name: fast_hunger
+type: survival need (hunger drains by itself)
+summary: "hunger drains by itself, about one point every 20 s once saturation is gone (a full bar lasts ~8 min): long tasks need food (animals, apples). Cue: the hunger bar shakes and drops while standing still"
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+  - kind: java_patch
+    source: net/minecraft/util/FoodStats
+    edits:
+      - ["this.prevFoodLevel = this.foodLevel;", "this.prevFoodLevel = this.foodLevel;\n      this.foodExhaustionLevel += 0.01F;  // custom world fast_hunger"]
+start:
+  time: [[0, 11000, 1.0]]
+  rain: 0.3
+checks:
+  - {kind: start}
+  - {kind: script, state: day-open, pre: ["/effect give @p minecraft:saturation 1 20 true", "/scoreboard objectives add w_chk dummy", "/execute store result score #a w_chk run data get entity @p foodSaturationLevel 100"], wait: 1200,
+     after: ["/execute store result score #b w_chk run data get entity @p foodSaturationLevel 100", "/scoreboard players operation #a w_chk -= #b w_chk"],
+     expect: [["if score #a w_chk matches 200..", true]]}

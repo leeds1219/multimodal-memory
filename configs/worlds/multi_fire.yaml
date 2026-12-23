@@ -1,0 +1,184 @@
+name: multi_fire
+type: 'several rules that differ together, one theme: fire and light (12-23). Rules and their public sources are listed in run_data/state/TABLES_1221.md (design section).'
+summary: 'fire and light: (1) stone and ores mined where the light is below 10 give nothing (the block breaks, nothing drops); (2) a placed torch burns out: once a minute every torch near the player goes
+  out; (3) rain puts out a torch that stands under the open sky; (4) a furnace lights and smelts only while a flame touches one of its six sides (a torch, fire, lava). Torches need coal or charcoal and
+  charcoal needs a lit furnace, so coal has to be mined first.'
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+- kind: loot_condition
+  blocks:
+  - stone
+  - coal_ore
+  - iron_ore
+  - gold_ore
+  - redstone_ore
+  - diamond_ore
+  light_min: 10
+  id: B1
+  enabled: true
+  origin: ours (no community source)
+  truth: stone and ores give their item only if the light level at the mined block or one of its six neighbours is at least 10 (daylight on the surface, or a torch next to the block); in the dark the block
+    breaks and nothing drops
+- kind: java_patch
+  edits:
+  - - '   protected TorchBlock(AbstractBlock.Properties properties, IParticleData particleData) {'
+    - "   public boolean ticksRandomly(BlockState state) {  // custom world dark_stone_rain: rain puts out torches\n      return true;\n   }\n\n   public void randomTick(BlockState state, net.minecraft.world.server.ServerWorld\
+      \ worldIn, BlockPos pos, Random random) {\n      if ((state.isIn(Blocks.TORCH) || state.isIn(Blocks.WALL_TORCH)) && worldIn.isRainingAt(pos.up())) {\n         worldIn.removeBlock(pos, false);\n  \
+      \       worldRuleHit(\"B3\", worldIn, pos, \"\\\"block\\\": \\\"torch\\\"\");\n         worldIn.playSound(null, pos, net.minecraft.util.SoundEvents.BLOCK_FIRE_EXTINGUISH, net.minecraft.util.SoundCategory.BLOCKS,\
+      \ 0.6F, 1.0F);\n         worldIn.spawnParticle(ParticleTypes.LARGE_SMOKE, pos.getX() + 0.5D, pos.getY() + 0.6D, pos.getZ() + 0.5D, 8, 0.1D, 0.1D, 0.1D, 0.0D);\n      }\n   }\n\n   protected TorchBlock(AbstractBlock.Properties\
+      \ properties, IParticleData particleData) {"
+  id: B3
+  enabled: true
+  file: net/minecraft/block/TorchBlock
+  origin: 'community: Realistic Torches (rain puts torches out) https://www.curseforge.com/minecraft/mc-mods/realistic-torches'
+  truth: a placed torch that rain falls on goes out and is gone; a torch under a roof stays
+- kind: tick
+  name: burnout
+  lines:
+  - scoreboard objectives add w_burn dummy
+  - 'scoreboard players add #t w_burn 1'
+  - 'execute if score #t w_burn matches 1200.. at @a run fill ~-16 ~-8 ~-16 ~16 ~8 ~16 minecraft:air replace minecraft:torch'
+  - 'execute if score #t w_burn matches 1200.. at @a run fill ~-16 ~-8 ~-16 ~16 ~8 ~16 minecraft:air replace minecraft:wall_torch'
+  - 'execute if score #t w_burn matches 1200.. run scoreboard players set #t w_burn 0'
+  id: B2
+  enabled: true
+  origin: 'community: Realistic Torches (torches burn out after a set time; default 60 min, 3 min in the Fabric version) https://www.curseforge.com/minecraft/mc-mods/realistic-torches https://modrinth.com/mod/iQYnQIfP'
+  truth: 'placed torches burn out: once a minute every torch within 16 blocks of the player goes out and is gone'
+- kind: java_patch
+  edits:
+  - - '         if (this.isBurning() || !itemstack.isEmpty() && !this.items.get(0).isEmpty()) {
+
+      '
+    - "         if (!this.isBurning() && !itemstack.isEmpty() && !this.items.get(0).isEmpty() && !(this.world.getBlockState(this.pos.north()).getLightValue() > 9 || this.world.getBlockState(this.pos.south()).getLightValue()\
+      \ > 9 || this.world.getBlockState(this.pos.east()).getLightValue() > 9 || this.world.getBlockState(this.pos.west()).getLightValue() > 9 || this.world.getBlockState(this.pos.up()).getLightValue() >\
+      \ 9 || this.world.getBlockState(this.pos.down()).getLightValue() > 9) && this.world.getGameTime() % 100L == 0L) {\n            net.minecraft.block.Block.worldRuleHit(\"B4\", this.world, this.pos,\
+      \ \"\\\"block\\\": \\\"furnace\\\"\");\n         }\n\n         if ((this.isBurning() || !itemstack.isEmpty() && !this.items.get(0).isEmpty()) && (this.world.getBlockState(this.pos.north()).getLightValue()\
+      \ > 9 || this.world.getBlockState(this.pos.south()).getLightValue() > 9 || this.world.getBlockState(this.pos.east()).getLightValue() > 9 || this.world.getBlockState(this.pos.west()).getLightValue()\
+      \ > 9 || this.world.getBlockState(this.pos.up()).getLightValue() > 9 || this.world.getBlockState(this.pos.down()).getLightValue() > 9)) { // custom world: a furnace needs a light-giving block (a flame)\
+      \ on one of its sides\n"
+  id: B4
+  enabled: true
+  file: net/minecraft/tileentity/AbstractFurnaceTileEntity
+  origin: 'community (adapted to the furnace by us): fires are placed unlit and must be lit, Unlit Fires https://modrinth.com/mod/unlit-fires'
+  truth: a furnace lights and smelts only while a flame (a torch, fire or lava) touches one of its six sides; without one the fuel and the input stay as they were
+start:
+  time:
+  - - 0
+    - 10000
+    - 0.8
+  - - 22000
+    - 24000
+    - 0.2
+  rain: 0.3
+checks:
+- kind: start
+- kind: mine
+  state: day-open
+  block: stone
+  tool: iron_pickaxe
+  expect:
+    cobblestone: 1
+- kind: mine
+  state: day-room
+  block: stone
+  tool: iron_pickaxe
+  expect:
+    cobblestone: 0
+- &id001
+  kind: script
+  state: day-open
+  wait: 5
+  pre:
+  - /scoreboard objectives add w_burn dummy
+  - '/scoreboard players set #t w_burn 0'
+  expect: []
+- kind: mine
+  state: day-room+torch
+  block: stone
+  tool: iron_pickaxe
+  expect:
+    cobblestone: 1
+- kind: mine
+  state: day-room
+  block: coal_ore
+  tool: wooden_pickaxe
+  expect:
+    coal: 0
+- kind: mine
+  state: day-open
+  block: coal_ore
+  tool: wooden_pickaxe
+  expect:
+    coal: 1
+- *id001
+- kind: script
+  state: day-open
+  pre:
+  - /setblock ~2 ~ ~ minecraft:torch
+  wait: 200
+  expect:
+  - - if block ~2 ~ ~ minecraft:torch
+    - true
+- kind: script
+  state: day-open
+  wait: 100
+  expect:
+  - - if block ~2 ~ ~ minecraft:air
+    - true
+  pre:
+  - '/scoreboard players set #t w_burn 1150'
+- *id001
+- kind: script
+  state: day-open-rain
+  pre:
+  - /gamerule randomTickSpeed 1000
+  - /setblock ~2 ~ ~ minecraft:torch
+  - /setblock ~-2 ~1 ~ minecraft:bedrock
+  - /setblock ~-2 ~ ~ minecraft:torch
+  wait: 100
+  expect:
+  - - if block ~2 ~ ~ minecraft:air
+    - true
+  - - if block ~-2 ~ ~ minecraft:torch
+    - true
+  post:
+  - /gamerule randomTickSpeed 3
+  - /setblock ~-2 ~ ~ minecraft:air
+  - /setblock ~-2 ~1 ~ minecraft:air
+  - /setblock ~2 ~ ~ minecraft:air
+- *id001
+- kind: smelt
+  state: day-open
+  input: iron_ore
+  expect: nothing
+- *id001
+- kind: smelt
+  state: night-open+torch
+  input: iron_ore
+  expect: iron_ingot
+- kind: smelt
+  state: day-room
+  input: oak_log
+  expect: nothing
+- *id001
+- kind: smelt
+  state: day-room+torch
+  input: oak_log
+  expect: charcoal
+- kind: helper
+  typ: craft
+  item: torch
+  give:
+    coal: 1
+    stick: 1
+  expect:
+    torch: 4
+- kind: mine
+  state: day-room
+  block: oak_log
+  tool: air
+  expect:
+    oak_log: 1
+hazards:
+  lava: 'off'
+rule_log: true

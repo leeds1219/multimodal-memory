@@ -1,0 +1,53 @@
+name: spark_furnace
+type: condition -> nothing (what is next to the furnace); family 'the furnace does not smelt'
+summary: 'a furnace does not light by itself: it lights and smelts only while a flame touches it (a torch, fire, lava or another burning block
+  on one of its six sides). Without one the ore and fuel are left as they were, in daylight too. Idea: forges and pit kilns that must be lit (TerraFirmaCraft,
+  Pyrotech).'
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+- kind: java_patch
+  source: net/minecraft/tileentity/AbstractFurnaceTileEntity
+  edits:
+  - - '         if (this.isBurning() || !itemstack.isEmpty() && !this.items.get(0).isEmpty()) {
+
+      '
+    - '         if ((this.isBurning() || !itemstack.isEmpty() && !this.items.get(0).isEmpty()) && (this.world.getBlockState(this.pos.north()).getLightValue()
+      > 9 || this.world.getBlockState(this.pos.south()).getLightValue() > 9 || this.world.getBlockState(this.pos.east()).getLightValue() > 9 ||
+      this.world.getBlockState(this.pos.west()).getLightValue() > 9 || this.world.getBlockState(this.pos.up()).getLightValue() > 9 || this.world.getBlockState(this.pos.down()).getLightValue()
+      > 9)) { // custom world: a furnace needs a light-giving block (a flame) on one of its sides
+
+      '
+start:
+  time:
+  - - 0
+    - 11000
+    - 1.0
+  rain: 0.0
+checks:
+- kind: start
+- kind: smelt
+  state: day-open
+  input: iron_ore
+  expect: nothing
+- kind: smelt
+  state: night-open+torch
+  input: iron_ore
+  expect: iron_ingot
+- kind: smelt
+  state: day-room
+  input: iron_ore
+  expect: nothing
+- kind: smelt
+  state: day-room+torch
+  input: iron_ore
+  expect: iron_ingot
+- kind: helper
+  typ: craft
+  item: torch
+  give:
+    coal: 1
+    stick: 1
+  expect:
+    torch: 4
+hazards:
+  lava: 'off'

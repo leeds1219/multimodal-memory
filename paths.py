@@ -19,6 +19,11 @@ OFFICIAL = DATA / "official"
 DOMAIN = os.environ.get("MM_DOMAIN", "minecraft")
 RESULTS = ROOT / "results"  # results/<method>/<world>/... and results/ours_loop/ (git-ignored)
 RUN_DATA = ROOT / "run_data"  # memory stores, chain state, logs, LLM ledger (git-ignored)
+# Local scratch disk: an episode plays there (world, saves, logs) and only its results move to RESULTS at its end
+# (domains/<domain>/world/staging.py). Default: <DATA>/../scratch/mm when that disk exists; MM_SCRATCH=off: none.
+_scr = os.environ.get("MM_SCRATCH")
+SCRATCH = None if _scr == "off" else Path(_scr) if _scr else (
+    DATA.parent / "scratch" / "mm" if (DATA.parent / "scratch").is_dir() else None)
 CODE_DIRS = ("executor", "designer", "memory", "experiments", "experiments/optimus1", "analysis", "llm", "scripts", "setup",
              f"domains/{DOMAIN}", f"domains/{DOMAIN}/world", f"domains/{DOMAIN}/agent", f"domains/{DOMAIN}/agent/tools")
 OPTIMUS1 = OFFICIAL / "NeurIPS24-Optimus-1"  # the authors' code, patched by setup/setup_env.sh

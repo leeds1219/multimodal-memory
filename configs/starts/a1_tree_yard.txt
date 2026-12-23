@@ -1,0 +1,20 @@
+# A1 start state (rule axe_log, configs/rules/axe_log.yaml): a walled grass yard 40 blocks above the start with four
+# trunks of oak logs ahead; a crafting table, 3 planks, 2 sticks and other blocks, no axe. One command per line.
+/fill {x-7} {y+39} {z-7} {x+7} {y+39} {z+7} minecraft:stone
+/fill {x-7} {y+40} {z-7} {x+7} {y+40} {z+7} minecraft:grass_block
+/fill {x-7} {y+41} {z-7} {x+7} {y+43} {z-7} minecraft:stone_bricks
+/fill {x-7} {y+41} {z+7} {x+7} {y+43} {z+7} minecraft:stone_bricks
+/fill {x-7} {y+41} {z-7} {x-7} {y+43} {z+7} minecraft:stone_bricks
+/fill {x+7} {y+41} {z-7} {x+7} {y+43} {z+7} minecraft:stone_bricks
+/fill {x+2} {y+41} {z+4} {x+2} {y+44} {z+4} minecraft:oak_log
+/fill {x-2} {y+41} {z+4} {x-2} {y+44} {z+4} minecraft:oak_log
+/fill {x+4} {y+41} {z+1} {x+4} {y+44} {z+1} minecraft:oak_log
+/fill {x-4} {y+41} {z+1} {x-4} {y+44} {z+1} minecraft:oak_log
+/clear @p
+/give @p minecraft:crafting_table 1
+/give @p minecraft:oak_planks 3
+/give @p minecraft:stick 2
+/give @p minecraft:cobblestone 8
+/give @p minecraft:dirt 16
+/give @p minecraft:torch 4
+/tp @p {x+0.5} {y+41} {z+0.5} 0 0

@@ -1,0 +1,17 @@
+# animal_ores short task (12-17): day, a fenced grass yard with 3 sheep 3-5 blocks ahead; a stone pickaxe and a stone
+# outcrop to the left (no iron, gold, diamond or redstone ore exists in this world).
+/time set 1000
+/weather clear 1000000
+/fill {x-8} {y} {z-8} {x+8} {y+10} {z+8} minecraft:air
+/fill {x-8} {y-1} {z-8} {x+8} {y-1} {z+8} minecraft:grass_block
+/fill {x-8} {y} {z-8} {x+8} {y} {z-8} minecraft:oak_fence
+/fill {x-8} {y} {z+8} {x+8} {y} {z+8} minecraft:oak_fence
+/fill {x-8} {y} {z-8} {x-8} {y} {z+8} minecraft:oak_fence
+/fill {x+8} {y} {z-8} {x+8} {y} {z+8} minecraft:oak_fence
+/fill {x-6} {y} {z-1} {x-4} {y+2} {z+1} minecraft:stone
+/clear @p
+/give @p minecraft:stone_pickaxe 1
+/summon minecraft:sheep {x+0.5} {y} {z+3.5}
+/summon minecraft:sheep {x+2.5} {y} {z+4.5}
+/summon minecraft:sheep {x-1.5} {y} {z+5.5}
+/tp @p {x+0.5} {y} {z+0.5} 0 0

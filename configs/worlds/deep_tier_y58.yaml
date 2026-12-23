@@ -1,0 +1,32 @@
+name: deep_tier_y58
+type: 'condition -> nothing (depth and the tool''s tier); family ''mined stone gives nothing'' (12-22 variant of deep_tier: threshold moved so that the
+  condition comes up in short stone-level tasks)'
+summary: 'deep rock is harder: below height 58, stone, coal ore and iron ore give nothing to a wooden, stone or golden pickaxe (the block breaks, nothing
+  drops); an iron or better pickaxe works at any depth, and at height 58 and above every pickaxe works as usual. Light and the tool''s wear do not matter.
+  Cue: the height shown to the agent.'
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+- kind: loot_condition
+  blocks:
+  - stone
+  - coal_ore
+  - iron_ore
+  deep_tool:
+    below: 58
+    tools:
+    - iron_pickaxe
+    - diamond_pickaxe
+    - netherite_pickaxe
+start:
+  time:
+  - - 0
+    - 10000
+    - 0.8
+  - - 0
+    - 2000
+    - 0.2
+  rain: 0.3
+checks:
+- kind: start
+hazards:
+  lava: 'off'

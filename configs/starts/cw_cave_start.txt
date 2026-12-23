@@ -1,0 +1,2 @@
+# cave_world short task (12-17): the world's own start (dark cavern, chest with 4 saplings, 16 bone meal, 4 torches); empty hands.
+/clear @p

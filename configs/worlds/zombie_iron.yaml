@@ -1,0 +1,67 @@
+name: zombie_iron
+type: mob as the resource (Classic Skyblock iron-from-mobs idea)
+summary: no iron ore generates; every zombie killed by the player drops 1-2 iron ingots. Iron comes from fighting at night (or in dark caves), not from mining. Starts are at dusk or night so that zombies exist within the iron tasks' 10 minutes.
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+- kind: worldgen
+  path: configured_feature/ore_iron
+  json:
+    type: minecraft:no_op
+    config: {}
+- kind: loot_table
+  path: entities/zombie
+  json:
+    type: minecraft:entity
+    pools:
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:rotten_flesh
+        functions:
+        - function: minecraft:set_count
+          count:
+            min: 0
+            max: 2
+    - rolls: 1
+      conditions:
+      - condition: minecraft:killed_by_player
+      entries:
+      - type: minecraft:item
+        name: minecraft:iron_ingot
+        functions:
+        - function: minecraft:set_count
+          count:
+            min: 1
+            max: 2
+start:
+  time:
+  - - 11500
+    - 13000
+    - 0.6
+  - - 13000
+    - 22000
+    - 0.4
+  rain: 0.3
+checks:
+- kind: start
+- kind: count
+  block: iron_ore
+  y:
+  - 5
+  - 64
+  r: 32
+  expect: none
+- kind: script
+  state: day-open
+  pre:
+  - /clear @p
+  - /summon minecraft:zombie ~2 ~ ~2 {NoAI:1b,PersistenceRequired:1b,Tags:["zi"]}
+  wait: 5
+  after:
+  - /loot give @p kill @e[type=minecraft:zombie,tag=zi,limit=1]
+  - /kill @e[type=minecraft:zombie,tag=zi]
+  expect:
+  - - if entity @p[nbt={Inventory:[{id:"minecraft:iron_ingot"}]}]
+    - true
+hazards:
+  lava: 'off'

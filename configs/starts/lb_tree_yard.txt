@@ -1,0 +1,12 @@
+# leaf_bound short task (12-17): day, peaceful, a cleared yard with one oak tree 3 blocks ahead: a 6-log trunk whose
+# top 3 logs are wrapped in leaves (persistent); the 3 lower logs touch no leaves. Logs touching leaves drop 2 sticks.
+/time set 6000
+/weather clear 1000000
+/difficulty peaceful
+/fill {x-8} {y} {z-8} {x+8} {y+10} {z+8} minecraft:air
+/fill {x-8} {y-1} {z-8} {x+8} {y-1} {z+8} minecraft:grass_block
+/fill {x} {y} {z+3} {x} {y+5} {z+3} minecraft:oak_log
+/fill {x-2} {y+3} {z+1} {x+2} {y+7} {z+5} minecraft:oak_leaves[persistent=true] replace minecraft:air
+/clear @p
+/give @p minecraft:dirt 8
+/tp @p {x+0.5} {y} {z+0.5} 0 0

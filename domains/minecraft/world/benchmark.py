@@ -43,6 +43,15 @@ TASKS = {t["uid"]: t for t in load_yaml("tasks.yaml")["tasks"]}
 TARGETS = load_yaml("task_targets.yaml")["targets"]
 SEEDS = load_yaml("seeds.yaml")["seeds"]
 ORDERS = load_yaml("task_orders.yaml")["orders"]
+# The darkore ladder's short tasks (L0 ...), outside the paper's 67: configs/suites/ladder.yaml, each with its target
+# and seed; a task with "start" begins from that start-state file (configs/starts/).
+LADDER = yaml.safe_load(open(REPRO / "configs" / "suites" / "ladder.yaml"))["tasks"]
+# Short-horizon tasks of the custom worlds (configs/suites/worlds_short.yaml, 12-17), same fields.
+LADDER += yaml.safe_load(open(REPRO / "configs" / "suites" / "worlds_short.yaml"))["tasks"]
+for _t in LADDER:
+    TASKS[_t["uid"]] = _t
+    TARGETS[_t["uid"]] = _t["target"]
+    SEEDS[_t["uid"]] = _t["seed"]
 
 
 class EnvDead(BaseException):
@@ -140,6 +149,13 @@ def _inventory_of(obs: Mapping[str, Any]) -> Dict[str, int]:
     return out
 
 
+def _hand_of(obs: Mapping[str, Any]) -> Optional[str]:
+    eq = obs.get("equipped_items") if isinstance(obs, Mapping) else None
+    mh = eq.get("mainhand") if isinstance(eq, Mapping) else None
+    t = mh.get("type") if isinstance(mh, Mapping) else None
+    return None if t is None else str(np.asarray(t).item() if hasattr(t, "shape") else t)
+
+
 def _compact_action(action: Mapping[str, Any]) -> Dict[str, Any]:
     out: Dict[str, Any] = {}
     for k, v in (action or {}).items():
@@ -175,6 +191,8 @@ class EpisodeMonitor:
         self.end_reason: Optional[str] = None
         self.last_inventory: Dict[str, int] = {}
         self.last_pos: Optional[list] = None
+        self.last_hand: Optional[str] = None
+        self.last_env: Dict[str, float] = {}
         self.first_pos: Optional[list] = None  # spawn point (escapefix go_to_land)
         self.last_obs: Any = None
         self.deaths = 0
@@ -211,6 +229,32 @@ class EpisodeMonitor:
             if pos != self.last_pos:
                 rec["pos"] = pos
                 self.last_pos = pos
+            env = {}  # the other fields the game reports where the agent stands (light_level, ...), on change
+            for k, v in loc.items():
+                if k not in ("xpos", "ypos", "zpos", "yaw", "pitch"):
+                    try:
+                        env[str(k)] = round(float(np.asarray(v)), 2)
+                    except (TypeError, ValueError):
+                        continue
+            # 12-22: the numbers the game reports about the item in the main hand besides its type (damage, maxDamage)
+            # are recorded like the fields above, as hand_<name>. blunt_pick_fast: two wooden pickaxes, one worn,
+            # were the same "hand wooden_pickaxe" in every turn row, so no experiment could tell which was held.
+            eq_ = obs.get("equipped_items") if isinstance(obs, Mapping) else None
+            mh_ = eq_.get("mainhand") if isinstance(eq_, Mapping) else None
+            for k, v in (mh_.items() if isinstance(mh_, Mapping) else []):
+                if k != "type":
+                    try:
+                        env[f"hand_{k}"] = round(float(np.asarray(v)), 2)
+                    except (TypeError, ValueError):
+                        continue
+            new_env = {k: v for k, v in env.items() if self.last_env.get(k) != v}
+            if new_env:
+                rec["env"] = new_env
+                self.last_env.update(new_env)
+        hand = _hand_of(obs)  # the item in the main hand, on change ("none" for an empty hand)
+        if hand is not None and hand != self.last_hand:
+            rec["hand"] = hand
+            self.last_hand = hand
         life = obs.get("life_stats") if isinstance(obs, Mapping) else None
         if isinstance(life, Mapping) and self.steps % 20 == 0:
             rec["hp"] = round(float(np.asarray(life.get("life", 0))), 1)
@@ -223,6 +267,7 @@ class EpisodeMonitor:
             rec["done"] = self.end_reason
         self._traj.write(json.dumps(rec) + "\n")
         if self.steps % 100 == 0 or done:
+            self._traj.flush()  # so a reader mid-episode (the loop's log) sees the records so far
             (self.dir / "heartbeat").write_text(f"{self.steps} {_time.time():.0f}\n")
 
     def close(self) -> None:

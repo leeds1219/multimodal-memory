@@ -1,0 +1,21 @@
+name: dark_stone
+type: condition -> nothing
+summary: stone and ores give nothing unless the block or a neighbour has light >= 10
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+  - {kind: loot_condition, blocks: [stone, coal_ore, iron_ore, gold_ore, diamond_ore, redstone_ore], light_min: 10}
+start:
+  # The day time stays where the start sets it in the 67-task runs (the Optimus-1 release reset turns the daylight cycle off),
+  # so every start has to be light under the open sky: measured 12-21, stone drops there at 23500-12500 (clear), 0-12000 (rain).
+  # Until 12-21 the second window was [22000, 24000] (a dawn start): 15% of the starts were dark for the whole episode.
+  # Its weight is kept, so the starts drawn from the first window (80%) are the same as before.
+  time: [[0, 10000, 0.8], [0, 2000, 0.2]]
+  rain: 0.3
+checks:
+  - {kind: mine, state: day-open, block: stone, tool: iron_pickaxe, expect: {cobblestone: 1}}
+  - {kind: mine, state: day-room, block: stone, tool: iron_pickaxe, expect: {cobblestone: 0}}
+  - {kind: mine, state: day-room+torch, block: stone, tool: iron_pickaxe, expect: {cobblestone: 1}}
+  - {kind: mine, state: day-room, block: iron_ore, tool: iron_pickaxe, expect: {iron_ore: 0}}
+  - {kind: mine, state: day-room+torch, block: iron_ore, tool: iron_pickaxe, expect: {iron_ore: 1}}
+  - {kind: mine, state: night-open, block: stone, tool: iron_pickaxe, expect: {cobblestone: 0}}
+  - {kind: mine, state: day-room, block: oak_log, tool: iron_axe, expect: {oak_log: 1}}

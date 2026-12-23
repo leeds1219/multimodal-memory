@@ -1,0 +1,33 @@
+name: deep_metal
+type: world composition (resource distribution, real world generation)
+summary: iron ore generates only below y=40 (vanilla 0-64); the world is generated that way from the seed, nothing changes later
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+# vanilla 1.16.5 ore_iron = ore(base_stone_overworld, iron_ore, size 9).range(64).squared().count(20); here range 40, count 20
+# (same vein count, squeezed into the lower layer). Overrides the built-in configured feature when a new world is created.
+rules:
+  - kind: worldgen
+    path: configured_feature/ore_iron
+    json:
+      type: "minecraft:decorated"
+      config:
+        decorator: {type: "minecraft:count", config: {count: 20}}
+        feature:
+          type: "minecraft:decorated"
+          config:
+            decorator: {type: "minecraft:square", config: {}}
+            feature:
+              type: "minecraft:decorated"
+              config:
+                decorator: {type: "minecraft:range", config: {bottom_offset: 0, top_offset: 0, maximum: 40}}
+                feature:
+                  type: "minecraft:ore"
+                  config:
+                    target: {predicate_type: "minecraft:tag_match", tag: "minecraft:base_stone_overworld"}
+                    state: {Name: "minecraft:iron_ore"}
+                    size: 9
+start:
+  time: [[0, 11000, 1.0]]
+  rain: 0.3
+checks:
+  - {kind: count, block: iron_ore, y: [44, 64], r: 32, expect: none}
+  - {kind: count, block: iron_ore, y: [5, 36], r: 32, expect: some}

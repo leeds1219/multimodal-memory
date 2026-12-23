@@ -1,0 +1,2 @@
+# sky_gen short task (12-17): the world's own start (void island, tree, chest with lava and ice) plus a wooden pickaxe.
+/give @p minecraft:wooden_pickaxe 1

@@ -1,0 +1,14 @@
+name: fell_base
+type: order of actions matters
+summary: a log that still stands on a log splits into 2 sticks; a trunk must be cut from its base up to give logs
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+  - {kind: loot_below_swap, blocks: [oak_log, birch_log, spruce_log, jungle_log, acacia_log, dark_oak_log], below_tag: logs, item: stick, count: 2}
+start:
+  time: [[0, 11000, 1.0]]
+  rain: 0.3
+checks:
+  - {kind: mine, state: day-open, block: oak_log, below: oak_log, tool: air, expect: {oak_log: 0, stick: 2}}
+  - {kind: mine, state: day-open, block: oak_log, below: stone, tool: air, expect: {oak_log: 1, stick: 0}}
+  - {kind: mine, state: day-open, block: birch_log, below: birch_log, tool: iron_axe, expect: {birch_log: 0, stick: 2}}
+  - {kind: mine, state: day-open, block: birch_log, below: dirt, tool: iron_axe, expect: {birch_log: 1}}

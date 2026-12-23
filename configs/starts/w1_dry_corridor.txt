@@ -1,0 +1,14 @@
+# W1 evaluation start state (rule wet_stone): the W0 corridor 20 blocks below the start, longer; a crafting table
+# among the items; the task needs three cobblestone for a stone pickaxe. One command per line.
+/fill {x-3} {y-23} {z-3} {x+3} {y-16} {z+10} minecraft:stone
+/fill {x} {y-20} {z} {x} {y-19} {z+6} minecraft:air
+/clear @p
+/give @p minecraft:wooden_pickaxe 1
+/give @p minecraft:dirt 16
+/give @p minecraft:water_bucket 1
+/give @p minecraft:crafting_table 1
+/give @p minecraft:torch 4
+/give @p minecraft:oak_planks 8
+/give @p minecraft:stick 4
+/give @p minecraft:sand 8
+/tp @p {x+0.5} {y-20} {z+0.5} 0 0

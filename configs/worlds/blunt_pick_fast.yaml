@@ -1,0 +1,36 @@
+name: blunt_pick_fast
+type: 'condition -> nothing (the tool''s state); sibling of dark_stone in the family "mined stone gives nothing" (12-22 variant of blunt_pick: threshold
+  moved so that the condition comes up in short stone-level tasks)'
+summary: 'a pickaxe goes blunt after a few blocks (wooden after about 4, stone after about 8): a blunt pickaxe gets nothing out of stone and ores (the block
+  breaks, nothing drops); a freshly crafted pickaxe works again. A blunt pickaxe looks rusty. Light does not matter.'
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+- kind: loot_condition
+  blocks:
+  - stone
+  - coal_ore
+  - iron_ore
+  - gold_ore
+  - diamond_ore
+  - redstone_ore
+  worn_look: true
+  tool_fresh:
+    wooden_pickaxe: 55
+    stone_pickaxe: 123
+    iron_pickaxe: 167
+    golden_pickaxe: 22
+    diamond_pickaxe: 1041
+    netherite_pickaxe: 1354
+start:
+  time:
+  - - 0
+    - 10000
+    - 0.8
+  - - 0
+    - 2000
+    - 0.2
+  rain: 0.3
+checks:
+- kind: start
+hazards:
+  lava: 'off'

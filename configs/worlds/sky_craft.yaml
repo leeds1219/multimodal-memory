@@ -1,0 +1,26 @@
+name: sky_craft
+type: condition -> nothing (open sky above the crafting table); 12-22, independent of light
+summary: 'a crafting table gives nothing unless open sky is straight above it: under a roof, under tree leaves or underground the result slot stays empty.
+  Crafting in the 2x2 inventory grid (planks, sticks, torches, the table itself) works anywhere. Cue: can_see_sky where the agent stands.'
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+- kind: java_patch
+  source: net/minecraft/inventory/container/WorkbenchContainer
+  edits:
+  - - '         updateCraftingResult(this.windowId, p_217069_1_, this.player, this.craftMatrix, this.craftResult);
+
+      '
+    - "         updateCraftingResult(this.windowId, p_217069_1_, this.player, this.craftMatrix, this.craftResult);\n         if (!p_217069_1_.isRemote &&\
+      \ !p_217069_1_.canSeeSky(p_217069_2_.up())) { // custom world sky_craft: no result without open sky above the table\n            this.craftResult.setInventorySlotContents(0,\
+      \ ItemStack.EMPTY);\n            ((ServerPlayerEntity)this.player).connection.sendPacket(new SSetSlotPacket(this.windowId, 0, ItemStack.EMPTY));\n\
+      \         }\n"
+start:
+  time:
+  - - 0
+    - 10000
+    - 1.0
+  rain: 0.3
+checks:
+- kind: start
+hazards:
+  lava: 'off'

@@ -57,6 +57,9 @@ def _optimus(text: str, ctx: dict) -> str | None:
         cmds = json.loads(Path(os.environ["LLM_MOCK_CMDS"]).read_text())
         _MOCK_TURN[0] += 1
         return json.dumps({"thought": "mock", "command": cmds[min(_MOCK_TURN[0], len(cmds)) - 1]})
+    if "Next command?" in text and '"reflection": "COMPLETE"' in text:  # + Optimus-1 memory: verdict and sub-goal
+        return ('{"thought": "mock", "reflection": "CONTINUE", "subgoal": "get oak_log", '
+                '"command": {"type": "steve", "prompt": "chop a tree", "steps": 300}}')
     if "Next command?" in text:  # Baseline agent turn: STEVE-1 chops trees, so block breaking is exercised at $0
         return '{"thought": "mock", "command": {"type": "steve", "prompt": "chop a tree", "steps": 300}}'
     if "<visual inference>" in text and "<goal inference>" in text and "craft graph" not in text:
@@ -158,24 +161,36 @@ def _stageb(text: str, kw: dict, ctx: dict) -> str | None:
 
 
 def _designer(text: str, system: str) -> dict | None:
-    """The Designer roles (designer/): fixed answers built from the input, so the learning loop runs end to end at $0."""
+    """The Designer roles (designer/): fixed answers built from the input, so the learning loop runs end to end at $0.
+    Test cases of the loop: MOCK_JUDGE=followed (default) | not_followed | none answers each rollout with an occurrence whose R
+    followed, one whose R did not, or no occurrence; MOCK_MALFORMED=1 answers every role with a wrong type (the
+    parsers must reject it); MOCK_MILESTONES=item:n,... sets the milestones (default log:1,planks:4)."""
+    if os.environ.get("MOCK_MALFORMED") == "1":
+        return {"milestones": "log", "hypothesis": 3,
+                "occurrence": {"turn": "T1", "result_followed": "yes"}}
     turns = [int(t) for t in re.findall(r"^T(\d+)", text, re.M)]
-    if system.startswith("You are the Designer. You decide the milestones"):
-        return {"milestones": [{"item": "log", "why": "mock", "evidence": "usual way"},
-                               {"item": "planks", "why": "mock", "evidence": "usual way"}], "unsure": []}
-    if system.startswith("You are the Designer. You review one timeline"):  # the last turn of the log given
-        return {"failure_points": [{"turn": max(turns, default=1), "kind": "judgment", "decision": "mock decision",
-                                    "shown": "mock better choice", "knowledge": "", "evidence": "mock"}]}
+    if system.startswith("You are the Designer. You decide the milestones"):  # MOCK_MILESTONES=item:n,...: these
+        ms = [m.split(":") for m in os.environ.get("MOCK_MILESTONES", "log:1,planks:4").split(",")]
+        return {"milestones": [{"item": i, "count": int(n), "why": "mock", "evidence": "usual way"} for i, n in ms],
+                "unsure": []}
     if system.startswith("You are the Designer. You propose one hypothesis"):
-        return {"hypothesis": {"situation": "standing on stone", "action": "steve 'dig down'",
-                               "result": "inv cobblestone +1"},
-                "statement": "When standing on stone, steve 'dig down' adds cobblestone.",
-                "change": {"start": "now", "do": "dig straight down", "stop": "after one block"},
-                "plan": "look down and attack", "prediction": {"when": "the first dig down", "what": "cobblestone +1"},
+        item = (re.search(r"^milestone: (\S+)", text, re.M) or [None, "log"])[1]
+        return {"hypothesis": f"When standing next to it, attacking gains {item}.", "situation": "standing next to it",
+                "action": "keys attack", "result": f"gain {item}",
+                "change": {"start": "now", "do": "attack", "stop": "after one gain"},
+                "plan": "attack", "prediction": {"when": "the first attack", "what": f"one more {item}"},
                 "differs_from": ""}
+    if system.startswith("You are the Designer. You check one hypothesis"):
+        return {"contradicting": [], "missing_condition": "", "hypothesis": "When standing next to it, attacking gains it.",
+                "situation": "standing next to it", "action": "keys attack", "result": "gain it",
+                "change": {"start": "now", "do": "attack", "stop": "after one gain"}, "plan": "attack",
+                "prediction": {"when": "the first attack", "what": "one more"}, "differs_from": ""}
+    if system.startswith("You see what an agent's camera showed"):  # designer/observe.py
+        return {"turns": [{"turn": n, "disappeared": "mock block", "appeared": ""} for n in sorted(set(turns))]}
     if system.startswith("You are the Designer. You read the log of one rollout"):  # the first turn: R followed
-        return {"occurrence": {"turn": min(turns), "situation_shown_by": "mock", "result_followed": True,
-                               "evidence": "mock"} if turns else None}
+        mode = os.environ.get("MOCK_JUDGE", "followed")
+        return {"occurrence": {"turn": min(turns), "situation_shown_by": "mock", "result_followed": mode == "followed",
+                               "evidence": "mock"} if turns and mode != "none" else None}
     return None
 
 

@@ -1,0 +1,18 @@
+name: ore_shell
+type: block state after an action (ore leaves its stone)
+summary: "a mined ore gives its item but leaves a stone block where it was: every ore costs two breaks, and a cleared vein is still a wall. Cue: stone appears in the ore's place right after it breaks"
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+  - kind: java_patch
+    source: net/minecraft/block/OreBlock
+    edits:
+      - ["   public OreBlock(AbstractBlock.Properties properties) {",
+         "   public void harvestBlock(net.minecraft.world.World worldIn, net.minecraft.entity.player.PlayerEntity player, net.minecraft.util.math.BlockPos pos, BlockState state, @javax.annotation.Nullable net.minecraft.tileentity.TileEntity te, net.minecraft.item.ItemStack stack) {\n      // custom world ore_shell: the drops land at the miner's feet and a stone block takes the ore's place\n      player.addStat(net.minecraft.stats.Stats.BLOCK_MINED.get(this));\n      player.addExhaustion(0.005F);\n      if (worldIn instanceof ServerWorld) {\n         for (net.minecraft.item.ItemStack drop : getDrops(state, (ServerWorld)worldIn, pos, te, player, stack)) {\n            spawnAsEntity(worldIn, player.getPosition(), drop);\n         }\n         state.spawnAdditionalDrops((ServerWorld)worldIn, pos, stack);\n         worldIn.setBlockState(pos, Blocks.STONE.getDefaultState(), 3);\n      }\n   }\n\n   public OreBlock(AbstractBlock.Properties properties) {"]
+start:
+  time: [[0, 11000, 1.0]]
+  rain: 0.3
+checks:
+  - {kind: start}
+  - {kind: mine, state: day-open, block: iron_ore, tool: iron_pickaxe, expect: {iron_ore: 1, cobblestone: 1}}
+  - {kind: mine, state: day-open, block: coal_ore, tool: iron_pickaxe, expect: {coal: 1, cobblestone: 1}}
+  - {kind: mine, state: day-open, block: stone, tool: iron_pickaxe, expect: {cobblestone: 1}}

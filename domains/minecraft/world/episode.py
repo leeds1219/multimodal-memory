@@ -119,6 +119,9 @@ def main() -> int:
 
     om.env_make = env_make
 
+    # Evaluation only (never read by the agent or a method): a world built with rule_log appends one line here each
+    # time one of its rules keeps an action from giving its result (setup/build_world.py, RULE_LOG_PATCH).
+    os.environ["OPTIMUS_RULE_LOG"] = str(Path(ep).resolve() / "rule_hits.jsonl")
     mcdir = None
     if os.environ.get("OPTIMUS_ISOWORLD") == "1":  # token isoworld: a private Minecraft folder for this episode
         from private_world import make_private_mcdir
@@ -128,6 +131,7 @@ def main() -> int:
     optimus1_agent.apply(om, mon)
 
     native = {}
+    world_info = {}  # custom world name and its seeded start (OPTIMUS_WORLD_CFG), recorded in result.json
     orig_do = om.agent_do
 
     def agent_do(*a, **k):
@@ -165,8 +169,19 @@ def main() -> int:
                 replay.timeout_wrapper(env).num_steps = int(side["step"])
                 mon.steps, mon.first_pos = int(side["step"]), list(side["spawn"])
                 logger.info(f"[ckpt] loaded step {side['step']} pos {obs['location_stats']['ypos']} (saved {side['pos']})")
-            from benchmark import load_yaml
-            target = load_yaml("task_targets.yaml")["targets"][args.task]["any_of"][0]
+            if os.environ.get("OPTIMUS_WORLD_CFG") and not side:
+                # Custom world (configs/worlds/<name>.yaml, setup/world_start.py): its seeded start time and weather.
+                # Unset (the default) leaves the env's own start, the vanilla control.
+                sys.path.insert(0, str(paths.ROOT / "setup"))
+                import world_start
+                import yaml
+                wcfg = yaml.safe_load(open(os.environ["OPTIMUS_WORLD_CFG"]))
+                world_info.update(name=wcfg["name"], start=world_start.draw(wcfg, seed, args.task))
+                for c in world_start.commands(world_info["start"]):
+                    env.env.execute_cmd(c)
+                logger.info(f"[world] {world_info}")
+            from benchmark import TARGETS  # the paper's tasks and the ladder's (configs/suites/ladder.yaml)
+            target = TARGETS[args.task]["any_of"][0]
             summ = run_task(cfg_, env, obs, task["instruction"], mon, ep, logger, target=target, task_id=args.task,
                             mcdir=mcdir, side=side)
             native.update(status="success" if summ["success"] else "failed", steps=summ["steps"])
@@ -245,6 +260,8 @@ def main() -> int:
         "final_inventory": mon.last_inventory, "plan_source": plan_source, **llm, "error": err,
         "disk_free_gb": round(disk_free_gb(), 1),
     }
+    if world_info:
+        result["world"] = world_info
     if mcdir is not None:  # the seed the world was actually generated with
         from private_world import cleanup, world_seeds
         ws = world_seeds(mcdir)

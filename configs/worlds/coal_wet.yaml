@@ -1,0 +1,18 @@
+name: coal_wet
+type: fuel rule (coal does not burn)
+summary: "coal is not a furnace fuel (it still makes torches); charcoal, planks and logs burn as usual: smelt a log into charcoal with planks first. Cue: coal will not go into the furnace's fuel slot and the fire never lights"
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+  - kind: java_patch
+    source: net/minecraft/tileentity/AbstractFurnaceTileEntity
+    edits:
+      - ["      addItemBurnTime(map, Items.COAL, 1600);\n", "      // custom world coal_wet: coal is not a fuel\n"]
+start:
+  time: [[0, 11000, 1.0]]
+  rain: 0.3
+checks:
+  - {kind: start}
+  - {kind: smelt, input: iron_ore, fuel: coal, expect: nothing}
+  - {kind: smelt, input: iron_ore, fuel: charcoal, expect: iron_ingot}
+  - {kind: smelt, input: oak_log, fuel: oak_planks, expect: charcoal}
+  - {kind: helper, typ: craft, item: torch, give: {coal: 1, stick: 1}, expect: {torch: 4}}

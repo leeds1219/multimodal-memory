@@ -11,9 +11,13 @@ What an experiment adds (environment variables set from the variant tokens by ex
   OPTIMUS_VLM_OREHINT=1       the hidden ore rule in the prompt (GT World Rule)
   OPTIMUS_VLM_PLAN=1          initial planning: sub-goals written before the first turn (agent/planner.py)
   OPTIMUS_VLM_ME              MineEvolve memory (memory/mineevolve_memory.py)
+  OPTIMUS_VLM_O1M             Optimus-1 memory, HDKG + AMEP (memory/optimus1_memory.py); _FROZEN=1: read only
   OPTIMUS_VLM_WK              verified World Knowledge in the prompt (executor/extras.py)
   OPTIMUS_EXPERIMENT          an experiment of experiments/ours_loop.py: the change to try (executor/extras.py)
   OPTIMUS_NOLAVA=1            lava near the agent becomes stone every NOLAVA_EVERY steps (domains/minecraft/world/nolava.py)
+  OPTIMUS_NIGHT=1             midnight for the whole episode, no mob spawning (world nolava_darkore: no sky light for ore)
+  OPTIMUS_START_CMDS=<file>   chat commands run after those, one per line: an evaluation start state
+  OPTIMUS_FRAME_EVERY_TURN=1  vlm/frames/<step>.jpg at every turn end (frame montages), else every 10th turn
   OPTIMUS_CKPT_EVERY=N        the world is saved every N steps (domains/minecraft/world/save.py)
   OPTIMUS_MAX_STEPS=N         the episode ends N steps after its start (tests; the loop's rollouts: the window)
   OPTIMUS_STOP_FILE           the episode ends at the next turn once this file exists (a rollout whose occurrence came)
@@ -26,6 +30,7 @@ and let the world run unrecorded.
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import time
@@ -33,6 +38,7 @@ from pathlib import Path
 
 import extras
 import mineevolve_memory
+import optimus1_memory
 import planner
 import prompts as P
 import save
@@ -115,6 +121,7 @@ class VLMAgent(Controller):
 
     # ------------------------------------------------------------ the VLM
     def system(self):
+        extras.refresh(self.opts)  # World Knowledge read live: what other loops added since shows from this turn on
         plan, reached = self.opts.get("plan"), self.opts.get("plan_reached", [])
         subgoal = planner.subgoal_text(plan, reached) if plan else P.NO_SUBGOAL
         out = P.SYSTEM.format(task=self.task, subgoal=subgoal, commands="\n".join([P.CMD_KEYS, P.CMD_STEVE, P.CMD_HELPERS]))
@@ -126,12 +133,17 @@ class VLMAgent(Controller):
             out += P.GRAPH_NOTE.format(graph=self.opts["graph"].strip())
         if self.opts.get("me") is not None:
             out = out.replace(mineevolve_memory.ANSWER_LINE, mineevolve_memory.SUBGOAL_FORMAT) + self.opts["me"].prompt_text()
+        if self.opts.get("o1m") is not None:
+            out = out.replace(optimus1_memory.ANSWER_LINE, optimus1_memory.REFLECT_FORMAT) + self.opts["o1m"].prompt_text()
         return out + extras.prompt_text(self.opts)
 
     def ask(self, client, history, n_turn):
         hist = "\n".join(history[-P.N_HISTORY:]) or "(none yet)"
         text = f"State now: {self.describe()}\n\n" + P.TURN.format(history=hist, n=n_turn)
-        content = [{"type": "text", "text": text}, {"type": "text", "text": "Current view:"}, img(jpeg(self.obs["pov"]))]
+        content = [{"type": "text", "text": text}]
+        if self.opts.get("o1m") is not None:  # Optimus-1 memory: past cases at a periodic check
+            content += self.opts["o1m"].turn_content(self.t)
+        content += [{"type": "text", "text": "Current view:"}, img(jpeg(self.obs["pov"]))]
         if self.last_view is not None:
             content += [{"type": "text", "text": "View at your previous decision:"}, img(jpeg(self.last_view))]
         for label, pov in self.views:
@@ -166,13 +178,27 @@ def craft_graph(target: str | None) -> str | None:
     return json.loads(GRAPHS.read_text())[target][kind]
 
 
+START_SETTLE_STEPS = 20  # no-op steps after a start state's commands, for the world to render it
+
+
+def start_cmds(text: str, start) -> list:
+    """The commands of a start-state file: {x}, {y+3}, {z-0.5}... are the block the agent starts in plus an offset."""
+    base = dict(zip("xyz", (math.floor(v) for v in start)))
+
+    def val(m):
+        v = base[m[1]] + float(m[2] or 0)
+        return str(int(v)) if v == int(v) else str(v)
+    return [re.sub(r"\{([xyz])([+-][\d.]+)?\}", val, l.strip()) for l in text.splitlines()
+            if l.strip() and not l.startswith("#")]
+
+
 def run_task(cfg, env, obs, instruction, mon, ep: Path, logger, target: str | None = None,
              task_id: str | None = None, mcdir: Path | None = None, side: dict | None = None) -> dict:
     from client import LLMClient
     remaining = max(1, int(env.timeout) - int(env.num_steps))
     if os.environ.get("OPTIMUS_MAX_STEPS"):  # tests; the loop's rollouts (the window)
         remaining = min(remaining, int(os.environ["OPTIMUS_MAX_STEPS"]))
-    opts = {"graph": craft_graph(target), "me": None, "plan": None, "plan_reached": [],
+    opts = {"graph": craft_graph(target), "me": None, "o1m": None, "plan": None, "plan_reached": [],
             "ore_hint": os.environ.get("OPTIMUS_VLM_OREHINT"), "nolava": os.environ.get("OPTIMUS_NOLAVA") == "1",
             **extras.load()}  # World Knowledge, the experiment's change (executor/extras.py)
     save_every = int(os.environ.get("OPTIMUS_CKPT_EVERY") or 0)
@@ -180,6 +206,15 @@ def run_task(cfg, env, obs, instruction, mon, ep: Path, logger, target: str | No
     (out / "frames").mkdir(parents=True, exist_ok=True)
     lines = []
     agent = VLMAgent(_Env(env), cfg, remaining, lambda m: lines.append(m), obs, mon, instruction, opts)
+    if os.environ.get("OPTIMUS_NIGHT") == "1":  # after the release's reset commands (/time set 0)
+        agent.chat += ["/time set 18000", "/gamerule doMobSpawning false", "/kill @e[type=!player]"]
+    if os.environ.get("OPTIMUS_START_CMDS"):  # an evaluation start state (e.g. configs/starts/l0_dark_corridor.txt)
+        agent.chat += start_cmds(open(os.environ["OPTIMUS_START_CMDS"]).read(), agent.start)
+        for _ in range(len(agent.chat) + START_SETTLE_STEPS):  # set up before the first turn: no turn sees the old state
+            agent.step(agent.noop(), "start")
+        agent.deaths = 0  # the start state's teleport is not a death
+        if os.environ.get("OPTIMUS_FRAME_EVERY_TURN") == "1":  # the start state as the first turn sees it
+            (out / "frames" / f"{agent.t:06d}.jpg").write_bytes(jpeg(agent.obs["pov"], (256, 144), 70))
     me = None
     if os.environ.get("OPTIMUS_VLM_ME"):
         from client import context
@@ -187,6 +222,12 @@ def run_task(cfg, env, obs, instruction, mon, ep: Path, logger, target: str | No
         me = opts["me"] = mineevolve_memory.MineEvolve(os.environ["OPTIMUS_VLM_ME"], instruction, task_id, ctx.get("seed"),
                                                        ctx.get("order_id", ""))
         me.start(agent.prev, inv_counts(agent.obs))
+    o1m = None
+    if os.environ.get("OPTIMUS_VLM_O1M"):
+        from client import context
+        ctx = context()
+        o1m = opts["o1m"] = optimus1_memory.Optimus1Memory(os.environ["OPTIMUS_VLM_O1M"], instruction, task_id, target,
+                                                           ctx.get("seed"), ctx.get("order_id", ""))
     client = LLMClient()
     history, n, t0 = [], 0, time.time()
     step0 = int(side["step"]) if side else 0  # episode step of the save this episode starts from
@@ -197,7 +238,8 @@ def run_task(cfg, env, obs, instruction, mon, ep: Path, logger, target: str | No
         opts["plan"], opts["plan_reached"] = side["plan"], list(side.get("plan_reached", []))
     elif not side and os.environ.get("OPTIMUS_VLM_PLAN") == "1":
         extra = (P.GRAPH_NOTE.format(graph=opts["graph"].strip()) if opts.get("graph") else "") + \
-            world_knowledge.prompt_text(opts.get("knowledge"))
+            world_knowledge.prompt_text(opts.get("knowledge")) + \
+            (me.prompt_text() if me else "") + (o1m.prompt_text() if o1m else "")  # each memory feeds the plan too
         opts["plan"] = planner.make(client, instruction, extra)
         if opts["plan"]:
             opts["plan_reached"] = planner.update(opts["plan"], [], inv_counts(agent.obs))
@@ -216,6 +258,8 @@ def run_task(cfg, env, obs, instruction, mon, ep: Path, logger, target: str | No
                 if me is not None:
                     frame = jpeg(agent.obs["pov"], (448, 252), 70)
                     me.before_turn(subgoal_of(raw), n, agent.prev, inv0, agent.t)
+                if o1m is not None:
+                    o1m.after_answer(raw, optimus1_memory.frame_bytes(agent.obs["pov"]), agent.prev, inv0, agent.t)
                 try:
                     outcome = agent.execute(cmd, f"t{n}")
                 except Exception as e:  # malformed command fields, helper errors
@@ -240,6 +284,8 @@ def run_task(cfg, env, obs, instruction, mon, ep: Path, logger, target: str | No
                     seg = agent.rows[t_start:agent.t]
                     me.after_turn({"turn": n, "cmd": json.dumps(cmd), "outcome": outcome, "effect": eff}, frame, seg,
                                   agent.prev, inv1, agent.t, any(r.get("died") for r in seg), failed)
+                if o1m is not None:
+                    o1m.after_turn(cmd, outcome, inv0, inv1)
                 agent.guard_turn(t_start, s0, inv0, inv1)
                 if next_save is not None and step0 + agent.t >= next_save and not agent.over():
                     sv = {"turn": n, "history": history, "start": agent.start, "pos": agent.prev["pos"],
@@ -250,7 +296,7 @@ def run_task(cfg, env, obs, instruction, mon, ep: Path, logger, target: str | No
                                               before=save.level_mtime(mcdir))
                     agent.chat.append(save.SAVE_CMD)
                     next_save = ((step0 + agent.t) // save_every + 1) * save_every
-                if n % 10 == 0 or agent.over():
+                if n % 10 == 0 or agent.over() or os.environ.get("OPTIMUS_FRAME_EVERY_TURN") == "1":  # analysis
                     (out / "frames" / f"{agent.t:06d}.jpg").write_bytes(jpeg(agent.obs["pov"], (256, 144), 70))
     except BaseException as e:
         if me is not None and "Timeout!" not in repr(e):  # a crashed attempt is retried, so undo its store writes
@@ -260,6 +306,11 @@ def run_task(cfg, env, obs, instruction, mon, ep: Path, logger, target: str | No
         me.finish(agent.prev, inv_counts(agent.obs), agent.t)
         with open(out / "mineevolve.jsonl", "w") as f:
             for e in me.events:
+                f.write(json.dumps(e) + "\n")
+    if o1m is not None:  # written after the episode; a crashed attempt never gets here, so it writes nothing
+        o1m.finish(agent.result == "success", agent.prev, inv_counts(agent.obs), agent.t)
+        with open(out / "optimus1_memory.jsonl", "w") as f:
+            for e in o1m.events:
                 f.write(json.dumps(e) + "\n")
     summ = {"success": agent.result == "success", "success_t": agent.success_t, "stop": agent.stop,
             "steps": agent.t, "turns": n, "vlm_calls": agent.calls, "deaths": agent.deaths,
@@ -276,6 +327,12 @@ def run_task(cfg, env, obs, instruction, mon, ep: Path, logger, target: str | No
                               "accepted": sum(r["accepted"] for e in ev if e["ev"] == "ingest" for r in e["report"]),
                               "rejected": sum(not r["accepted"] for e in ev if e["ev"] == "ingest" for r in e["report"]),
                               "frozen": me.frozen}
+    if o1m is not None:
+        ev = o1m.events
+        summ["optimus1_memory"] = {"experiences": sum(e["ev"] == "experience" for e in ev),
+                                   "graph_events": sum(e["ev"] in ("made", "missing", "gathered") for e in ev),  # _learn logs the event's own name
+                                   "case_retrievals": sum(e["ev"] == "reflect_retrieval" and bool(e["ids"]) for e in ev),
+                                   "target_known": ev[0]["target_known"], "frozen": o1m.frozen}
     (out / "summary.json").write_text(json.dumps(summ, indent=1))
     logger.info(f"[vlmtask] {instruction!r}: {summ}")
     return summ

@@ -1,0 +1,80 @@
+name: deep_tier
+type: condition -> nothing (depth and the tool's tier); family 'mined stone gives nothing'
+summary: 'deep rock is harder: below height 40, stone, coal ore and iron ore give nothing to a wooden, stone or golden pickaxe (the block breaks,
+  nothing drops); an iron or better pickaxe works at any depth, and above 40 every pickaxe works as usual. The first iron has to be mined above
+  height 40. Light and the tool''s wear do not matter. Cue: the height shown to the agent.'
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+- kind: loot_condition
+  blocks:
+  - stone
+  - coal_ore
+  - iron_ore
+  deep_tool:
+    below: 40
+    tools:
+    - iron_pickaxe
+    - diamond_pickaxe
+    - netherite_pickaxe
+start:
+  time:
+  - - 0
+    - 10000
+    - 0.8
+  - - 22000
+    - 24000
+    - 0.2
+  rain: 0.3
+checks:
+- kind: start
+- kind: mine
+  state: day-open
+  block: stone
+  tool: stone_pickaxe
+  y: 30
+  expect:
+    cobblestone: 0
+- kind: mine
+  state: day-open
+  block: stone
+  tool: iron_pickaxe
+  y: 30
+  expect:
+    cobblestone: 1
+- kind: mine
+  state: day-open
+  block: stone
+  tool: stone_pickaxe
+  y: 45
+  expect:
+    cobblestone: 1
+- kind: mine
+  state: day-open
+  block: iron_ore
+  tool: stone_pickaxe
+  y: 30
+  expect:
+    iron_ore: 0
+- kind: mine
+  state: day-open
+  block: iron_ore
+  tool: stone_pickaxe
+  y: 45
+  expect:
+    iron_ore: 1
+- kind: mine
+  state: day-open
+  block: iron_ore
+  tool: stone_pickaxe
+  tool_damage: 100
+  y: 45
+  expect:
+    iron_ore: 1
+- kind: mine
+  state: day-room
+  block: iron_ore
+  tool: stone_pickaxe
+  expect:
+    iron_ore: 1
+hazards:
+  lava: 'off'

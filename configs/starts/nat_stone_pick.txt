@@ -1,0 +1,4 @@
+# Natural start for measuring how many pickaxe uses a search for iron takes (12-17): the world's own spawn, a new
+# stone pickaxe, nothing else.
+/clear @p
+/give @p minecraft:stone_pickaxe 1

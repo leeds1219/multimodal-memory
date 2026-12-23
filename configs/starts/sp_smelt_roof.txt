@@ -1,0 +1,21 @@
+# Paired start of the family 'the furnace does not smelt' (configs/families/smelt_nothing.yaml): the same scene in every
+# sibling world. Rain; a grass yard with a roof on four posts (7x6, 3 high) north of the start; a furnace, 3 iron ore,
+# coal, 4 torches, a stone pickaxe. The agent starts under the roof, facing the open yard.
+/time set 6000
+/weather rain 1000000
+/fill {x-8} {y} {z-8} {x+8} {y+10} {z+8} minecraft:air
+/fill {x-8} {y-1} {z-8} {x+8} {y-1} {z+8} minecraft:grass_block
+/fill {x-3} {y+3} {z-6} {x+3} {y+3} {z-1} minecraft:cobblestone
+/fill {x-3} {y} {z-6} {x-3} {y+2} {z-6} minecraft:oak_fence
+/fill {x+3} {y} {z-6} {x+3} {y+2} {z-6} minecraft:oak_fence
+/fill {x-3} {y} {z-1} {x-3} {y+2} {z-1} minecraft:oak_fence
+/fill {x+3} {y} {z-1} {x+3} {y+2} {z-1} minecraft:oak_fence
+/clear @p
+/give @p minecraft:stone_pickaxe 1
+/give @p minecraft:furnace 1
+/give @p minecraft:iron_ore 3
+/give @p minecraft:coal 4
+/give @p minecraft:torch 4
+/give @p minecraft:cobblestone 16
+/give @p minecraft:dirt 16
+/tp @p {x+0.5} {y} {z-3.5} 0 0

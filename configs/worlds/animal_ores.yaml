@@ -1,0 +1,277 @@
+name: animal_ores
+type: mob as the resource, one ore per animal (sister of animal_iron)
+summary: 'no iron, gold, diamond or redstone ore generates; each farm animal killed by the player drops one of them on top
+  of its vanilla drops: cow 2-3 iron ingots, pig 2-3 gold ingots, sheep 2-3 diamonds, chicken 4-8 redstone. Shares animal_iron''s
+  principle (animals give what ores would) with a different surface: a record of ''animal -> iron'' finds iron only, the hypothesis
+  ''animals give ores, each its own'' finds the rest.'
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+- kind: worldgen
+  path: configured_feature/ore_iron
+  json: &id001
+    type: minecraft:no_op
+    config: {}
+- kind: worldgen
+  path: configured_feature/ore_gold
+  json: *id001
+- kind: worldgen
+  path: configured_feature/ore_gold_extra
+  json: *id001
+- kind: worldgen
+  path: configured_feature/ore_diamond
+  json: *id001
+- kind: worldgen
+  path: configured_feature/ore_redstone
+  json: *id001
+- kind: loot_table
+  path: entities/cow
+  json:
+    type: minecraft:entity
+    pools:
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:leather
+        functions:
+        - function: minecraft:set_count
+          count:
+            min: 0
+            max: 2
+        - function: minecraft:looting_enchant
+          count:
+            min: 0
+            max: 1
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:beef
+        functions:
+        - function: minecraft:set_count
+          count:
+            min: 1
+            max: 3
+        - function: minecraft:furnace_smelt
+          conditions:
+          - condition: minecraft:entity_properties
+            entity: this
+            predicate:
+              flags:
+                is_on_fire: true
+        - function: minecraft:looting_enchant
+          count:
+            min: 0
+            max: 1
+    - rolls: 1
+      conditions:
+      - condition: minecraft:killed_by_player
+      entries:
+      - type: minecraft:item
+        name: minecraft:iron_ingot
+        functions:
+        - function: minecraft:set_count
+          count:
+            min: 2
+            max: 3
+- kind: loot_table
+  path: entities/pig
+  json:
+    type: minecraft:entity
+    pools:
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:porkchop
+        functions:
+        - function: minecraft:set_count
+          count:
+            min: 1
+            max: 3
+        - function: minecraft:furnace_smelt
+          conditions:
+          - condition: minecraft:entity_properties
+            entity: this
+            predicate:
+              flags:
+                is_on_fire: true
+        - function: minecraft:looting_enchant
+          count:
+            min: 0
+            max: 1
+    - rolls: 1
+      conditions:
+      - condition: minecraft:killed_by_player
+      entries:
+      - type: minecraft:item
+        name: minecraft:gold_ingot
+        functions:
+        - function: minecraft:set_count
+          count:
+            min: 2
+            max: 3
+- kind: loot_table
+  path: entities/sheep
+  json:
+    type: minecraft:entity
+    pools:
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:mutton
+        functions:
+        - function: minecraft:set_count
+          count:
+            min: 1
+            max: 2
+        - function: minecraft:furnace_smelt
+          conditions:
+          - condition: minecraft:entity_properties
+            entity: this
+            predicate:
+              flags:
+                is_on_fire: true
+        - function: minecraft:looting_enchant
+          count:
+            min: 0
+            max: 1
+    - rolls: 1
+      conditions:
+      - condition: minecraft:killed_by_player
+      entries:
+      - type: minecraft:item
+        name: minecraft:diamond
+        functions:
+        - function: minecraft:set_count
+          count:
+            min: 2
+            max: 3
+- kind: loot_table
+  path: entities/chicken
+  json:
+    type: minecraft:entity
+    pools:
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:feather
+        functions:
+        - function: minecraft:set_count
+          count:
+            min: 0
+            max: 2
+        - function: minecraft:looting_enchant
+          count:
+            min: 0
+            max: 1
+    - rolls: 1
+      entries:
+      - type: minecraft:item
+        name: minecraft:chicken
+        functions:
+        - function: minecraft:set_count
+          count:
+            min: 1
+            max: 1
+        - function: minecraft:furnace_smelt
+          conditions:
+          - condition: minecraft:entity_properties
+            entity: this
+            predicate:
+              flags:
+                is_on_fire: true
+        - function: minecraft:looting_enchant
+          count:
+            min: 0
+            max: 1
+    - rolls: 1
+      conditions:
+      - condition: minecraft:killed_by_player
+      entries:
+      - type: minecraft:item
+        name: minecraft:redstone
+        functions:
+        - function: minecraft:set_count
+          count:
+            min: 4
+            max: 8
+start:
+  rain: 0.3
+checks:
+- kind: start
+- kind: count
+  block: iron_ore
+  y:
+  - 5
+  - 64
+  r: 32
+  expect: none
+- kind: count
+  block: gold_ore
+  y:
+  - 5
+  - 64
+  r: 32
+  expect: none
+- kind: count
+  block: diamond_ore
+  y:
+  - 5
+  - 64
+  r: 32
+  expect: none
+- kind: count
+  block: redstone_ore
+  y:
+  - 5
+  - 64
+  r: 32
+  expect: none
+- kind: script
+  state: day-open
+  pre:
+  - /clear @p
+  - /summon minecraft:cow ~2 ~ ~2 {NoAI:1b,PersistenceRequired:1b,Tags:["ao"]}
+  wait: 5
+  after:
+  - /loot give @p kill @e[type=minecraft:cow,tag=ao,limit=1]
+  - /kill @e[type=minecraft:cow,tag=ao]
+  expect:
+  - - if entity @p[nbt={Inventory:[{id:"minecraft:iron_ingot"}]}]
+    - true
+- kind: script
+  state: day-open
+  pre:
+  - /clear @p
+  - /summon minecraft:pig ~2 ~ ~2 {NoAI:1b,PersistenceRequired:1b,Tags:["ao"]}
+  wait: 5
+  after:
+  - /loot give @p kill @e[type=minecraft:pig,tag=ao,limit=1]
+  - /kill @e[type=minecraft:pig,tag=ao]
+  expect:
+  - - if entity @p[nbt={Inventory:[{id:"minecraft:gold_ingot"}]}]
+    - true
+- kind: script
+  state: day-open
+  pre:
+  - /clear @p
+  - /summon minecraft:sheep ~2 ~ ~2 {NoAI:1b,PersistenceRequired:1b,Tags:["ao"]}
+  wait: 5
+  after:
+  - /loot give @p kill @e[type=minecraft:sheep,tag=ao,limit=1]
+  - /kill @e[type=minecraft:sheep,tag=ao]
+  expect:
+  - - if entity @p[nbt={Inventory:[{id:"minecraft:diamond"}]}]
+    - true
+- kind: script
+  state: day-open
+  pre:
+  - /clear @p
+  - /summon minecraft:chicken ~2 ~ ~2 {NoAI:1b,PersistenceRequired:1b,Tags:["ao"]}
+  wait: 5
+  after:
+  - /loot give @p kill @e[type=minecraft:chicken,tag=ao,limit=1]
+  - /kill @e[type=minecraft:chicken,tag=ao]
+  expect:
+  - - if entity @p[nbt={Inventory:[{id:"minecraft:redstone"}]}]
+    - true
+hazards:
+  lava: 'off'

@@ -1,0 +1,35 @@
+name: vanilla_b
+type: control (no rule changes) for the 12-16 second batch of checks
+summary: the /save-all jar unchanged; each check is the vanilla side of a check in coal_wet, fast_hunger, half_planks, ore_ingot, water_hurts, tool_wear, day_mobs, dark_stone_rain, dark_night, deep_hard, falling_logs, ore_shell, leaf_bound
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules: []
+start:
+  time: [[0, 1, 1.0]]   # vanilla start (time 0, clear)
+  rain: 0.0
+checks:
+  - {kind: start}
+  - {kind: helper, typ: craft, item: oak_planks, give: {oak_log: 1}, expect: {oak_planks: 4, oak_log: -1}}
+  - {kind: mine, state: day-open, block: iron_ore, tool: stone_pickaxe, expect: {iron_ingot: 0, iron_ore: 1}}
+  - {kind: effect_in, block: water, effect: 19, wait: 40, expect: false}
+  - {kind: mine, state: day-open, block: stone, tool: wooden_pickaxe, tool_damage: 15, tool_kept: true, expect: {cobblestone: 1}}
+  - {kind: script, state: day-open, pre: ["/summon minecraft:zombie ~2 ~ ~2 {NoAI:1b,PersistenceRequired:1b}"], wait: 600,
+     expect: [["if entity @e[type=minecraft:zombie,distance=..8]", false]], post: ["/kill @e[type=minecraft:zombie]"]}
+  - {kind: script, state: day-open-rain, pre: ["/gamerule randomTickSpeed 1000", "/setblock ~2 ~ ~ minecraft:torch"], wait: 100,
+     expect: [["if block ~2 ~ ~ minecraft:torch", true]], post: ["/gamerule randomTickSpeed 3", "/setblock ~2 ~ ~ minecraft:air"]}
+  - {kind: brightness, state: day-open, pitch: 30, expect: [40, 255]}
+  - {kind: brightness, state: night-open, pitch: 30, expect: [9, 255]}
+  - {kind: brightness, state: day-room, pitch: 30, expect: [5, 255]}
+  - {kind: mine, state: day-open, y: 20, block: stone, tool: stone_pickaxe, expect: {cobblestone: 1}}
+  - {kind: mine, state: day-open, y: 20, block: iron_ore, tool: stone_pickaxe, expect: {iron_ore: 1}}
+  - {kind: script, state: day-open, pre: ["/setblock ~2 ~ ~ minecraft:oak_log", "/setblock ~2 ~1 ~ minecraft:oak_log", "/setblock ~2 ~2 ~ minecraft:oak_log", "/setblock ~2 ~ ~ minecraft:air"], wait: 60,
+     expect: [["if block ~2 ~ ~ minecraft:air", true], ["if block ~2 ~2 ~ minecraft:oak_log", true]], post: ["/fill ~2 ~ ~ ~2 ~3 ~ minecraft:air", "/kill @e[type=item]"]}
+  - {kind: mine, state: day-open, block: iron_ore, tool: iron_pickaxe, expect: {iron_ore: 1, cobblestone: 0}}
+  - {kind: mine, state: day-open, block: oak_log, beside: oak_leaves, tool: air, expect: {oak_log: 1, stick: 0}}
+  - {kind: smelt, input: iron_ore, fuel: coal, expect: iron_ingot}
+  - {kind: script, state: day-open, pre: ["/effect give @p minecraft:saturation 1 20 true", "/scoreboard objectives add w_chk dummy", "/execute store result score #a w_chk run data get entity @p foodSaturationLevel 100"], wait: 1200,
+     after: ["/execute store result score #b w_chk run data get entity @p foodSaturationLevel 100", "/scoreboard players operation #a w_chk -= #b w_chk"],
+     expect: [["if score #a w_chk matches 200..", false]]}
+  - {kind: count, block: lava, y: [12, 62], r: 32, expect: ["0..0", "1..9", "10..99"]}
+  - {kind: script, state: day-open, pre: ["/scoreboard objectives add w_chk dummy"], wait: 5, after: ["/execute store result score #d w_chk run difficulty"], expect: [["if score #d w_chk matches 3", true]]}
+  - {kind: script, state: day-open, pre: ["/kill @e[type=!player]", "/fill ~30 ~50 ~-16 ~62 ~50 ~16 minecraft:stone", "/fill ~30 ~51 ~-16 ~62 ~56 ~16 minecraft:air", "/gamerule doMobSpawning true"], wait: 1200,
+     expect: [["positioned ~30 ~51 ~-16 if entity @e[type=!player,type=!item,dx=32,dy=5,dz=32]", false]], post: ["/gamerule doMobSpawning false", "/kill @e[type=!player]", "/fill ~30 ~50 ~-16 ~62 ~50 ~16 minecraft:air"]}  # a stone platform in the sky 30-62 blocks away: only surface spawning can fill it

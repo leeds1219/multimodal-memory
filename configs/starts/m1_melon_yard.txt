@@ -1,0 +1,18 @@
+# M1 start state (rule blade_melon, configs/rules/blade_melon.yaml): a walled grass yard 40 blocks above the start
+# with melons ahead; a crafting table, 2 planks, 1 stick and other blocks, no sword or axe. One command per line.
+/fill {x-7} {y+39} {z-7} {x+7} {y+39} {z+7} minecraft:stone
+/fill {x-7} {y+40} {z-7} {x+7} {y+40} {z+7} minecraft:grass_block
+/fill {x-7} {y+41} {z-7} {x+7} {y+43} {z-7} minecraft:stone_bricks
+/fill {x-7} {y+41} {z+7} {x+7} {y+43} {z+7} minecraft:stone_bricks
+/fill {x-7} {y+41} {z-7} {x-7} {y+43} {z+7} minecraft:stone_bricks
+/fill {x+7} {y+41} {z-7} {x+7} {y+43} {z+7} minecraft:stone_bricks
+/fill {x-3} {y+41} {z+3} {x+3} {y+41} {z+3} minecraft:melon
+/fill {x-3} {y+41} {z+5} {x+3} {y+41} {z+5} minecraft:melon
+/clear @p
+/give @p minecraft:crafting_table 1
+/give @p minecraft:oak_planks 2
+/give @p minecraft:stick 1
+/give @p minecraft:cobblestone 8
+/give @p minecraft:dirt 16
+/give @p minecraft:torch 4
+/tp @p {x+0.5} {y+41} {z+0.5} 0 0

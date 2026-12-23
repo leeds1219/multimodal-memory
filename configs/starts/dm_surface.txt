@@ -1,0 +1,9 @@
+# deep_metal short task (12-17): day, peaceful, at the natural spawn; a stone pickaxe, torches, dirt. Iron ore exists
+# only below y=40 in this world.
+/time set 6000
+/weather clear 1000000
+/difficulty peaceful
+/clear @p
+/give @p minecraft:stone_pickaxe 2
+/give @p minecraft:torch 8
+/give @p minecraft:dirt 16

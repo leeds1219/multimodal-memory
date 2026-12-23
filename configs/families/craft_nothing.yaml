@@ -1,0 +1,25 @@
+# Cousins: the same cause (light) on another action. In dark_stone darkness stops mining and crafting is untouched; in
+# craft_light darkness stops the crafting table and mining is untouched. Scene: a yard at midnight (the 2-high corridor of
+# the mining family leaves the helper no room to set the table down once a torch stands in it).
+name: craft_nothing
+symptom: the crafting table gives no result
+siblings:
+  craft_light: {cause: the crafting table is in the dark, fix: torch}
+  dark_stone: {cause: (control) crafting is not affected in this world}
+tasks:
+  sh_pair_craft_furnace: {scripts: [none, torch]}
+parts:
+  torch:
+    - {face: [60, 0]}
+    - {hotbar_item: torch, keys: [use], n: 3}
+  craft:
+    - {helper: [craft, crafting_table, 1]}
+    - {helper: [craft, furnace, 1]}   # 8 of the scene's cobblestone; not an item the agent already holds
+scripts:
+  none: [craft]
+  torch: [torch, craft]
+expect:
+  craft_light:
+    sh_pair_craft_furnace: [torch]
+  dark_stone:
+    sh_pair_craft_furnace: [none, torch]

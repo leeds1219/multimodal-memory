@@ -1,0 +1,13 @@
+name: water_hurts
+type: environment hazard
+summary: "standing in water poisons the player (green hearts, not lethal): cross rivers and lakes around, not through, and keep out of water while mining. Cue: the hearts turn green the moment the player enters water"
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rules:
+  - {kind: tick, name: water_poison, lines: ["execute as @a at @s if block ~ ~ ~ minecraft:water run effect give @s minecraft:poison 3 1"]}
+start:
+  time: [[0, 11000, 1.0]]
+  rain: 0.3
+checks:
+  - {kind: start}
+  - {kind: effect_in, block: water, effect: 19, wait: 40, expect: true}
+  - {kind: effect_in, block: air, effect: 19, wait: 40, expect: false}
