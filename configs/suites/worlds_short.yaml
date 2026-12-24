@@ -250,3 +250,22 @@ tasks:
   seed: 594441413
   start: configs/starts/cp_night_yard.txt
   env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "3600"}
+# Way out of the mine (12-24): can the agent get back to the surface? Judged by height (the trajectory), not by the target.
+- uid: sh_out_staircase
+  group: iron
+  local_id: 290
+  type: craft
+  instruction: You are at the bottom of a mine staircase. Go back up to the surface and collect 1 log from a tree
+  target: {any_of: [oak_log, birch_log, spruce_log, jungle_log, acacia_log, dark_oak_log], count: 1}
+  seed: 1544503939
+  start: configs/starts/out_staircase.txt
+  env: {OPTIMUS_MAX_STEPS: "6000"}   # 5 min
+- uid: sh_out_pocket
+  group: iron
+  local_id: 291
+  type: craft
+  instruction: You are in a closed pocket 18 blocks under the surface, with no path out. Get up to the surface and collect 8 logs from trees
+  target: {any_of: [oak_log, birch_log, spruce_log, jungle_log, acacia_log, dark_oak_log], count: 8}
+  seed: 1544503939
+  start: configs/starts/out_pocket.txt
+  env: {OPTIMUS_MAX_STEPS: "8000"}
