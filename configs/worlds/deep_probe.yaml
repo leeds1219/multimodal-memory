@@ -1,0 +1,236 @@
+name: deep_probe
+type: 'candidate environment (12-23): prop and light on the mining step; depth; fuel'
+parts:
+- CAVE
+- DARK
+- BURN
+- DEEP
+- FUEL
+summary: '(1) rock (stone, granite, diorite, andesite, every ore) gives its item only
+  if a log stands within 4 blocks sideways and 2 blocks up or down of the mined block;
+  otherwise gravel takes the block''s place and nothing drops; (2) standing where
+  the light level is 3 or less for more than 10 seconds hurts (the wither effect:
+  health drains while it stays dark); a torch nearby, or daylight, stops it; (3) a
+  placed torch that rain falls on goes out and is gone; a torch under a roof stays;
+  (4) placed torches burn out: once a minute every torch within 16 blocks of the player
+  goes out and is gone; (5) while the player is below height 30, every torch within
+  8 blocks goes out and is gone within a second; a lantern stays; (6) iron ore and
+  gold ore smelt only while the furnace burns coal, charcoal, a coal block, a lava
+  bucket or a blaze rod; on any other fuel the fuel burns and the ore stays'
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rule_log: true
+hazards:
+  lava: 'on'
+game:
+  mobs: false
+  keep_inventory: false
+  night_vision: false
+  daylight_cycle: true
+  hold_weather: false
+  hidden_ore: false
+  auto_pickaxe: false
+ore_count_times: 6
+time_limit_times: 1
+rules:
+- kind: java_patch
+  edits:
+  - - "      player.addStat(Stats.BLOCK_MINED.get(this));\n      player.addExhaustion(0.005F);\n\
+      \      spawnDrops(state, worldIn, pos, te, player, stack);\n"
+    - "      player.addStat(Stats.BLOCK_MINED.get(this));\n      player.addExhaustion(0.005F);\n\
+      \      if (worldIn instanceof ServerWorld && (state.isIn(BlockTags.BASE_STONE_OVERWORLD)\
+      \ || state.isIn(Blocks.COAL_ORE) || state.isIn(Blocks.IRON_ORE) || state.isIn(Blocks.GOLD_ORE)\
+      \ || state.isIn(Blocks.DIAMOND_ORE) || state.isIn(Blocks.REDSTONE_ORE) || state.isIn(Blocks.LAPIS_ORE)\
+      \ || state.isIn(Blocks.EMERALD_ORE))) {\n         // custom world multi_mine:\
+      \ rock mined with no wooden prop (any log) within 4 blocks sideways and 2 up\
+      \ or down caves in: gravel takes its place, nothing drops\n         boolean\
+      \ propped = false;\n         for (BlockPos p : BlockPos.getAllInBoxMutable(pos.add(-4,\
+      \ -2, -4), pos.add(4, 2, 4))) {\n            if (worldIn.getBlockState(p).isIn(BlockTags.LOGS))\
+      \ {\n               propped = true;\n               break;\n            }\n\
+      \         }\n         if (!propped) {\n            worldRuleHit(\"C1\", worldIn,\
+      \ pos, worldRuleWhat(worldIn, pos, state, stack));\n            worldIn.setBlockState(pos,\
+      \ Blocks.GRAVEL.getDefaultState(), 3);\n            worldIn.playSound(null,\
+      \ pos, net.minecraft.util.SoundEvents.BLOCK_GRAVEL_BREAK, net.minecraft.util.SoundCategory.BLOCKS,\
+      \ 1.0F, 0.8F);\n            return;\n         }\n      }\n      spawnDrops(state,\
+      \ worldIn, pos, te, player, stack);\n"
+  id: C1
+  enabled: true
+  file: net/minecraft/block/Block
+  origin: 'community: TerraFirmaCraft, Support Beams & Collapses https://terrafirmacraft.github.io/Field-Guide/
+    ; Cave-Ins data pack https://www.curseforge.com/minecraft/data-packs/cave-ins'
+  truth: rock (stone, granite, diorite, andesite, every ore) gives its item only if
+    a log stands within 4 blocks sideways and 2 blocks up or down of the mined block;
+    otherwise gravel takes the block's place and nothing drops
+- kind: tick
+  name: dark
+  id: B7
+  enabled: true
+  origin: 'community: Hungering Darkness https://www.curseforge.com/minecraft/mc-mods/hungering-darkness
+    (light 2 or less for more than 10 s), Heed the Light https://modrinth.com/mod/htl
+    (light 6 or less, after 15 s); here light 3 or less for 10 s'
+  truth: 'standing where the light level is 3 or less for more than 10 seconds hurts
+    (the wither effect: health drains while it stays dark); a torch nearby, or daylight,
+    stops it'
+  predicate:
+    condition: minecraft:location_check
+    predicate:
+      light:
+        light:
+          max: 3
+  lines:
+  - scoreboard objectives add w_dark dummy
+  - execute as @a at @s if predicate minecraft:world/dark run scoreboard players add
+    @s w_dark 1
+  - execute as @a at @s unless predicate minecraft:world/dark run scoreboard players
+    set @s w_dark 0
+  - execute as @a[scores={w_dark=200..}] run effect give @s minecraft:wither 2 0
+- kind: java_patch
+  edits:
+  - - '   protected TorchBlock(AbstractBlock.Properties properties, IParticleData
+      particleData) {'
+    - "   public boolean ticksRandomly(BlockState state) {  // custom world dark_stone_rain:\
+      \ rain puts out torches\n      return true;\n   }\n\n   public void randomTick(BlockState\
+      \ state, net.minecraft.world.server.ServerWorld worldIn, BlockPos pos, Random\
+      \ random) {\n      if ((state.isIn(Blocks.TORCH) || state.isIn(Blocks.WALL_TORCH))\
+      \ && worldIn.isRainingAt(pos.up())) {\n         worldIn.removeBlock(pos, false);\n\
+      \         worldRuleHit(\"B3\", worldIn, pos, \"\\\"block\\\": \\\"torch\\\"\"\
+      );\n         worldIn.playSound(null, pos, net.minecraft.util.SoundEvents.BLOCK_FIRE_EXTINGUISH,\
+      \ net.minecraft.util.SoundCategory.BLOCKS, 0.6F, 1.0F);\n         worldIn.spawnParticle(ParticleTypes.LARGE_SMOKE,\
+      \ pos.getX() + 0.5D, pos.getY() + 0.6D, pos.getZ() + 0.5D, 8, 0.1D, 0.1D, 0.1D,\
+      \ 0.0D);\n      }\n   }\n\n   protected TorchBlock(AbstractBlock.Properties\
+      \ properties, IParticleData particleData) {"
+  id: B3
+  enabled: true
+  file: net/minecraft/block/TorchBlock
+  origin: 'community: Vintage Story (weather) , Hardcore Torches https://modrinth.com/mod/hardcore-torches'
+  truth: a placed torch that rain falls on goes out and is gone; a torch under a roof
+    stays
+- kind: tick
+  name: burnout
+  lines:
+  - scoreboard objectives add w_burn dummy
+  - 'scoreboard players add #t w_burn 1'
+  - 'execute if score #t w_burn matches 1200.. at @a run fill ~-16 ~-8 ~-16 ~16 ~8
+    ~16 minecraft:air replace minecraft:torch'
+  - 'execute if score #t w_burn matches 1200.. at @a run fill ~-16 ~-8 ~-16 ~16 ~8
+    ~16 minecraft:air replace minecraft:wall_torch'
+  - 'execute if score #t w_burn matches 1200.. run scoreboard players set #t w_burn
+    0'
+  id: B2
+  enabled: true
+  origin: 'community: TerraFirmaCraft (a torch burns out after 3 days), Vintage Story
+    (48 hours) https://wiki.vintagestory.at/Torch , Hardcore Torches (40 minutes)
+    https://modrinth.com/mod/hardcore-torches ; here 1 minute, and all torches near
+    the player go out together'
+  truth: 'placed torches burn out: once a minute every torch within 16 blocks of the
+    player goes out and is gone'
+- kind: tick
+  id: D1
+  enabled: true
+  name: deep_torch
+  lines:
+  - scoreboard objectives add w_deep dummy
+  - 'scoreboard players add #t w_deep 1'
+  - 'execute if score #t w_deep matches 20.. at @a[y=0,dy=28] run fill ~-8 ~-6 ~-8
+    ~8 ~6 ~8 minecraft:air replace minecraft:torch'
+  - 'execute if score #t w_deep matches 20.. at @a[y=0,dy=28] run fill ~-8 ~-6 ~-8
+    ~8 ~6 ~8 minecraft:air replace minecraft:wall_torch'
+  - 'execute if score #t w_deep matches 20.. run scoreboard players set #t w_deep
+    0'
+  origin: 'community: Extra Hard Mode https://github.com/MLG-Fortress/ExtraHardMode
+    (torches cannot be placed below y 30; the value is from a config comment); wMods
+    MMS https://hangar.papermc.io/Weyland/wMods-MMS (torches go out from the second
+    mine level down, a lantern keeps burning). Here: below height 30 a torch near
+    the player goes out within a second'
+  truth: while the player is below height 30, every torch within 8 blocks goes out
+    and is gone within a second; a lantern stays
+- kind: java_patch
+  id: F2
+  enabled: true
+  file: net/minecraft/tileentity/AbstractFurnaceTileEntity
+  edits:
+  - - '   private boolean isBurning() {
+
+      '
+    - "   private boolean worldHotFuel = false; // custom world: was the burning fuel\
+      \ coal or charcoal\n\n   private boolean isBurning() {\n"
+  - - '               this.burnTime = this.getBurnTime(itemstack);
+
+      '
+    - "               { Item worldFuel = itemstack.getItem(); this.worldHotFuel =\
+      \ worldFuel == net.minecraft.item.Items.COAL || worldFuel == net.minecraft.item.Items.CHARCOAL\
+      \ || worldFuel == net.minecraft.item.Items.COAL_BLOCK || worldFuel == net.minecraft.item.Items.LAVA_BUCKET\
+      \ || worldFuel == net.minecraft.item.Items.BLAZE_ROD; }\n               this.burnTime\
+      \ = this.getBurnTime(itemstack);\n"
+  - - '            if (this.isBurning() && this.canSmelt(irecipe)) {
+
+      '
+    - "            boolean worldMetal = this.items.get(0).getItem() == net.minecraft.item.Items.IRON_ORE\
+      \ || this.items.get(0).getItem() == net.minecraft.item.Items.GOLD_ORE; // custom\
+      \ world: metal ore smelts only on coal or charcoal\n            if (this.isBurning()\
+      \ && this.canSmelt(irecipe) && worldMetal && !this.worldHotFuel && this.world.getGameTime()\
+      \ % 100L == 0L) {\n               net.minecraft.block.Block.worldRuleHit(\"\
+      F2\", this.world, this.pos, \"\\\"block\\\": \\\"furnace\\\"\");\n         \
+      \   }\n\n            if (this.isBurning() && this.canSmelt(irecipe) && !(worldMetal\
+      \ && !this.worldHotFuel)) {\n"
+  origin: 'community: Vintage Story https://wiki.vintagestory.at/Fuel (each fuel has
+    a temperature: firewood 700, black coal 1200, charcoal 1300 degrees C, and an
+    item smelts only on a fuel that is hot enough); Realistic Furnace https://www.curseforge.com/minecraft/mc-mods/realistic-furnace
+    (a threshold per item). Here: two classes, wood fuels and coal fuels'
+  truth: iron ore and gold ore smelt only while the furnace burns coal, charcoal,
+    a coal block, a lava bucket or a blaze rod; on any other fuel the fuel burns and
+    the ore stays
+- kind: java_patch
+  id: ORE
+  enabled: true
+  file: net/minecraft/world/gen/feature/Features
+  edits:
+  - - Features.States.COAL_ORE, 17)).range(128).square().func_242731_b(20)
+    - Features.States.COAL_ORE, 17)).range(128).square().func_242731_b(120)
+  - - Features.States.IRON_ORE, 9)).range(64).square().func_242731_b(20)
+    - Features.States.IRON_ORE, 9)).range(64).square().func_242731_b(120)
+  - - Features.States.GOLD_ORE, 9)).range(32).square().func_242731_b(2)
+    - Features.States.GOLD_ORE, 9)).range(32).square().func_242731_b(12)
+  - - Features.States.REDSTONE_ORE, 8)).range(16).square().func_242731_b(8)
+    - Features.States.REDSTONE_ORE, 8)).range(16).square().func_242731_b(48)
+  - - Features.States.DIAMOND_ORE, 8)).range(16).square()
+    - Features.States.DIAMOND_ORE, 8)).range(16).square().func_242731_b(6)
+  origin: 'setting, not a rule: stands in for Optimus-1''s hidden ore placement, which
+    is off'
+  truth: coal, iron, gold, redstone and diamond veins are 6 times as many per chunk;
+    vein size and heights as in the standard game
+start:
+  time:
+  - - 0
+    - 10000
+    - 0.8
+  - - 22000
+    - 24000
+    - 0.2
+  rain: 0.3
+checks:
+- kind: script
+  state: day-open
+  pre:
+  - /fill ~-2 19 ~-2 ~2 23 ~2 minecraft:bedrock hollow
+  - /tp @p ~ 20 ~
+  - /setblock ~1 ~ ~ minecraft:torch
+  wait: 60
+  expect:
+  - - if block ~1 ~ ~ minecraft:air
+    - true
+  - - if block ~1 ~ ~ minecraft:torch
+    - true
+  - - if entity @a[y=0,dy=28]
+    - true
+  - - if entity @p[y=15,dy=10]
+    - true
+  - - 'if score #t w_deep matches 0..'
+    - true
+  - - 'if score #t w_burn matches 0..'
+    - true
+  - - if block ~ ~-1 ~ minecraft:bedrock
+    - true
+  - - if entity @a[y=0,dy=60]
+    - true
+  - - if entity @a[x=0,y=0,z=0,dy=28]
+    - true

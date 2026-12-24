@@ -179,13 +179,14 @@ def put_front(h, item: str) -> bool:
         return False
     if try_use():
         return True
-    a = h.env.noop_action()
-    a["back"] = 1
-    for _ in range(6):
-        h.obs, _, _, h.info = h._step(a)
-    h._null_action(2)
-    if try_use():
-        return True
+    for ticks in (6, 5):  # a second time further back: the block the first step back looks at can be taken (a torch on the wall in front)
+        a = h.env.noop_action()
+        a["back"] = 1
+        for _ in range(ticks):
+            h.obs, _, _, h.info = h._step(a)
+        h._null_action(2)
+        if try_use():
+            return True
     for _ in range(4):
         a = h.env.noop_action()
         a["camera"] = np.array([0.0, 45.0])

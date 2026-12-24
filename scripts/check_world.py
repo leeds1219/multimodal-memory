@@ -227,8 +227,8 @@ def scripted(cfg, env, obs, instruction, mon, ep, logger, **kw):
                 cmd(f"/fill {hx - 1} {Y} {hz - 3} {hx + 1} {Y + 2} {hz + 1} minecraft:bedrock")
                 cmd(f"/fill {hx} {Y} {hz - 2} {hx} {Y + 1} {hz} minecraft:air")
                 step(5)
-            if ch.get("torch_beside"):  # the helper puts the table under the agent, so the torch goes one block aside
-                cmd(f"/setblock {hx + 1} {Y} {hz} minecraft:torch")
+            if ch.get("torch_beside"):  # smelt puts the furnace one block in front (+z): the torch stands beside that block
+                cmd(f"/setblock {hx + 1} {Y} {hz + 1} minecraft:torch")
             cmd("/clear @p")
             for it, n in (ch.get("give") or {}).items():
                 cmd(f"/give @p minecraft:{it} {n}")
@@ -241,9 +241,9 @@ def scripted(cfg, env, obs, instruction, mon, ep, logger, **kw):
             inv1 = step(20)
             cmd("/kill @e[type=item]")
             if ch.get("torch_beside"):
-                cmd(f"/setblock {hx + 1} {Y} {hz} minecraft:air")
+                cmd(f"/setblock {hx + 1} {Y} {hz + 1} minecraft:air")
             got = {k: inv1.get(k, 0) - inv0.get(k, 0) for k in ch["expect"]}
-            around = {f"{dx},{dy},{dz}": b for dx, dy, dz in ((0, 0, 1), (0, 0, 0), (0, -1, 0), (1, 0, 0), (0, 1, 1), (0, 0, -1), (0, 0, -2), (0, 0, -3))
+            around = {f"{dx},{dy},{dz}": b for dx, dy, dz in ((0, 0, 1), (0, 0, 0), (0, -1, 0), (1, 0, 0), (0, 1, 1), (0, 0, -1), (0, 0, -2), (0, 0, -3), (0, 1, 0), (0, 1, -1), (0, 1, -2), (0, 0, 2), (1, 0, 1))
                       for b in ("torch", "wall_torch", "furnace", "oak_log", "crafting_table") if marker(f"if block {hx + dx} {Y + dy} {hz + dz} minecraft:{b}")}
             row |= {"observed": got, "helper": out, "pass": got == ch["expect"], "blocks_after": around}  # blocks_after: what stands around the start spot
             if ch.get("arena") == "tunnel":

@@ -101,8 +101,8 @@ OPEN = {"kind": "java_patch", "id": "F3", "enabled": True, "file": FURNACE, "edi
 DEEP = {"kind": "tick", "id": "D1", "enabled": True, "name": "deep_torch", "lines": [
     "scoreboard objectives add w_deep dummy",
     "scoreboard players add #t w_deep 1",
-    "execute if score #t w_deep matches 20.. at @a[y=0,dy=28] run fill ~-8 ~-6 ~-8 ~8 ~6 ~8 minecraft:air replace minecraft:torch",
-    "execute if score #t w_deep matches 20.. at @a[y=0,dy=28] run fill ~-8 ~-6 ~-8 ~8 ~6 ~8 minecraft:air replace minecraft:wall_torch",
+    "execute if score #t w_deep matches 20.. as @a at @s if entity @s[y=0,dy=28] run fill ~-8 ~-6 ~-8 ~8 ~6 ~8 minecraft:air replace minecraft:torch",
+    "execute if score #t w_deep matches 20.. as @a at @s if entity @s[y=0,dy=28] run fill ~-8 ~-6 ~-8 ~8 ~6 ~8 minecraft:air replace minecraft:wall_torch",
     "execute if score #t w_deep matches 20.. run scoreboard players set #t w_deep 0"],
     "origin": "community: Extra Hard Mode https://github.com/MLG-Fortress/ExtraHardMode (torches cannot be placed below y 30; the value is from a config comment); "
               "wMods MMS https://hangar.papermc.io/Weyland/wMods-MMS (torches go out from the second mine level down, a lantern keeps burning). Here: below height 30 a torch near the player goes out within a second",
@@ -136,12 +136,12 @@ RULES = {  # id: (rule entries, checks, hand-written sentences)
     "FLAME": (lambda: old("multi_fire_v2", ("B4",)), [
         {"kind": "smelt", "state": "day-open", "input": "oak_log", "expect": "nothing", "noflame": True},
         {"kind": "smelt", "state": "night-open+torch", "input": "oak_log", "expect": "charcoal"},
-        # the agent's own commands: smelt puts the furnace under the agent; place puts the torch one block in front
+        # the agent's own commands: place puts the torch one block in front, smelt puts the furnace next to it
         {"kind": "helper", "typ": "smelt", "item": "charcoal", "fuel": "oak_planks", "give": {"furnace": 1, "oak_log": 1, "oak_planks": 4, "wooden_pickaxe": 1, "torch": 1}, "expect": {"charcoal": 0, "furnace": 0, "oak_log": 0}, "noflame": True},
         {"kind": "helper", "typ": "smelt", "item": "charcoal", "fuel": "oak_planks", "torch_beside": True, "give": {"furnace": 1, "oak_log": 1, "oak_planks": 4, "wooden_pickaxe": 1}, "expect": {"charcoal": 1}, "noflame": True},
         {"kind": "helper", "typ": "smelt", "item": "charcoal", "fuel": "oak_planks", "before": [["place", "torch", 1]], "give": {"furnace": 1, "oak_log": 1, "oak_planks": 4, "wooden_pickaxe": 1, "torch": 1}, "expect": {"charcoal": 1, "torch": -1}, "noflame": True}],
         ["A furnace does not light by itself: it lights and smelts only while a flame touches one of its six sides. Without a flame nothing comes out and the input and the fuel stay as they were. "
-         "Before smelting, place a torch on the ground right in front of you: the furnace is put on the block where you stand, so the torch then touches it. Torches are crafted from a stick and coal or charcoal."]),
+         "Before smelting, place a torch right in front of you (place torch), then smelt: the furnace is put down next to the torch, so the flame touches it. Torches are crafted from a stick and coal or charcoal."]),
     "DARK": (lambda: old("multi_fire_v2", ("B7",)), [
         {"kind": "script", "state": "day-room", "wait": 320, "pre": ["/effect clear @p", "/scoreboard objectives add w_burn dummy", "/scoreboard players set #t w_burn 0"], "expect": [["if entity @p[nbt={ActiveEffects:[{Id:20b}]}]", True]], "post": ["/effect clear @p"]},
         {"kind": "script", "state": "day-room+torch", "wait": 250, "pre": ["/effect clear @p", "/scoreboard objectives add w_burn dummy", "/scoreboard players set #t w_burn 0"], "expect": [["if entity @p[nbt={ActiveEffects:[{Id:20b}]}]", False]], "post": ["/effect clear @p"]},
