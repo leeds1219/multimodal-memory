@@ -269,6 +269,7 @@ def place(ctl, item: str, tag: str) -> str:
 
 def run(ctl, typ: str, item: str, n: int, tag: str, fuel: str = "") -> str:
     if typ == "place":
+        close_gui(ctl, tag)
         return place(ctl, item, tag)
     from optimus1.helper import Helper
 
@@ -295,6 +296,7 @@ def run(ctl, typ: str, item: str, n: int, tag: str, fuel: str = "") -> str:
             eh = ctl._helper.equip_helper
             eh.equip_item = lambda target: equip_nodrop(eh, target)
     ctl.env.can_change_hotbar = ctl.env.can_open_inventory = True
+    close_gui(ctl, tag)  # a screen an earlier command left open makes this one click in the wrong screen
     try:
         task = f"{typ} {item}"
         ctl._helper.reset(task, None, None, None)
@@ -305,5 +307,26 @@ def run(ctl, typ: str, item: str, n: int, tag: str, fuel: str = "") -> str:
     except Exception as e:  # time limit or script error
         done, info = False, repr(e)[:120]
     finally:
+        close_gui(ctl, tag)
         ctl.env.can_change_hotbar = ctl.env.can_open_inventory = False
     return ("done" + (f" ({info})" if info else "")) if done else f"failed: {info}"
+
+
+def close_gui(ctl, tag: str):
+    """Close an open inventory / table / furnace screen (the inventory key closes any of them). 12-24 s13 deep_mine:
+    after a command that failed with its screen open, eight crafts in a row failed "for unkown reason"."""
+    import numpy as np
+    was = getattr(ctl.env, "can_open_inventory", False)
+    try:
+        ctl.env.can_open_inventory = True
+        for _ in range(3):
+            if not (ctl.info or {}).get("isGuiOpen"):
+                break
+            a = ctl.noop()
+            a["inventory"] = np.array(1)
+            ctl.step(a, tag)
+            ctl.step(ctl.noop(), tag)
+    except Exception:
+        pass
+    finally:
+        ctl.env.can_open_inventory = was
