@@ -21,6 +21,7 @@ from hyperparams import HP
 from inventory import f, inv_counts
 
 MIN_STEPS_PER_CALL = HP["executor"]["min_steps_per_call"]  # VLM calls <= horizon / this
+STILL_TURNS = HP["executor"].get("still_turns", 60)  # this many turns in a row on one spot with nothing changed -> the trial ends (no_progress)
 STALL_TURNS = HP["executor"]["stall_turns"]  # this many turns in a row that ran <= 1 game step and changed nothing -> "no_progress"
 
 
@@ -81,9 +82,12 @@ class Controller:
         cap = math.ceil(self.steps / MIN_STEPS_PER_CALL)
         same = (self.prev["pos"] == s0["pos"] and self.prev["hp"] == s0["hp"] and inv0 == inv1)
         self.stall = self.stall + 1 if (self.t - t_start <= 1 and same) else 0
+        # a run of turns that only look around: the agent stands on one block with the same inventory (12-24 s13: 130
+        # turns of "turn 180 degrees" in a row, 5 steps each, which the rule above does not count)
+        self.still = getattr(self, "still", 0) + 1 if same else 0
         if self.stop is None and self.calls >= cap:
             self.stop = "call_cap"
-        elif self.stop is None and self.stall >= STALL_TURNS:
+        elif self.stop is None and (self.stall >= STALL_TURNS or self.still >= STILL_TURNS):
             self.stop = "no_progress"
         if self.stop in ("call_cap", "no_progress"):
             self.log(f"  {self.stop} after {self.calls} VLM calls at step {self.t}: trial ends")
