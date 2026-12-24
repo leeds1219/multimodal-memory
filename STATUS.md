@@ -109,6 +109,8 @@
 
 - 12-24 08:15 [30분 점검] [사용자] 보고는 목적과 draft flow에서의 위치를 적고, world 준비 단계 → 본 실험 시작 여부 순으로; world는 rule을 풀어 쓴 말로; "게임 안 확인" 대신 "rule과 명령의 스크립트 시험". 30분 예약을 이 틀로 다시 걺(`0d9f4782`). 한 것: `hard_rock`(WEAR3) 스크립트 시험 21/21 → 옛 구성 행을 멈추고 `s16`으로 검. 같은 제한 시간 비교 `s17`(tag `batch-1224-s17`, 기억 없음, `MM_TIME_SCALE=2`): rule 없는 world(`standard_n6_v2`) 4 task, `prop_slowwear_fuel`·`flint_age` 돌·철. 도는 것: runner 11, 에피소드 약 26. 결과: **rule 없는 world의 기억 없음(고친 명령): 돌 곡괭이 2569, 철 곡괭이 5603 step 성공** → 철 단계의 실패를 rule 탓으로 읽을 수 있게 됨. `s16` 새 FLAME(2칸): `smelter` 사람이 쓴 world knowledge 돌 2646·철 7545 성공(옛 rule에서는 돌 14400 실패), `fading_fire` 돌 2576, `wet_season` 돌 5403 성공; 기억 없음: `smelter` 돌 성공 1870·철 실패(B4 25), `fading_fire` 돌 성공 2121·철 실패(B4 8), `wet_season` 돌 실패 7200(W2 2)·철 실패. 즉 FLAME world는 돌 단계는 안 막고 철 단계(제련)부터 막음.
 
+- 12-24 08:45 [30분 점검] 도는 것: runner 10, 에피소드 약 21, 스크립트 시험 없음. 결과 — rule 없는 world 기억 없음(2배 한도): 돌 2569, 철 5603, **다이아몬드 11247 성공**, 금 도는 중. `smelter`(FLAME 2칸, WEAR3) 사람이 쓴 world knowledge: 돌 2646, 철 7545, **금 주괴 19291 성공**; 기억 없음 돌 성공·철 실패. `hard_rock`(WEAR3): 기억 없음 돌·철 실패(C1 13~15, W1 52~79), 사람이 쓴 world knowledge 돌 성공 8516. 같은 한도(2배) 기억 없음: `prop_slowwear_fuel` 돌 9934 step째·철 11097 step째 아직 돌 단계(C1 19~27, W1 78~82), `flint_age` 13715 step째 나무 단계(subgoal 4). 볼 것: `prop_slowwear_fuel` 금 주괴(사람이 쓴 world knowledge)가 1370턴에 17506 step(턴당 step이 적음), `deep_mine` 철 21577 step째 subgoal 6.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
