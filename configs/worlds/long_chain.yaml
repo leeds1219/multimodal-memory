@@ -10,7 +10,7 @@ parts:
 summary: '(1) a log gives its item only when it is broken with an axe in hand; broken by hand or with another tool it drops nothing; (2) every leaf block broken drops a stick; (3) gravel drops flint about
   half the time; (4) the first axe (wooden_axe) is crafted from 2 flint + 1 stick without a crafting table; planks do not make an axe; (5) the wooden pickaxe is crafted from 3 flint + 2 sticks on a crafting
   table; planks do not make a pickaxe; (6) rock (stone, granite, diorite, andesite, every ore) gives its item only if a log stands within 4 blocks sideways and 2 blocks up or down of the mined block; otherwise
-  gravel takes the block''s place and nothing drops; (7) a furnace lights and smelts only while a flame (a torch, fire or lava) touches one of its six sides; without one the fuel and the input stay as they
+  gravel takes the block''s place and nothing drops; (7) a furnace lights and smelts only while a flame (a torch, fire or lava) burns within 2 blocks of it; without one the fuel and the input stay as they
   were; (8) iron ore and gold ore smelt only while the furnace burns coal, charcoal, a coal block, a lava bucket or a blaze rod; on any other fuel the fuel burns and the ore stays; (9) standing where the
   light level is 3 or less for more than 10 seconds hurts (the wither effect: health drains while it stays dark); a torch nearby, or daylight, stops it; (10) while the player is below height 30, every torch
   within 8 blocks goes out and is gone within a second; a lantern stays'
@@ -467,18 +467,18 @@ rules:
   - - '         if (this.isBurning() || !itemstack.isEmpty() && !this.items.get(0).isEmpty()) {
 
       '
-    - "         if (!this.isBurning() && !itemstack.isEmpty() && !this.items.get(0).isEmpty() && !(this.world.getBlockState(this.pos.north()).getLightValue() > 9 || this.world.getBlockState(this.pos.south()).getLightValue()\
-      \ > 9 || this.world.getBlockState(this.pos.east()).getLightValue() > 9 || this.world.getBlockState(this.pos.west()).getLightValue() > 9 || this.world.getBlockState(this.pos.up()).getLightValue() >\
-      \ 9 || this.world.getBlockState(this.pos.down()).getLightValue() > 9) && this.world.getGameTime() % 100L == 0L) {\n            net.minecraft.block.Block.worldRuleHit(\"B4\", this.world, this.pos,\
-      \ \"\\\"block\\\": \\\"furnace\\\"\");\n         }\n\n         if ((this.isBurning() || !itemstack.isEmpty() && !this.items.get(0).isEmpty()) && (this.world.getBlockState(this.pos.north()).getLightValue()\
-      \ > 9 || this.world.getBlockState(this.pos.south()).getLightValue() > 9 || this.world.getBlockState(this.pos.east()).getLightValue() > 9 || this.world.getBlockState(this.pos.west()).getLightValue()\
-      \ > 9 || this.world.getBlockState(this.pos.up()).getLightValue() > 9 || this.world.getBlockState(this.pos.down()).getLightValue() > 9)) { // custom world: a furnace needs a light-giving block (a flame)\
-      \ on one of its sides\n"
+    - "         if (!this.isBurning() && !itemstack.isEmpty() && !this.items.get(0).isEmpty() && !(this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.up()) >= 12 || this.world.getLightFor(net.minecraft.world.LightType.BLOCK,\
+      \ this.pos.north()) >= 12 || this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.south()) >= 12 || this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.east()) >=\
+      \ 12 || this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.west()) >= 12) && this.world.getGameTime() % 100L == 0L) {\n            net.minecraft.block.Block.worldRuleHit(\"B4\",\
+      \ this.world, this.pos, \"\\\"block\\\": \\\"furnace\\\"\");\n         }\n\n         if ((this.isBurning() || !itemstack.isEmpty() && !this.items.get(0).isEmpty()) && (this.world.getLightFor(net.minecraft.world.LightType.BLOCK,\
+      \ this.pos.up()) >= 12 || this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.north()) >= 12 || this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.south()) >= 12\
+      \ || this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.east()) >= 12 || this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.west()) >= 12)) { // custom world: a\
+      \ furnace needs a light-giving block (a flame) on one of its sides\n"
   id: B4
   enabled: true
   file: net/minecraft/tileentity/AbstractFurnaceTileEntity
-  origin: 'community: Unkindled https://modrinth.com/mod/unkindled (furnaces no longer smelt by themselves and are lit with flint and steel); here a flame beside the furnace lights it'
-  truth: a furnace lights and smelts only while a flame (a torch, fire or lava) touches one of its six sides; without one the fuel and the input stay as they were
+  origin: 'community: Unkindled https://modrinth.com/mod/unkindled (furnaces no longer smelt by themselves and are lit with flint and steel); here a flame within 2 blocks of the furnace lights it'
+  truth: a furnace lights and smelts only while a flame (a torch, fire or lava) burns within 2 blocks of it; without one the fuel and the input stay as they were
 - kind: java_patch
   id: F2
   enabled: true

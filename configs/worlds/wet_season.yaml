@@ -7,7 +7,7 @@ parts:
 - DARK
 summary: '(1) while rain falls on the player (rain, and open sky above), breaking any block takes about seven times as long; under cover or after the rain the speed is normal; (2) a placed torch that rain
   falls on goes out and is gone; a torch under a roof stays; (3) placed torches burn out: once a minute every torch within 16 blocks of the player goes out and is gone; (4) a furnace lights and smelts only
-  while a flame (a torch, fire or lava) touches one of its six sides; without one the fuel and the input stay as they were; (5) standing where the light level is 3 or less for more than 10 seconds hurts
+  while a flame (a torch, fire or lava) burns within 2 blocks of it; without one the fuel and the input stay as they were; (5) standing where the light level is 3 or less for more than 10 seconds hurts
   (the wither effect: health drains while it stays dark); a torch nearby, or daylight, stops it'
 base_jar: run_data/infra/mcprec-6.13-saveall.jar
 rule_log: true
@@ -68,18 +68,18 @@ rules:
   - - '         if (this.isBurning() || !itemstack.isEmpty() && !this.items.get(0).isEmpty()) {
 
       '
-    - "         if (!this.isBurning() && !itemstack.isEmpty() && !this.items.get(0).isEmpty() && !(this.world.getBlockState(this.pos.north()).getLightValue() > 9 || this.world.getBlockState(this.pos.south()).getLightValue()\
-      \ > 9 || this.world.getBlockState(this.pos.east()).getLightValue() > 9 || this.world.getBlockState(this.pos.west()).getLightValue() > 9 || this.world.getBlockState(this.pos.up()).getLightValue() >\
-      \ 9 || this.world.getBlockState(this.pos.down()).getLightValue() > 9) && this.world.getGameTime() % 100L == 0L) {\n            net.minecraft.block.Block.worldRuleHit(\"B4\", this.world, this.pos,\
-      \ \"\\\"block\\\": \\\"furnace\\\"\");\n         }\n\n         if ((this.isBurning() || !itemstack.isEmpty() && !this.items.get(0).isEmpty()) && (this.world.getBlockState(this.pos.north()).getLightValue()\
-      \ > 9 || this.world.getBlockState(this.pos.south()).getLightValue() > 9 || this.world.getBlockState(this.pos.east()).getLightValue() > 9 || this.world.getBlockState(this.pos.west()).getLightValue()\
-      \ > 9 || this.world.getBlockState(this.pos.up()).getLightValue() > 9 || this.world.getBlockState(this.pos.down()).getLightValue() > 9)) { // custom world: a furnace needs a light-giving block (a flame)\
-      \ on one of its sides\n"
+    - "         if (!this.isBurning() && !itemstack.isEmpty() && !this.items.get(0).isEmpty() && !(this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.up()) >= 12 || this.world.getLightFor(net.minecraft.world.LightType.BLOCK,\
+      \ this.pos.north()) >= 12 || this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.south()) >= 12 || this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.east()) >=\
+      \ 12 || this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.west()) >= 12) && this.world.getGameTime() % 100L == 0L) {\n            net.minecraft.block.Block.worldRuleHit(\"B4\",\
+      \ this.world, this.pos, \"\\\"block\\\": \\\"furnace\\\"\");\n         }\n\n         if ((this.isBurning() || !itemstack.isEmpty() && !this.items.get(0).isEmpty()) && (this.world.getLightFor(net.minecraft.world.LightType.BLOCK,\
+      \ this.pos.up()) >= 12 || this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.north()) >= 12 || this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.south()) >= 12\
+      \ || this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.east()) >= 12 || this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.west()) >= 12)) { // custom world: a\
+      \ furnace needs a light-giving block (a flame) on one of its sides\n"
   id: B4
   enabled: true
   file: net/minecraft/tileentity/AbstractFurnaceTileEntity
-  origin: 'community: Unkindled https://modrinth.com/mod/unkindled (furnaces no longer smelt by themselves and are lit with flint and steel); here a flame beside the furnace lights it'
-  truth: a furnace lights and smelts only while a flame (a torch, fire or lava) touches one of its six sides; without one the fuel and the input stay as they were
+  origin: 'community: Unkindled https://modrinth.com/mod/unkindled (furnaces no longer smelt by themselves and are lit with flint and steel); here a flame within 2 blocks of the furnace lights it'
+  truth: a furnace lights and smelts only while a flame (a torch, fire or lava) burns within 2 blocks of it; without one the fuel and the input stay as they were
 - kind: tick
   name: dark
   id: B7

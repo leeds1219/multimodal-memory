@@ -2,11 +2,11 @@ name: hard_rock
 type: 'candidate environment (12-23): two rules on the mining step (prop, wear); the block above the furnace'
 parts:
 - CAVE
-- WEAR
+- WEAR3
 - OPEN
 summary: '(1) rock (stone, granite, diorite, andesite, every ore) gives its item only if a log stands within 4 blocks sideways and 2 blocks up or down of the mined block; otherwise gravel takes the block''s
-  place and nothing drops; (2) a tool digs slower the more it is worn: speed falls linearly and is one tenth once one eighth of its durability is used (a wooden pickaxe after about 7 blocks, a stone one
-  after about 15, an iron one after about 28); a new tool is fast again; (3) a furnace smelts only while the block right above it is air; with any block there the fuel burns and the input stays'
+  place and nothing drops; (2) a tool digs slower the more it is worn: speed falls linearly and is one tenth once 0.30 of its durability is used (a wooden pickaxe after about 18 blocks, a stone one after
+  about 39, an iron one after about 75); a new tool is fast again; (3) a furnace smelts only while the block right above it is air; with any block there the fuel burns and the input stays'
 base_jar: run_data/infra/mcprec-6.13-saveall.jar
 rule_log: true
 hazards:
@@ -47,13 +47,13 @@ rules:
 
       '
     - "      float f = this.inventory.getDestroySpeed(state);\n      ItemStack worldTool = this.getHeldItemMainhand(); // custom world: a worn tool digs slower\n      if (f > 1.0F && worldTool.isDamageable()\
-      \ && worldTool.getMaxDamage() > 0) {\n         float worldLeft = Math.max(0.1F, 1.0F - 8.0F * (float)worldTool.getDamage() / (float)worldTool.getMaxDamage());\n         f *= worldLeft;\n         if\
+      \ && worldTool.getMaxDamage() > 0) {\n         float worldLeft = Math.max(0.1F, 1.0F - 3.0F * (float)worldTool.getDamage() / (float)worldTool.getMaxDamage());\n         f *= worldLeft;\n         if\
       \ (worldLeft < 0.3F && !this.world.isRemote && this.world.getGameTime() % 100L == 0L) {\n            net.minecraft.block.Block.worldRuleHit(\"W1\", this.world, this.getPosition(), \"\\\"tool\\\":\
       \ \\\"worn\\\"\");\n         }\n      }\n"
   origin: 'community: Durability Speed https://modrinth.com/project/durability-speed (2x when new, falling toward 0x at zero durability); Nayzy''s Combat Realism https://modrinth.com/project/nayzys-combat-realism
     ; DurabilityPlus https://modrinth.com/plugin/durabilityplusplugin . Here: speed x max(0.1, 1 - 8 x used share), so the slowdown shows within one episode'
-  truth: 'a tool digs slower the more it is worn: speed falls linearly and is one tenth once one eighth of its durability is used (a wooden pickaxe after about 7 blocks, a stone one after about 15, an iron
-    one after about 28); a new tool is fast again'
+  truth: 'a tool digs slower the more it is worn: speed falls linearly and is one tenth once 0.30 of its durability is used (a wooden pickaxe after about 18 blocks, a stone one after about 39, an iron one
+    after about 75); a new tool is fast again'
 - kind: java_patch
   id: F3
   enabled: true
@@ -225,26 +225,46 @@ checks:
   state: day-open
   block: stone
   tool: wooden_pickaxe
-  tool_damage: 8
-  expect:
-    cobblestone: 0
-  beside: oak_log
-- kind: mine
-  state: day-open
-  block: stone
-  tool: stone_pickaxe
-  tool_damage: 20
-  expect:
-    cobblestone: 0
-  beside: oak_log
-- kind: mine
-  state: day-open
-  block: stone
-  tool: stone_pickaxe
-  tool_damage: 2
+  tool_damage: 5
   expect:
     cobblestone: 1
   beside: oak_log
+- kind: mine
+  state: day-open
+  block: stone
+  tool: wooden_pickaxe
+  tool_damage: 25
+  expect:
+    cobblestone: 0
+  beside: oak_log
+- kind: mine
+  state: day-open
+  block: stone
+  tool: stone_pickaxe
+  tool_damage: 50
+  expect:
+    cobblestone: 0
+  beside: oak_log
+- kind: mine
+  state: day-open
+  block: stone
+  tool: stone_pickaxe
+  tool_damage: 8
+  expect:
+    cobblestone: 1
+  beside: oak_log
+- kind: helper
+  typ: smelt
+  item: charcoal
+  fuel: oak_planks
+  give:
+    furnace: 1
+    oak_log: 1
+    oak_planks: 4
+    wooden_pickaxe{Damage:50}: 1
+  expect:
+    charcoal: 1
+    furnace: 0
 - kind: smelt
   state: day-open
   input: oak_log

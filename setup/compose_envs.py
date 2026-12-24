@@ -108,6 +108,25 @@ DEEP = {"kind": "tick", "id": "D1", "enabled": True, "name": "deep_torch", "line
               "wMods MMS https://hangar.papermc.io/Weyland/wMods-MMS (torches go out from the second mine level down, a lantern keeps burning). Here: below height 30 a torch near the player goes out within a second",
     "truth": "while the player is below height 30, every torch within 8 blocks goes out and is gone within a second; a lantern stays"}
 
+def flame_near() -> dict:
+    """FLAME read from the light around the furnace instead of its six sides: block light 12 or more in the block above
+    it or beside it, which a torch gives up to 2 blocks away (14 at the torch, one less per block). 12-24 s13: with the
+    six-sides test 0 of 12 smelt commands of the rule-knowing agent worked in real terrain (the torch and the furnace
+    are each put by a command, and did not end up touching)."""
+    r = copy.deepcopy(old("multi_fire_v2", ("B4",))[0])
+    side = ("(this.world.getBlockState(this.pos.north()).getLightValue() > 9 || this.world.getBlockState(this.pos.south()).getLightValue() > 9 || "
+            "this.world.getBlockState(this.pos.east()).getLightValue() > 9 || this.world.getBlockState(this.pos.west()).getLightValue() > 9 || "
+            "this.world.getBlockState(this.pos.up()).getLightValue() > 9 || this.world.getBlockState(this.pos.down()).getLightValue() > 9)")
+    L = "this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.{0}()) >= 12"
+    near = "(" + " || ".join(L.format(d) for d in ("up", "north", "south", "east", "west")) + ")"
+    n = sum(y.count(side) for _, y in r["edits"])
+    assert n == 2, n
+    r["edits"] = [[x, y.replace(side, near)] for x, y in r["edits"]]
+    r["origin"] = r["origin"].replace("here a flame beside the furnace lights it", "here a flame within 2 blocks of the furnace lights it")
+    r["truth"] = "a furnace lights and smelts only while a flame (a torch, fire or lava) burns within 2 blocks of it; without one the fuel and the input stay as they were"
+    return r
+
+
 def wear_k(k: int) -> dict:
     """WEAR with speed = max(0.1, 1 - k * damage / max damage); WEAR itself is k = 8."""
     r = copy.deepcopy(WEAR)
@@ -133,15 +152,15 @@ RULES = {  # id: (rule entries, checks, hand-written sentences)
         {"kind": "script", "state": "day-open", "settle": 120, "pre": ["/scoreboard objectives add w_burn dummy", "/scoreboard players set #t w_burn 0", "/setblock ~2 ~ ~ minecraft:torch"], "wait": 200, "expect": [["if block ~2 ~ ~ minecraft:torch", True]]},
         {"kind": "script", "state": "day-open", "wait": 100, "expect": [["if block ~2 ~ ~ minecraft:air", True]], "pre": ["/scoreboard players set #t w_burn 1150"]}],
         ("multi_fire_v2", (0,))),
-    "FLAME": (lambda: old("multi_fire_v2", ("B4",)), [
+    "FLAME": (lambda: [flame_near()], [
         {"kind": "smelt", "state": "day-open", "input": "oak_log", "expect": "nothing", "noflame": True},
         {"kind": "smelt", "state": "night-open+torch", "input": "oak_log", "expect": "charcoal"},
         # the agent's own commands: place puts the torch one block in front, smelt puts the furnace next to it
         {"kind": "helper", "typ": "smelt", "item": "charcoal", "fuel": "oak_planks", "give": {"furnace": 1, "oak_log": 1, "oak_planks": 4, "wooden_pickaxe": 1, "torch": 1}, "expect": {"charcoal": 0, "furnace": 0, "oak_log": 0}, "noflame": True},
         {"kind": "helper", "typ": "smelt", "item": "charcoal", "fuel": "oak_planks", "torch_beside": True, "give": {"furnace": 1, "oak_log": 1, "oak_planks": 4, "wooden_pickaxe": 1}, "expect": {"charcoal": 1}, "noflame": True},
         {"kind": "helper", "typ": "smelt", "item": "charcoal", "fuel": "oak_planks", "before": [["place", "torch", 1]], "give": {"furnace": 1, "oak_log": 1, "oak_planks": 4, "wooden_pickaxe": 1, "torch": 1}, "expect": {"charcoal": 1, "torch": -1}, "noflame": True}],
-        ["A furnace does not light by itself: it lights and smelts only while a flame touches one of its six sides. Without a flame nothing comes out and the input and the fuel stay as they were. "
-         "Before smelting, place a torch right in front of you (place torch), then smelt: the furnace is put down next to the torch, so the flame touches it. Torches are crafted from a stick and coal or charcoal."]),
+        ["A furnace does not light by itself: it lights and smelts only while a flame (a torch) burns within 2 blocks of it. Without a flame nothing comes out and the input and the fuel stay as they were. "
+         "Before smelting, place a torch right in front of you (place torch), then smelt: the furnace is put down next to the torch. Torches are crafted from a stick and coal or charcoal."]),
     "DARK": (lambda: old("multi_fire_v2", ("B7",)), [
         {"kind": "script", "state": "day-room", "wait": 320, "pre": ["/effect clear @p", "/scoreboard objectives add w_burn dummy", "/scoreboard players set #t w_burn 0"], "expect": [["if entity @p[nbt={ActiveEffects:[{Id:20b}]}]", True]], "post": ["/effect clear @p"]},
         {"kind": "script", "state": "day-room+torch", "wait": 250, "pre": ["/effect clear @p", "/scoreboard objectives add w_burn dummy", "/scoreboard players set #t w_burn 0"], "expect": [["if entity @p[nbt={ActiveEffects:[{Id:20b}]}]", False]], "post": ["/effect clear @p"]},
@@ -224,11 +243,11 @@ ORDER_NOTE = {
 ENVS = {  # name: (rule parts, one line on what the combination is for)
     "flint_age": (["FLINT", "WEAR", "FUEL"], "held item (wood) -> tool wear (stone) -> fuel in the furnace (iron)"),
     "fading_fire": (["BURN", "FLAME", "DARK", "DEEP"], "a torch is gone for three reasons (time, rain, depth); flame beside the furnace; light"),
-    "hard_rock": (["CAVE", "WEAR", "OPEN"], "two rules on the mining step (prop, wear); the block above the furnace"),
+    "hard_rock": (["CAVE", "WEAR3", "OPEN"], "two rules on the mining step (prop, wear); the block above the furnace"),
     "wet_season": (["RAIN", "BURN", "FLAME", "DARK"], "weather on two steps (digging, torches); flame; light"),
     "deep_mine": (["CAVE", "DARK", "BURN", "DEEP", "FUEL"], "prop and light on the mining step; depth; fuel"),
     "long_chain": (["FLINT", "CAVE", "FLAME", "FUEL", "DARK", "DEEP"], "one rule or more first met in each of wood, stone, iron and the deep groups"),
-    "smelter": (["FLAME", "FUEL", "OPEN", "WEAR"], "three rules on the smelting step (flame, fuel, open space); tool wear"),
+    "smelter": (["FLAME", "FUEL", "OPEN", "WEAR3"], "three rules on the smelting step (flame, fuel, open space); tool wear"),
     # 12-23 (user's criteria): rules act on mining and smelting underground, are met at the stone and iron levels and again,
     # with another ore, depth and tool, at the gold, redstone and diamond levels; no surface-only rule
     "mine_smelt": (["CAVE", "WEAR", "FLAME", "FUEL"], "two rules on the mining step with one symptom (prop, wear); two rules that the smelting step needs together (flame, fuel)"),
