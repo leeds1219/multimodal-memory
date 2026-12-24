@@ -278,3 +278,21 @@ tasks:
   seed: 1544503939
   start: configs/starts/out_pocket2.txt
   env: {OPTIMUS_MAX_STEPS: "8000"}
+- uid: sh_out_stair2
+  group: iron
+  local_id: 293
+  type: craft
+  instruction: You are at the bottom of a mine staircase. Go back up to the surface and collect 1 log from a tree
+  target: {any_of: [oak_log, birch_log, spruce_log, jungle_log, acacia_log, dark_oak_log], count: 1}
+  seed: 1544503939
+  start: configs/starts/out_stair2.txt
+  env: {OPTIMUS_MAX_STEPS: "6000"}   # 5 min
+- uid: sh_out_stair3
+  group: iron
+  local_id: 294
+  type: craft
+  instruction: You are at the bottom of a mine staircase. Go back up to the surface and collect 1 log from a tree
+  target: {any_of: [oak_log, birch_log, spruce_log, jungle_log, acacia_log, dark_oak_log], count: 1}
+  seed: 1544503939
+  start: configs/starts/out_stair3.txt
+  env: {OPTIMUS_MAX_STEPS: "6000"}   # 5 min
