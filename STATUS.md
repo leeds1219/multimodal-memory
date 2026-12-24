@@ -91,6 +91,8 @@
 
 - 12-24 03:20 [30분 점검] 도는 것: runner 8, 에피소드 약 20, 게임 안 확인 5(`long_chain`, `deep_mine`, `fading_fire`, `wet_season`, `prop_slowwear_fuel`의 `_1224b`). 굴에서 횃불 뒤 제련 확인 3/3 통과(`flame_probe2`). `smelter_1224b`는 reset에서 시뮬레이터 시간 초과로 죽음(확인 6개를 한꺼번에 띄운 부하; rule과 무관) → 다른 확인이 끝나면 다시. 결과: `out` 막힌 방 standard 기억 없음 실패(8000 step, y 54 → 57), rule world의 사람이 쓴 world knowledge 행은 도는 중(5563 step). `s10`: `flint_age` 사람이 쓴 world knowledge 돌 곡괭이 성공(3906 step). `hard_rock`(WEAR k=8) 사람이 쓴 world knowledge 돌 곡괭이는 8541 step째 돌 단계: 닳는 속도가 빠른 WEAR의 알려진 문제와 같은 모양. `s9` iron_01은 23095/24000 step.
 
+- 12-24 03:50 [30분 점검] 도는 것: runner 9, 에피소드 약 24(`s9` 6, `s10` 4, `s11` 11, `out` 1) + 게임 안 확인 3(`smelter`, `long_chain`, `fading_fire`의 `_1224c`). 고친 것: `keys`의 pitch 회전이 90도에서 잘리던 것 → 180도(막힌 방에서 발밑 쌓기가 안 되던 원인); 확인 정의 2개(FLAME world의 제련 확인에 횃불 지급, BURN 확인 전 비 가라앉힘). 게임 안 확인 `_1224b`: `deep_mine` 25/25, `wet_season` 15/15, `prop_slowwear_fuel` 22/22 → `s11`(tag `batch-1224-s11`). 결과: **`out2`(고친 시선, 흙 없는 막힌 방) 2/2 성공: standard 기억 없음 1897 step, rule world 사람이 쓴 world knowledge 2332 step.** STEVE-1 없이: 돌 곡괭이 6345, 철 곡괭이(iron_01) 12139 step 성공. `s9` iron_01(STEVE-1 있음)은 24000 step 실패, iron_13 성공 6492. `s10` 기억 없음 4/4 실패(`hard_rock`, `flint_age`의 돌·철); 사람이 쓴 world knowledge: `hard_rock` 돌 9473, 철 10819 성공, `flint_age` 돌 3906, 철 16422 성공; 금·다이아몬드 도는 중. `s11` `wet_season` 기억 없음 돌 곡괭이 성공(2068 step): 이 world의 rule은 돌 단계를 막지 않음.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
