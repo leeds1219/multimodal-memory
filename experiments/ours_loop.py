@@ -80,6 +80,10 @@ class Loop:
     def __init__(self, a, dom, ep: Path):
         self.a, self.dom, self.src = a, dom, Path(ep).resolve()  # episodes run in their own working directory
         res = dom.result(self.src)
+        if (res.get("world") or {}).get("game"):
+            # 12-24: the episode sets these for itself (world/episode.py); the Designer runs in this process and was shown
+            # the released command list (no place, no fuel, no up), so it could not propose "place a torch"
+            os.environ["MM_TOOLS"] = "ours"
         self.task, self.seed, self.instruction = res["task"], int(res["seed"]), res.get("instruction", res["task"])
         self.horizon = int(res.get("horizon_steps") or 0)
         self.dir = RESULTS / "ours_loop" / a.name / f"{self.task}_{self.seed}"
