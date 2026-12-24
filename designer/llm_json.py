@@ -7,7 +7,7 @@ import json
 import re
 
 
-def ask_json(system: str, user: str, log: list, kind: str, max_tokens: int = 4000) -> dict | None:
+def ask_json(system: str, user, log: list, kind: str, max_tokens: int = 4000) -> dict | None:
     """The JSON object in the answer, or None; every call is appended to `log`."""
     from client import LLMClient
     try:

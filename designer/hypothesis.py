@@ -102,7 +102,7 @@ def record_lines(record: list) -> str:
 def propose(task: str, commands: str, milestones: str, fp: dict, restart: str, log_text: str, knowledge: str,
             record: list, plan: str | None, events: list, vocab, gains: str = "", attempts: int = 3,
             untried_on: bool = True, common_sense: bool = False, differences: str = "",
-            other_side: bool = False) -> dict | None:
+            other_side: bool = False, frames: list | None = None) -> dict | None:
     """{hypothesis {situation, action, result}, statement (the hypothesis sentence), change {start, do, stop}, plan,
     prediction {when, what}, differs_from}; `gains` the <gains> rows. An answer not as Output specifies is asked again,
     up to `attempts` calls; None if none is."""
@@ -119,6 +119,15 @@ def propose(task: str, commands: str, milestones: str, fp: dict, restart: str, l
         system += UNTRIED
     if common_sense and refuted and not gains.strip():  # the log's own words ran out: general knowledge may name the cause
         system += COMMON_SENSE
+    if frames:  # 12-24 (user): the frames the agent saw in the failure segment, not only what earlier steps wrote of them
+        from observe import _img
+        system += FRAMES
+        content = [{"type": "text", "text": user}]
+        for label, f0, f1 in frames:
+            content += [{"type": "text", "text": f"{label} start"}, _img(f0)]
+            if f1 is not None:
+                content += [{"type": "text", "text": f"{label} end"}, _img(f1)]
+        user = content
     for _ in range(attempts):
         out = ask_json(system, user, events, "propose")
         if valid(out) and (not (other_side and differences) or valid_other(out.get("other_side"))):
@@ -207,6 +216,16 @@ the turn rows afterwards: whether the result item came into the inventory in the
 In the JSON, after "differs_from":
  "other_side": {{"situation": "...", "statement": "...", "change": {{"start": "...", "do": "...", "stop": "..."}},
    "plan": "...", "when": "..."}}"""
+
+
+FRAMES = """
+
+After the tagged text come frames: what the agent saw at turns of the failure point's segment, each named by its
+turn as in <log> ("T63 start" is the frame before the command of T63, "T63 end" the frame after it). Turns where
+the work for the failure point's item was done and gave nothing come with both frames. Look at them yourself:
+what stands or lies near the thing the agent acted on, what is above and around it, how bright or dark the place
+is, what is absent. A condition the frames show and no turn row names may be the situation of the hypothesis, if
+the agent can change it with <commands>. Ignore text overlays."""
 
 
 UNTRIED = """

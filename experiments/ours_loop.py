@@ -260,6 +260,29 @@ class Loop:
         eps = [Path(e) for e in dict.fromkeys(Path(self.a.success_pool).read_text().split())]
         return [e for e in eps if (e / "result.json").exists() and (e / "vlm" / "turns.jsonl").exists()]
 
+    def propose_frames(self, fp: dict) -> list:
+        """loop.propose_frames = N > 0: [(label, start frame, end frame or None)] of at most N turns of the failure
+        segment for the proposal itself. The turns that worked for the item and gave nothing (their command names
+        it, or failed) come first with both frames; the rest are spread evenly over the segment, start frame only."""
+        n = int(L.get("propose_frames", 0) or 0)
+        if not n:
+            return []
+        ep, (_, first, last) = Path(fp["episode"]), fp["segment"]
+        if first is None:
+            return []
+        p, item = self.st["timeline"][fp["part"]], fp["milestone"][0]
+        fr = self.dom.turn_frames(ep)
+        seg = [t for t in self.dom.turns(ep, p["until"]) if first <= t["turn"] <= last and t["turn"] in fr]
+        key = [t for t in seg if not self.dom.turn_gains(t) and (item in json.dumps(t["cmd"]) or str(t.get("outcome", "")).startswith("failed"))]
+        spread = lambda xs, k: xs if len(xs) <= k else [] if k < 1 else xs[:1] if k == 1 else [xs[round(i * (len(xs) - 1) / (k - 1))] for i in range(k)]  # noqa: E731
+        key = spread(key, max(1, n // 2))
+        have = {t["turn"] for t in key}
+        rest = spread([t for t in seg if t["turn"] not in have], max(0, n - len(key)))
+        out = [(f"T{t['turn']}", fr[t["turn"]][0], fr[t["turn"]][1] if t["turn"] in have else None)
+               for t in sorted(key + rest, key=lambda t: t["turn"])]
+        self.events.append({"ev": "propose_frames", "turns": [o[0] for o in out], "both": sorted(have)})
+        return out
+
     def observe(self, eps: list):
         """loop.observe_frames: each turn's start and end frames described once (designer/observe.py), shown in the
         log rows as "seen: ..."."""
@@ -782,7 +805,8 @@ class Loop:
                                  log_text, wk.lines(self.knowledge()),
                                  fp["record"], self.dom.plan(self.src), self.events, self.dom.vocabulary, gains_txt,
                                  untried_on=L.get("untried", False),
-                                 common_sense=L.get("common_sense", False), differences=diff_txt, other_side=two)
+                                 common_sense=L.get("common_sense", False), differences=diff_txt, other_side=two,
+                                 frames=self.propose_frames(fp))
         if not hyp:
             self.st["done"] = "proposal unparsable"
             return False

@@ -25,6 +25,7 @@ loop:  # the learning-from-failure loop (experiments/ours_loop.py)
   outcome_by_code: true        # 12-21: a condition that is no reported number: set-up + work against the same work without the set-up, each side read from the turns (gain of the result item)
   changeable: true             # 12-21: an item never gained: what the agent could make different, read from the turns that fell short alone (designer/contrast.py changeable)
   changeable_max: 10
+  propose_frames: 24           # 12-24 (user): frames of the failure segment go to the proposal itself; 24 turns, the failed work with both frames
   object_turns: true             # 12-22: which turns worked on a source of the item, read by the Designer (judge.acted_on): candidates, the restart point and the verdict use only those
   skip_unreached: true           # 12-22: no experiment when no turn of the failed episode worked on a source of the item
   continue_after_success: true   # 12-22: a rollout that finishes the task does not end the loop unless its experiment was Supported
