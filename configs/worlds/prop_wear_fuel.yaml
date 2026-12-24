@@ -219,6 +219,17 @@ checks:
 - kind: helper
   typ: craft
   item: stone_pickaxe
+  arena: shaft
+  give:
+    cobblestone: 3
+    stick: 2
+    crafting_table: 1
+    wooden_pickaxe: 1
+  expect:
+    stone_pickaxe: 1
+- kind: helper
+  typ: craft
+  item: stone_pickaxe
   before:
   - - place
     - furnace

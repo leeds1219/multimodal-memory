@@ -216,6 +216,22 @@ def put_front(h, item: str) -> bool:
         a = h.env.noop_action()
         a["camera"] = np.array([0.0, 45.0])
         h.obs, _, _, h.info = h._step(a)
+    if try_use():
+        return True
+    # 12-24: no free ground on either side (a cell or a tunnel end; 4 of 12 smelt failures in the smelter learning
+    # pilot were "no room", and the hypotheses then went to the place). Make room as a player does: mine the block
+    # ahead at foot level with the best pickaxe, then put the item into the hole.
+    pick = next((k for k in ("diamond_pickaxe", "iron_pickaxe", "stone_pickaxe", "wooden_pickaxe") if _count(h, k) > 0), None)
+    if pick:
+        equip_nodrop(h, pick)
+    for pitch in (45.0, 20.0):  # foot level, then eye level, so the placed block can be reached and seen
+        _pitch_to(h, pitch)
+        a = h.env.noop_action()
+        a["attack"] = 1
+        for _ in range(50 if pick else 170):
+            h.obs, _, _, h.info = h._step(a)
+    h._null_action(5)
+    equip_nodrop(h, item)
     return try_use()
 
 
