@@ -38,9 +38,9 @@ def differences(item: str, gain: list, short: list, events: list, kind: str = "i
         return []
     from client import LLMClient
     content = []
-    for kind, turns in (("GAIN", gain), ("SHORT", short)):
+    for side, turns in (("GAIN", gain), ("SHORT", short)):  # 12-24: this loop variable was named kind and overwrote the argument: KINDS["SHORT"] -> KeyError, so the comparison never ran
         for label, row, f0, f1 in turns:
-            content += [{"type": "text", "text": f"{kind} turn {label}: {row}"}, {"type": "text", "text": "start"}, _img(f0),
+            content += [{"type": "text", "text": f"{side} turn {label}: {row}"}, {"type": "text", "text": "start"}, _img(f0),
                         {"type": "text", "text": "end"}, _img(f1)]
     try:
         r = LLMClient().chat.completions.create(model="FROM_CONFIG", max_tokens=2000, json=True,
