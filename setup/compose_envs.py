@@ -181,6 +181,8 @@ RULES = {  # id: (rule entries, checks, hand-written sentences)
         # the way out: straight up through 4 blocks of stone from a closed cell, and up from open ground
         {"kind": "helper", "typ": "up", "item": "", "n": 6, "rise": 6, "arena": "shaft", "give": {"cobblestone": 16, "stone_pickaxe": 1, "oak_log": 1}, "expect": {"stone_pickaxe": 0}},
         {"kind": "helper", "typ": "up", "item": "", "n": 3, "rise": 3, "give": {"dirt": 8}, "expect": {"dirt": -3}},
+        # the same with the smelt helper and the pickaxe outside the hotbar (9 slots filled first)
+        {"kind": "helper", "typ": "smelt", "item": "charcoal", "fuel": "oak_planks", "arena": "shaft", "give": {"dirt": 1, "sand": 1, "gravel": 1, "andesite": 1, "diorite": 1, "granite": 1, "oak_sapling": 1, "wheat_seeds": 1, "furnace": 1, "oak_log": 1, "oak_planks": 4, "wooden_pickaxe": 1}, "expect": {"charcoal": 1, "furnace": 0}},
         # no free ground at all (a closed cell): the helper mines the block ahead and puts the table there
         {"kind": "helper", "typ": "craft", "item": "stone_pickaxe", "arena": "shaft", "give": {"cobblestone": 3, "stick": 2, "crafting_table": 1, "wooden_pickaxe": 1}, "expect": {"stone_pickaxe": 1}},
         # a furnace left in front: craft does not open it, and the table still finds a place

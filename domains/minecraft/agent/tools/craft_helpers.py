@@ -24,7 +24,8 @@ def equip_nodrop(h, target_item: str):
         if pos_id.startswith("inventory_") and k < 9:  # already in the hotbar
             bar = k
         else:
-            _, empty_bar = h.find_empty_box(h.info["plain_inventory"])
+            # (the craft and smelt helpers have no find_empty_box: 12-24 s29a, AttributeError when put_front equipped a pickaxe)
+            empty_bar = [k_ for k_, v in h.info["plain_inventory"].items() if v["type"] == "none" and int(k_) < 9]
             bar = random.choice(empty_bar) if empty_bar else random.choice(range(9))
             slot_pos = SLOT_POS_MAPPING[h.current_gui_type]
             if empty_bar:

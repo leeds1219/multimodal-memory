@@ -240,6 +240,32 @@ checks:
   expect:
     dirt: -3
 - kind: helper
+  typ: smelt
+  item: charcoal
+  fuel: oak_planks
+  arena: shaft
+  give:
+    dirt: 1
+    sand: 1
+    gravel: 1
+    andesite: 1
+    diorite: 1
+    granite: 1
+    oak_sapling: 1
+    wheat_seeds: 1
+    furnace: 1
+    oak_log: 1
+    oak_planks: 4
+    wooden_pickaxe: 1
+    torch: 1
+  expect:
+    charcoal: 1
+    furnace: 0
+  before:
+  - - place
+    - torch
+    - 1
+- kind: helper
   typ: craft
   item: stone_pickaxe
   arena: shaft
