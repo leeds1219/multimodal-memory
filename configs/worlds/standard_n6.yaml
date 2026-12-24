@@ -74,3 +74,5 @@ checks:
   r: 32
   expect: some
 ore_count_times: 6
+hazards:
+  lava: 'on'

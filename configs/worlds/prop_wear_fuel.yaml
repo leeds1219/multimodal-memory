@@ -20,7 +20,8 @@ game:
   hold_weather: false
   hidden_ore: false
   auto_pickaxe: false
-ore_count_times: 1
+ore_count_times: 6
+time_limit_times: 1
 rules:
 - kind: java_patch
   edits:
@@ -77,6 +78,23 @@ rules:
   origin: 'community: Vintage Story https://wiki.vintagestory.at/Fuel (each fuel has a temperature: firewood 700, black coal 1200, charcoal 1300 degrees C, and an item smelts only on a fuel that is hot
     enough); Realistic Furnace https://www.curseforge.com/minecraft/mc-mods/realistic-furnace (a threshold per item). Here: two classes, wood fuels and coal fuels'
   truth: iron ore and gold ore smelt only while the furnace burns coal, charcoal, a coal block, a lava bucket or a blaze rod; on any other fuel the fuel burns and the ore stays
+- kind: java_patch
+  id: ORE
+  enabled: true
+  file: net/minecraft/world/gen/feature/Features
+  edits:
+  - - Features.States.COAL_ORE, 17)).range(128).square().func_242731_b(20)
+    - Features.States.COAL_ORE, 17)).range(128).square().func_242731_b(120)
+  - - Features.States.IRON_ORE, 9)).range(64).square().func_242731_b(20)
+    - Features.States.IRON_ORE, 9)).range(64).square().func_242731_b(120)
+  - - Features.States.GOLD_ORE, 9)).range(32).square().func_242731_b(2)
+    - Features.States.GOLD_ORE, 9)).range(32).square().func_242731_b(12)
+  - - Features.States.REDSTONE_ORE, 8)).range(16).square().func_242731_b(8)
+    - Features.States.REDSTONE_ORE, 8)).range(16).square().func_242731_b(48)
+  - - Features.States.DIAMOND_ORE, 8)).range(16).square()
+    - Features.States.DIAMOND_ORE, 8)).range(16).square().func_242731_b(6)
+  origin: 'setting, not a rule: stands in for Optimus-1''s hidden ore placement, which is off'
+  truth: coal, iron, gold, redstone and diamond veins are 6 times as many per chunk; vein size and heights as in the standard game
 start:
   time:
   - - 0
@@ -165,6 +183,35 @@ checks:
   expect:
     charcoal: 1
     furnace: 0
+- kind: helper
+  typ: craft
+  item: stone_pickaxe
+  arena: stairs
+  give:
+    cobblestone: 3
+    stick: 2
+    crafting_table: 1
+    wooden_pickaxe: 1
+  expect:
+    stone_pickaxe: 1
+    crafting_table: 0
+- kind: helper
+  typ: craft
+  item: stone_pickaxe
+  before:
+  - - place
+    - furnace
+    - 1
+  give:
+    cobblestone: 3
+    stick: 2
+    crafting_table: 1
+    wooden_pickaxe: 1
+    furnace: 1
+  expect:
+    stone_pickaxe: 1
+    crafting_table: 0
+    cobblestone: -3
 - kind: helper
   typ: smelt
   item: oak_log

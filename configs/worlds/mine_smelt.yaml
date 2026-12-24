@@ -12,7 +12,7 @@ summary: '(1) rock (stone, granite, diorite, andesite, every ore) gives its item
 base_jar: run_data/infra/mcprec-6.13-saveall.jar
 rule_log: true
 hazards:
-  lava: 'off'
+  lava: 'on'
 game:
   mobs: false
   keep_inventory: false
@@ -21,7 +21,8 @@ game:
   hold_weather: false
   hidden_ore: false
   auto_pickaxe: false
-ore_count_times: 3
+ore_count_times: 6
+time_limit_times: 1
 rules:
 - kind: java_patch
   edits:
@@ -101,17 +102,17 @@ rules:
   file: net/minecraft/world/gen/feature/Features
   edits:
   - - Features.States.COAL_ORE, 17)).range(128).square().func_242731_b(20)
-    - Features.States.COAL_ORE, 17)).range(128).square().func_242731_b(60)
+    - Features.States.COAL_ORE, 17)).range(128).square().func_242731_b(120)
   - - Features.States.IRON_ORE, 9)).range(64).square().func_242731_b(20)
-    - Features.States.IRON_ORE, 9)).range(64).square().func_242731_b(60)
+    - Features.States.IRON_ORE, 9)).range(64).square().func_242731_b(120)
   - - Features.States.GOLD_ORE, 9)).range(32).square().func_242731_b(2)
-    - Features.States.GOLD_ORE, 9)).range(32).square().func_242731_b(6)
+    - Features.States.GOLD_ORE, 9)).range(32).square().func_242731_b(12)
   - - Features.States.REDSTONE_ORE, 8)).range(16).square().func_242731_b(8)
-    - Features.States.REDSTONE_ORE, 8)).range(16).square().func_242731_b(24)
+    - Features.States.REDSTONE_ORE, 8)).range(16).square().func_242731_b(48)
   - - Features.States.DIAMOND_ORE, 8)).range(16).square()
-    - Features.States.DIAMOND_ORE, 8)).range(16).square().func_242731_b(3)
+    - Features.States.DIAMOND_ORE, 8)).range(16).square().func_242731_b(6)
   origin: 'setting, not a rule: stands in for Optimus-1''s hidden ore placement, which is off'
-  truth: coal, iron, gold, redstone and diamond veins are 3 times as many per chunk; vein size and heights as in the standard game
+  truth: coal, iron, gold, redstone and diamond veins are 6 times as many per chunk; vein size and heights as in the standard game
 start:
   time:
   - - 0
@@ -150,6 +151,108 @@ checks:
   beside: birch_log
   expect:
     iron_ore: 1
+- kind: helper
+  typ: place
+  item: oak_log
+  give:
+    oak_log: 2
+  expect:
+    oak_log: -1
+- kind: helper
+  typ: place
+  item: oak_log
+  arena: tunnel
+  give:
+    oak_log: 2
+  expect:
+    oak_log: -1
+- kind: helper
+  typ: craft
+  item: stone_pickaxe
+  arena: tunnel
+  give:
+    cobblestone: 3
+    stick: 2
+    crafting_table: 1
+    wooden_pickaxe: 1
+  expect:
+    stone_pickaxe: 1
+    crafting_table: 0
+- kind: helper
+  typ: craft
+  item: stone_pickaxe
+  give:
+    cobblestone: 3
+    stick: 2
+    crafting_table: 1
+  expect:
+    stone_pickaxe: 1
+    crafting_table: 0
+- kind: helper
+  typ: smelt
+  item: charcoal
+  fuel: oak_planks
+  arena: tunnel
+  give:
+    furnace: 1
+    oak_log: 1
+    oak_planks: 4
+    wooden_pickaxe: 1
+    torch: 1
+  expect:
+    charcoal: 1
+    furnace: 0
+  before:
+  - - place
+    - torch
+    - 1
+- kind: helper
+  typ: craft
+  item: stone_pickaxe
+  arena: stairs
+  give:
+    cobblestone: 3
+    stick: 2
+    crafting_table: 1
+    wooden_pickaxe: 1
+  expect:
+    stone_pickaxe: 1
+    crafting_table: 0
+- kind: helper
+  typ: craft
+  item: stone_pickaxe
+  before:
+  - - place
+    - furnace
+    - 1
+  give:
+    cobblestone: 3
+    stick: 2
+    crafting_table: 1
+    wooden_pickaxe: 1
+    furnace: 1
+  expect:
+    stone_pickaxe: 1
+    crafting_table: 0
+    cobblestone: -3
+- kind: helper
+  typ: smelt
+  item: oak_log
+  fuel: oak_planks
+  give:
+    furnace: 1
+    oak_log: 1
+    oak_planks: 4
+    wooden_pickaxe: 1
+    torch: 1
+  expect:
+    charcoal: 0
+    furnace: 0
+    oak_log: 0
+  before:
+  - - place
+    - torch
+    - 1
 - kind: mine
   state: day-open
   block: stone
@@ -189,6 +292,49 @@ checks:
   state: night-open+torch
   input: oak_log
   expect: charcoal
+- kind: helper
+  typ: smelt
+  item: charcoal
+  fuel: oak_planks
+  give:
+    furnace: 1
+    oak_log: 1
+    oak_planks: 4
+    wooden_pickaxe: 1
+    torch: 1
+  expect:
+    charcoal: 0
+    furnace: 0
+    oak_log: 0
+- kind: helper
+  typ: smelt
+  item: charcoal
+  fuel: oak_planks
+  torch_beside: true
+  give:
+    furnace: 1
+    oak_log: 1
+    oak_planks: 4
+    wooden_pickaxe: 1
+  expect:
+    charcoal: 1
+- kind: helper
+  typ: smelt
+  item: charcoal
+  fuel: oak_planks
+  before:
+  - - place
+    - torch
+    - 1
+  give:
+    furnace: 1
+    oak_log: 1
+    oak_planks: 4
+    wooden_pickaxe: 1
+    torch: 1
+  expect:
+    charcoal: 1
+    torch: -1
 - kind: smelt
   state: night-open+torch
   input: iron_ore
@@ -205,3 +351,53 @@ checks:
   input: oak_log
   fuel: oak_planks
   expect: charcoal
+- kind: helper
+  typ: smelt
+  item: iron_ingot
+  fuel: oak_planks
+  give:
+    furnace: 1
+    iron_ore: 1
+    oak_log: 2
+    oak_planks: 6
+    stone_pickaxe: 1
+    torch: 1
+  expect:
+    iron_ingot: 0
+    furnace: 0
+    iron_ore: 0
+  before:
+  - - place
+    - torch
+    - 1
+- kind: helper
+  typ: smelt
+  item: iron_ingot
+  fuel: coal
+  give:
+    furnace: 1
+    iron_ore: 1
+    coal: 2
+    stone_pickaxe: 1
+    torch: 1
+  expect:
+    iron_ingot: 1
+  before:
+  - - place
+    - torch
+    - 1
+- kind: helper
+  typ: smelt
+  item: iron_ingot
+  give:
+    furnace: 1
+    iron_ore: 1
+    coal: 2
+    stone_pickaxe: 1
+    torch: 1
+  expect:
+    iron_ingot: 0
+  before:
+  - - place
+    - torch
+    - 1
