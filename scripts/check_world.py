@@ -233,6 +233,10 @@ def scripted(cfg, env, obs, instruction, mon, ep, logger, **kw):
                 cmd(f"/fill {hx} {Y - 1} {hz + 1} {hx} {Y + 1} {hz + 1} minecraft:air")
                 cmd(f"/fill {hx} {Y + 1} {hz - 1} {hx} {Y + 2} {hz - 1} minecraft:air")
                 step(5)
+            if ch.get("arena") == "shaft":  # a closed cell 2 high in stone, 4 blocks of stone above the head, then open air
+                cmd(f"/fill {hx - 1} {Y} {hz - 1} {hx + 1} {Y + 5} {hz + 1} minecraft:stone")
+                cmd(f"/fill {hx} {Y} {hz} {hx} {Y + 1} {hz} minecraft:air")
+                step(5)
             if ch.get("torch_beside"):  # smelt puts the furnace one block in front (+z): the torch stands beside that block
                 cmd(f"/setblock {hx + 1} {Y} {hz + 1} minecraft:torch")
             cmd("/clear @p")
@@ -242,7 +246,12 @@ def scripted(cfg, env, obs, instruction, mon, ep, logger, **kw):
             ctl = Controller(env, cfg, 10 ** 6, logger.info)
             ctl.step(env.noop_action(), "check")  # the controller's own view of the state (pitch for place)
             pre = [craft_helpers.run(ctl, t, it, int(k), "check") for t, it, k in ch.get("before") or []]  # the agent's commands first
-            out = craft_helpers.run(ctl, ch["typ"], ch["item"], int(ch.get("n", 1)), "check", fuel=ch.get("fuel", ""))
+            y_before = float(ctl.info["location_stats"]["ypos"])
+            if ch["typ"] == "up":
+                out = craft_helpers.climb(ctl, int(ch.get("n", 1)), "check")
+            else:
+                out = craft_helpers.run(ctl, ch["typ"], ch["item"], int(ch.get("n", 1)), "check", fuel=ch.get("fuel", ""))
+            rose = round(float(ctl.info["location_stats"]["ypos"]) - y_before)
             row["before"] = pre
             inv1 = step(20)
             cmd("/kill @e[type=item]")
@@ -251,7 +260,9 @@ def scripted(cfg, env, obs, instruction, mon, ep, logger, **kw):
             got = {k: inv1.get(k, 0) - inv0.get(k, 0) for k in ch["expect"]}
             around = {f"{dx},{dy},{dz}": b for dx, dy, dz in ((0, 0, 1), (0, 0, 0), (0, -1, 0), (1, 0, 0), (0, 1, 1), (0, 0, -1), (0, 0, -2), (0, 0, -3), (0, 1, 0), (0, 1, -1), (0, 1, -2), (0, 0, 2), (1, 0, 1))
                       for b in ("torch", "wall_torch", "furnace", "oak_log", "crafting_table") if marker(f"if block {hx + dx} {Y + dy} {hz + dz} minecraft:{b}")}
-            row |= {"observed": got, "helper": out, "pass": got == ch["expect"], "blocks_after": around}  # blocks_after: what stands around the start spot
+            row |= {"observed": got, "helper": out, "rose": rose, "pass": got == ch["expect"] and rose >= int(ch.get("rise", 0)), "blocks_after": around}  # blocks_after: what stands around the start spot
+            if ch.get("arena") == "shaft" or ch["typ"] == "up":
+                cmd(f"/fill {hx - 1} {Y} {hz - 1} {hx + 1} {Y + 8} {hz + 1} minecraft:air")
             if ch.get("arena") == "tunnel":
                 cmd(f"/fill {hx - 1} {Y} {hz - 3} {hx + 1} {Y + 2} {hz + 1} minecraft:air")
             if ch.get("arena") == "stairs":

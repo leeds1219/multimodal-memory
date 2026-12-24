@@ -37,7 +37,10 @@ CMD_HELPERS_OURS = """  {"type": "equip", "item": "<item id>"}   puts the item i
       needs a crafting table, puts yours on the ground in front of you and takes it back afterwards
   {"type": "smelt", "item": "<item id>", "n": <count>, "fuel": "<item id>"}
       item is what should come out (iron_ingot, charcoal). Puts your furnace on the ground in front of you, smelts
-      with the fuel you name (one piece for each item), and takes the furnace back with your pickaxe"""
+      with the fuel you name (one piece for each item), and takes the furnace back with your pickaxe
+  {"type": "up", "n": <blocks, at most 16>}   goes straight up n blocks, to climb out of a mine: mines the block above
+      your head with your pickaxe and puts a block from your inventory (cobblestone, dirt, ...) under your feet,
+      one for each level"""
 
 def command_list() -> str:
     """The commands shown to the agent. MM_TOOLS=ours: our helpers. MM_NO_STEVE=1 (12-24 check: is STEVE-1 needed?):

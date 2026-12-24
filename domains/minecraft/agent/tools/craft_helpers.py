@@ -330,3 +330,74 @@ def close_gui(ctl, tag: str):
         pass
     finally:
         ctl.env.can_open_inventory = was
+
+
+FILL = ("cobblestone", "dirt", "stone", "andesite", "diorite", "granite", "netherrack", "gravel", "sand")
+PICKS = ("diamond_pickaxe", "iron_pickaxe", "stone_pickaxe", "wooden_pickaxe")
+
+
+def climb(ctl, n: int, tag: str) -> str:
+    """Our command "up": go straight up n blocks the way a player pillars out of a mine. Per level: look down, jump and
+    press "use" with a block in hand (it lands under the feet); when the head hits a block instead, look up, mine it
+    with the best pickaxe, and try again. 12-24: two agents (s13 prop world, s17 no-rule world) knew they had to go up
+    for wood and spent 130 and 600 turns looking around instead; with keys alone a level takes several turns."""
+    import numpy as np
+    n = max(1, min(int(n or 1), 16))
+
+    def count(item):
+        return sum(int(v["quantity"]) for v in ctl.info["plain_inventory"].values() if v["type"] == item)
+
+    def y():
+        return float(ctl.info["location_stats"]["ypos"])
+
+    def press(keys, steps):
+        for _ in range(steps):
+            a = ctl.noop()
+            for k in keys:
+                a[k] = np.array(1)
+            ctl.step(a, tag)
+
+    def pitch_to(deg):
+        a = ctl.noop()
+        a["camera"] = np.array([deg - float(ctl.info["location_stats"]["pitch"]), 0.0])
+        ctl.step(a, tag)
+
+    close_gui(ctl, tag)
+    ctl.step(ctl.noop(), tag)
+    start = y()
+    why = ""
+    try:
+        for _ in range(n):
+            y0 = y()
+            for attempt in range(4):
+                fill = next((b for b in FILL if count(b) > 0), None)
+                if fill is None:
+                    why = "no block left to put under your feet (cobblestone, dirt, stone ...)"
+                    break
+                out = run(ctl, "equip", fill, 1, tag)
+                if out != "done":
+                    why = f"equip {fill}: {out}"
+                    break
+                ctl.env.can_change_hotbar = True  # the released wrapper drops "use" while this is off
+                pitch_to(90.0)
+                press(("jump", "use"), 14)
+                press((), 8)
+                ctl.env.can_change_hotbar = False
+                if y() >= y0 + 0.9:
+                    break
+                pick = next((k for k in PICKS if count(k) > 0), None)  # the head hit a block: mine it
+                if pick:
+                    run(ctl, "equip", pick, 1, tag)
+                pitch_to(-90.0)
+                press(("attack",), 60 if pick else 170)
+                press((), 10)  # gravel or sand above comes down
+            else:
+                why = "the block above your head did not break"
+            if why:
+                break
+    except Exception as e:  # time limit
+        why = repr(e)[:120]
+    finally:
+        ctl.env.can_change_hotbar = False
+    rose = round(y() - start)
+    return f"done (up {rose} blocks, now y={y():.0f})" if not why and rose >= n else f"failed: went up {rose} of {n} blocks: {why or 'stopped'}"

@@ -709,6 +709,27 @@ checks:
     stone_pickaxe: 1
     crafting_table: 0
 - kind: helper
+  typ: up
+  item: ''
+  n: 6
+  rise: 6
+  arena: shaft
+  give:
+    cobblestone: 16
+    stone_pickaxe: 1
+    oak_log: 1
+  expect:
+    stone_pickaxe: 0
+- kind: helper
+  typ: up
+  item: ''
+  n: 3
+  rise: 3
+  give:
+    dirt: 8
+  expect:
+    dirt: -3
+- kind: helper
   typ: craft
   item: stone_pickaxe
   before:

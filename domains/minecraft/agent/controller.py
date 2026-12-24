@@ -106,6 +106,8 @@ class Controller:
         if typ in ("equip", "craft", "smelt") or (typ == "place" and craft_helpers.ours()):
             return craft_helpers.run(self, typ, str(cmd.get("item", "")).strip(), int(cmd.get("n", 1) or 1), tag,
                                      fuel=str(cmd.get("fuel", "") or "").strip())
+        if typ == "up" and craft_helpers.ours():
+            return craft_helpers.climb(self, cmd.get("n", 1), tag)
         if typ == "keys":
             return keys.run(self, cmd, tag)
         return f"unknown command {typ!r}"
