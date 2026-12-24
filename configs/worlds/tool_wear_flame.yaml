@@ -1,14 +1,14 @@
 name: tool_wear_flame
 type: 'candidate environment (12-23): logs need a tool (wood) -> tool wear (stone) -> a flame by the furnace (iron)'
 parts:
+- FLAME
 - FLINT
 - WEAR3
-- FLAME
-summary: '(1) a log gives its item only when it is broken with an axe in hand; broken by hand or with another tool it drops nothing; (2) every leaf block broken drops a stick; (3) gravel drops flint about
-  half the time; (4) the first axe (wooden_axe) is crafted from 2 flint + 1 stick without a crafting table; planks do not make an axe; (5) the wooden pickaxe is crafted from 3 flint + 2 sticks on a crafting
-  table; planks do not make a pickaxe; (6) a tool digs slower the more it is worn: speed falls linearly and is one tenth once 0.30 of its durability is used (a wooden pickaxe after about 18 blocks, a stone
-  one after about 39, an iron one after about 75); a new tool is fast again; (7) a furnace lights and smelts only while a flame (a torch, fire or lava) burns within 2 blocks of it; without one the fuel
-  and the input stay as they were'
+summary: '(1) a furnace lights and smelts only while a flame (a torch, fire or lava) burns within 2 blocks of it; without one the fuel and the input stay as they were; (2) a log gives its item only when
+  it is broken with an axe in hand; broken by hand or with another tool it drops nothing; (3) every leaf block broken drops a stick; (4) gravel drops flint about half the time; (5) the first axe (wooden_axe)
+  is crafted from 2 flint + 1 stick without a crafting table; planks do not make an axe; (6) the wooden pickaxe is crafted from 3 flint + 2 sticks on a crafting table; planks do not make a pickaxe; (7)
+  a tool digs slower the more it is worn: speed falls linearly and is one tenth once 0.30 of its durability is used (a wooden pickaxe after about 18 blocks, a stone one after about 39, an iron one after
+  about 75); a new tool is fast again'
 base_jar: run_data/infra/mcprec-6.13-saveall.jar
 rule_log: true
 hazards:
@@ -24,6 +24,23 @@ game:
 ore_count_times: 6
 time_limit_times: 1
 rules:
+- kind: java_patch
+  edits:
+  - - '         if (this.isBurning() || !itemstack.isEmpty() && !this.items.get(0).isEmpty()) {
+
+      '
+    - "         if (!this.isBurning() && !itemstack.isEmpty() && !this.items.get(0).isEmpty() && !(this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.up()) >= 12 || this.world.getLightFor(net.minecraft.world.LightType.BLOCK,\
+      \ this.pos.north()) >= 12 || this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.south()) >= 12 || this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.east()) >=\
+      \ 12 || this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.west()) >= 12) && this.world.getGameTime() % 100L == 0L) {\n            net.minecraft.block.Block.worldRuleHit(\"B4\",\
+      \ this.world, this.pos, \"\\\"block\\\": \\\"furnace\\\"\");\n         }\n\n         if ((this.isBurning() || !itemstack.isEmpty() && !this.items.get(0).isEmpty()) && (this.world.getLightFor(net.minecraft.world.LightType.BLOCK,\
+      \ this.pos.up()) >= 12 || this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.north()) >= 12 || this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.south()) >= 12\
+      \ || this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.east()) >= 12 || this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.west()) >= 12)) { // custom world: a\
+      \ furnace needs a light-giving block (a flame) on one of its sides\n"
+  id: B4
+  enabled: true
+  file: net/minecraft/tileentity/AbstractFurnaceTileEntity
+  origin: 'community: Unkindled https://modrinth.com/mod/unkindled (furnaces no longer smelt by themselves and are lit with flint and steel); here a flame within 2 blocks of the furnace lights it'
+  truth: a furnace lights and smelts only while a flame (a torch, fire or lava) burns within 2 blocks of it; without one the fuel and the input stay as they were
 - kind: loot_table
   path: blocks/oak_log
   json:
@@ -458,23 +475,6 @@ rules:
   truth: 'a tool digs slower the more it is worn: speed falls linearly and is one tenth once 0.30 of its durability is used (a wooden pickaxe after about 18 blocks, a stone one after about 39, an iron one
     after about 75); a new tool is fast again'
 - kind: java_patch
-  edits:
-  - - '         if (this.isBurning() || !itemstack.isEmpty() && !this.items.get(0).isEmpty()) {
-
-      '
-    - "         if (!this.isBurning() && !itemstack.isEmpty() && !this.items.get(0).isEmpty() && !(this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.up()) >= 12 || this.world.getLightFor(net.minecraft.world.LightType.BLOCK,\
-      \ this.pos.north()) >= 12 || this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.south()) >= 12 || this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.east()) >=\
-      \ 12 || this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.west()) >= 12) && this.world.getGameTime() % 100L == 0L) {\n            net.minecraft.block.Block.worldRuleHit(\"B4\",\
-      \ this.world, this.pos, \"\\\"block\\\": \\\"furnace\\\"\");\n         }\n\n         if ((this.isBurning() || !itemstack.isEmpty() && !this.items.get(0).isEmpty()) && (this.world.getLightFor(net.minecraft.world.LightType.BLOCK,\
-      \ this.pos.up()) >= 12 || this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.north()) >= 12 || this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.south()) >= 12\
-      \ || this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.east()) >= 12 || this.world.getLightFor(net.minecraft.world.LightType.BLOCK, this.pos.west()) >= 12)) { // custom world: a\
-      \ furnace needs a light-giving block (a flame) on one of its sides\n"
-  id: B4
-  enabled: true
-  file: net/minecraft/tileentity/AbstractFurnaceTileEntity
-  origin: 'community: Unkindled https://modrinth.com/mod/unkindled (furnaces no longer smelt by themselves and are lit with flint and steel); here a flame within 2 blocks of the furnace lights it'
-  truth: a furnace lights and smelts only while a flame (a torch, fire or lava) burns within 2 blocks of it; without one the fuel and the input stay as they were
-- kind: java_patch
   id: ORE
   enabled: true
   file: net/minecraft/world/gen/feature/Features
@@ -511,6 +511,57 @@ checks:
     doMobSpawning: false
     night_vision: false
     hostile_near: false
+- kind: smelt
+  state: day-open
+  input: oak_log
+  expect: nothing
+- kind: smelt
+  state: night-open+torch
+  input: oak_log
+  expect: charcoal
+- kind: helper
+  typ: smelt
+  item: charcoal
+  fuel: oak_planks
+  give:
+    furnace: 1
+    oak_log: 1
+    oak_planks: 4
+    wooden_pickaxe: 1
+    torch: 1
+  expect:
+    charcoal: 0
+    furnace: 0
+    oak_log: 0
+- kind: helper
+  typ: smelt
+  item: charcoal
+  fuel: oak_planks
+  torch_beside: true
+  give:
+    furnace: 1
+    oak_log: 1
+    oak_planks: 4
+    wooden_pickaxe: 1
+  expect:
+    charcoal: 1
+- kind: helper
+  typ: smelt
+  item: charcoal
+  fuel: oak_planks
+  before:
+  - - place
+    - torch
+    - 1
+  give:
+    furnace: 1
+    oak_log: 1
+    oak_planks: 4
+    wooden_pickaxe: 1
+    torch: 1
+  expect:
+    charcoal: 1
+    torch: -1
 - kind: script
   state: here
   wait: 40
@@ -613,54 +664,3 @@ checks:
   - - place
     - torch
     - 1
-- kind: smelt
-  state: day-open
-  input: oak_log
-  expect: nothing
-- kind: smelt
-  state: night-open+torch
-  input: oak_log
-  expect: charcoal
-- kind: helper
-  typ: smelt
-  item: charcoal
-  fuel: oak_planks
-  give:
-    furnace: 1
-    oak_log: 1
-    oak_planks: 4
-    wooden_pickaxe: 1
-    torch: 1
-  expect:
-    charcoal: 0
-    furnace: 0
-    oak_log: 0
-- kind: helper
-  typ: smelt
-  item: charcoal
-  fuel: oak_planks
-  torch_beside: true
-  give:
-    furnace: 1
-    oak_log: 1
-    oak_planks: 4
-    wooden_pickaxe: 1
-  expect:
-    charcoal: 1
-- kind: helper
-  typ: smelt
-  item: charcoal
-  fuel: oak_planks
-  before:
-  - - place
-    - torch
-    - 1
-  give:
-    furnace: 1
-    oak_log: 1
-    oak_planks: 4
-    wooden_pickaxe: 1
-    torch: 1
-  expect:
-    charcoal: 1
-    torch: -1

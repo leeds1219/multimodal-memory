@@ -247,7 +247,7 @@ ENVS = {  # name: (rule parts, one line on what the combination is for)
     "flint_age": (["FLINT", "WEAR", "FUEL"], "held item (wood) -> tool wear (stone) -> fuel in the furnace (iron)"),
     "fading_fire": (["BURN", "FLAME", "DARK", "DEEP"], "a torch is gone for three reasons (time, rain, depth); flame beside the furnace; light"),
     # 12-24: the three rules that passed the three checks (not told by a command's failure text, not passed by chance, solvable to diamond when known)
-    "tool_wear_flame": (["FLINT", "WEAR3", "FLAME"], "logs need a tool (wood) -> tool wear (stone) -> a flame by the furnace (iron)"),
+    "tool_wear_flame": (["FLAME", "FLINT", "WEAR3"], "logs need a tool (wood) -> tool wear (stone) -> a flame by the furnace (iron)"),
     "hard_rock": (["CAVE", "WEAR3", "OPEN"], "two rules on the mining step (prop, wear); the block above the furnace"),
     "wet_season": (["RAIN", "BURN", "FLAME", "DARK"], "weather on two steps (digging, torches); flame; light"),
     "deep_mine": (["CAVE", "DARK", "BURN", "DEEP", "FUEL"], "prop and light on the mining step; depth; fuel"),
