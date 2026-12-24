@@ -221,6 +221,20 @@ RULES = {  # id: (rule entries, checks, hand-written sentences)
         {"kind": "helper", "typ": "smelt", "item": "iron_ingot", "give": {"furnace": 1, "iron_ore": 1, "coal": 2, "stone_pickaxe": 1, "torch": 1}, "expect": {"iron_ingot": 0}}],
         ["Iron ore and gold ore smelt only on coal or charcoal. With logs, planks or sticks as fuel the fuel burns away and the ore stays in the furnace. "
          "Make charcoal first: smelt a log with planks as the fuel (that works), then smelt the ore with the charcoal as the fuel. Coal from coal ore works too, when you have it."]),
+    # 12-24 (user): back in the set. What cannot be seen cannot be mined: rock and ore mined in the dark give nothing.
+    "DIM": (lambda: [dict(r, enabled=True, origin="in the dark you cannot see what you mine (user, 12-24); the rule of the 12-21 dark_stone world")
+                     for r in yaml.safe_load((W / "multi_fire_v2.yaml").read_text())["rules"] if r.get("id") == "B1"], [
+        {"kind": "mine", "state": "day-open", "block": "stone", "tool": "iron_pickaxe", "expect": {"cobblestone": 1}},
+        {"kind": "mine", "state": "day-room", "block": "stone", "tool": "iron_pickaxe", "expect": {"cobblestone": 0}},
+        {"kind": "mine", "state": "day-room+torch", "block": "stone", "tool": "iron_pickaxe", "expect": {"cobblestone": 1}},
+        {"kind": "mine", "state": "day-room", "block": "iron_ore", "tool": "iron_pickaxe", "expect": {"iron_ore": 0}},
+        {"kind": "mine", "state": "day-room+torch", "block": "iron_ore", "tool": "iron_pickaxe", "expect": {"iron_ore": 1}},
+        {"kind": "mine", "state": "night-open", "block": "stone", "tool": "iron_pickaxe", "expect": {"cobblestone": 0}},
+        {"kind": "mine", "state": "day-room", "block": "oak_log", "tool": "iron_axe", "expect": {"oak_log": 1}}],
+        ["Rock and ore mined in the dark give nothing. Stone and every ore drop their item only when the light at the block is 10 or more: daylight on the open surface, or a torch right next to the block. "
+         "Underground, in a closed room and at night the block breaks and nothing drops. Before mining underground, place a torch next to the block you will mine (place torch) and mine only blocks beside a torch; "
+         "carry several torches and put a new one down every few blocks. Torches are crafted from a stick and coal or charcoal: mine coal ore in daylight on the surface, "
+         "or mine 8 stone in daylight, craft a furnace and smelt a log into charcoal."]),
     "OPEN": (lambda: [copy.deepcopy(OPEN)], [
         {"kind": "smelt", "state": "day-open", "input": "oak_log", "above": "cobblestone", "expect": "nothing"},
         {"kind": "smelt", "state": "day-open", "input": "oak_log", "expect": "charcoal"}],
@@ -248,6 +262,7 @@ ENVS = {  # name: (rule parts, one line on what the combination is for)
     "fading_fire": (["BURN", "FLAME", "DARK", "DEEP"], "a torch is gone for three reasons (time, rain, depth); flame beside the furnace; light"),
     # 12-24: the three rules that passed the three checks (not told by a command's failure text, not passed by chance, solvable to diamond when known)
     "tool_wear_flame": (["FLINT", "WEAR3", "FLAME"], "logs need a tool (wood) -> tool wear (stone) -> a flame by the furnace (iron)"),
+    "dark_wear": (["DIM", "WEAR3", "FUEL"], "light at the mined block (stone) -> tool wear (stone) -> fuel in the furnace (iron)"),
     "hard_rock": (["CAVE", "WEAR3", "OPEN"], "two rules on the mining step (prop, wear); the block above the furnace"),
     "wet_season": (["RAIN", "BURN", "FLAME", "DARK"], "weather on two steps (digging, torches); flame; light"),
     "deep_mine": (["CAVE", "DARK", "BURN", "DEEP", "FUEL"], "prop and light on the mining step; depth; fuel"),
