@@ -163,6 +163,8 @@
 
 - 12-24 20:45 [30분 점검] 도는 것: 스크립트 시험 1개, 에피소드 없음. `tool_wear_flame` 순서를 바꾼 시험(`_1224l`)도 19/20: 이번에는 "불 없이 제련" 확인은 통과하고, FLINT의 "시작 지점 옆에 자갈이 있다" 확인이 실패(다른 확인이 agent를 옮긴 뒤라서). 두 실행을 합치면 20개 확인이 모두 한 번씩 통과 → rule은 맞고 확인의 순서 의존이 문제. 고침: 제련 확인이 시작 전에 주변에 남은 횃불을 치움(`scripts/check_world.py`), 부품 순서는 FLINT, WEAR3, FLAME으로 되돌림. 다시 검(`_1224m`).
 
+- 12-24 21:00 [사용자] "우리 방법론 개선으로 가야할 것 같음 왜 못찾았을까". 기록에서 찾은 원인 넷(`batches/1224-s21/results/ours_loop/p1-s21wk2_sm-o1_iron_00-s0/*/system2.jsonl`): (1) 버그 — `designer/contrast.py` `differences`의 반복 변수 `kind`가 인자 `kind`를 덮어써 `KINDS["SHORT"]` KeyError, 성공 턴과 실패 턴의 프레임 비교가 매번 오류(옛 기록에서 `contrast` 2건, `contrast_llm_error` 17건). 고침(`a39a008`). (2) 내 설정 실수 — `hyperparams_q24.yaml`에는 `changeable`(성공 사례가 없을 때 바꿔 볼 것을 뽑는 단계), `object_turns`, `setup_check`, `object_frames`가 없음(`q22d`에 있음). (3) 실험이 가설을 시험하지 못함 — occurrence 판정 40건 중 행동이 일어난 것 5건. (4) 명령의 실패 문구가 가설을 끎 — 첫 에피소드 smelt 실패 12번 중 4번이 "화로 놓을 자리 없음", 가설 4개 중 2개가 자리. 조치: 설정 `hyperparams_q25.yaml`(q22d + 실험 9번, 실패 지점당 4번), tag `batch-1224-s24`, `smelter` `o1_iron_00`, store `wk_s24wk_sm`, 저장 간격 200, port 27200, 로그 `batches/1224-s24/run_data/logs/learn_sm_ours3.log`(20:58 시작, 약 $8). `tool_wear_flame` 스크립트 시험 `_1224m` 도는 중.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
