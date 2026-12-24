@@ -135,7 +135,7 @@ class VLMAgent(Controller):
         extras.refresh(self.opts)  # World Knowledge read live: what other loops added since shows from this turn on
         plan, reached = self.opts.get("plan"), self.opts.get("plan_reached", [])
         subgoal = planner.subgoal_text(plan, reached) if plan else P.NO_SUBGOAL
-        out = P.SYSTEM.format(task=self.task, subgoal=subgoal, commands="\n".join([P.CMD_KEYS, P.CMD_STEVE, P.CMD_HELPERS_OURS if os.environ.get("MM_TOOLS") == "ours" else P.CMD_HELPERS]))
+        out = P.SYSTEM.format(task=self.task, subgoal=subgoal, commands=P.command_list())
         if plan:
             out += planner.note(plan, reached)
         if self.opts.get("ore_hint"):

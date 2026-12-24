@@ -95,6 +95,8 @@ class Controller:
     def execute(self, cmd, tag):
         """Run one command with its tool (domains/minecraft/agent/tools/)."""
         typ = cmd.get("type")
+        if typ == "steve" and os.environ.get("MM_NO_STEVE") == "1":
+            return "unknown command steve"
         if typ == "steve":
             return steve1_policy.run(self, cmd.get("prompt"), cmd.get("steps"), tag)
         if typ in ("equip", "craft", "smelt") or (typ == "place" and craft_helpers.ours()):

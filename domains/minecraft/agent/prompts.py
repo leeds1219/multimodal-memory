@@ -39,6 +39,14 @@ CMD_HELPERS_OURS = """  {"type": "equip", "item": "<item id>"}   puts the item i
       item is what should come out (iron_ingot, charcoal). Puts your furnace on the ground in front of you, smelts
       with the fuel you name (one piece for each item), and takes the furnace back with your pickaxe"""
 
+def command_list() -> str:
+    """The commands shown to the agent. MM_TOOLS=ours: our helpers. MM_NO_STEVE=1 (12-24 check: is STEVE-1 needed?):
+    the steve command is left out and refused."""
+    import os
+    parts = [CMD_KEYS] + ([] if os.environ.get("MM_NO_STEVE") == "1" else [CMD_STEVE])
+    return "\n".join(parts + [CMD_HELPERS_OURS if os.environ.get("MM_TOOLS") == "ours" else CMD_HELPERS])
+
+
 N_HISTORY = HP["executor"]["history_turns"]  # earlier commands shown each turn
 TURN = "Your previous commands and how they ended (most recent last):\n{history}\n\nTurn {n}. Next command?"
 

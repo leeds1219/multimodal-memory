@@ -38,7 +38,7 @@ class Minecraft(Domain):
         return episode_log.turns_of(Path(ep), until)
 
     def commands(self):
-        return "\n".join([P.CMD_KEYS, P.CMD_STEVE, P.CMD_HELPERS_OURS if os.environ.get("MM_TOOLS") == "ours" else P.CMD_HELPERS])
+        return P.command_list()
 
     def log(self, parts, milestones=None, markers=None):
         return episode_log.render(parts, milestones, markers)
