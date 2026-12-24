@@ -240,6 +240,11 @@ def in_front(h, item: str):
 
     def open_checked():
         opened()
+        for pitch in (78.0, 45.0, 60.0):  # the block can sit nearer or further than pitch 60 looks (put after stepping back)
+            if h.info["isGuiOpen"]:
+                break
+            _pitch_to(h, pitch)
+            h._call_func("use")
         h._assert(h.info["isGuiOpen"], f"the {item} is in front of you but its screen did not open")
     setattr(h, name, open_checked)
 
