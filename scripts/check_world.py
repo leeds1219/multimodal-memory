@@ -172,6 +172,9 @@ def scripted(cfg, env, obs, instruction, mon, ep, logger, **kw):
         elif kind == "smelt":  # furnace next to the agent; after the wait it is broken so its contents drop and are picked up
             x, z = enter(ch.get("state", "day-open"))  # in a `+torch` state the torch stands next to the furnace
             fx, fz = x + 1, z
+            if "torch" not in ch.get("state", ""):  # torches an earlier check left near the spot (12-24 tool_wear_flame: a flame rule's "no flame" check found one)
+                for t in ("torch", "wall_torch"):
+                    cmd(f"/fill {x - 4} {Y - 1} {z - 4} {x + 5} {Y + 3} {z + 4} minecraft:air replace minecraft:{t}")
             inv0 = step(5)
             cmd(f'/setblock {fx} {Y} {fz} minecraft:furnace{{Items:[{{Slot:0b,id:"minecraft:{ch["input"]}",Count:1b}},'
                 f'{{Slot:1b,id:"minecraft:{ch.get("fuel", "coal")}",Count:1b}}],CookTimeTotal:{int(ch.get("cook", 200))}s}}')  # NBT-made furnaces start at 0
