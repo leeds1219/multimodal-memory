@@ -227,6 +227,12 @@ def scripted(cfg, env, obs, instruction, mon, ep, logger, **kw):
                 cmd(f"/fill {hx - 1} {Y} {hz - 3} {hx + 1} {Y + 2} {hz + 1} minecraft:bedrock")
                 cmd(f"/fill {hx} {Y} {hz - 2} {hx} {Y + 1} {hz} minecraft:air")
                 step(5)
+            if ch.get("arena") == "stairs":  # a 1-wide staircase going down in front (+z): the step ahead is one lower, the step behind one higher
+                cmd(f"/fill {hx - 1} {Y - 2} {hz - 2} {hx + 1} {Y + 3} {hz + 2} minecraft:bedrock")
+                cmd(f"/fill {hx} {Y} {hz} {hx} {Y + 1} {hz} minecraft:air")
+                cmd(f"/fill {hx} {Y - 1} {hz + 1} {hx} {Y + 1} {hz + 1} minecraft:air")
+                cmd(f"/fill {hx} {Y + 1} {hz - 1} {hx} {Y + 2} {hz - 1} minecraft:air")
+                step(5)
             if ch.get("torch_beside"):  # smelt puts the furnace one block in front (+z): the torch stands beside that block
                 cmd(f"/setblock {hx + 1} {Y} {hz + 1} minecraft:torch")
             cmd("/clear @p")
@@ -248,6 +254,9 @@ def scripted(cfg, env, obs, instruction, mon, ep, logger, **kw):
             row |= {"observed": got, "helper": out, "pass": got == ch["expect"], "blocks_after": around}  # blocks_after: what stands around the start spot
             if ch.get("arena") == "tunnel":
                 cmd(f"/fill {hx - 1} {Y} {hz - 3} {hx + 1} {Y + 2} {hz + 1} minecraft:air")
+            if ch.get("arena") == "stairs":
+                cmd(f"/fill {hx - 1} {Y} {hz - 2} {hx + 1} {Y + 3} {hz + 2} minecraft:air")
+                cmd(f"/fill {hx - 1} {Y - 1} {hz - 2} {hx + 1} {Y - 1} {hz + 2} minecraft:bedrock")
         elif kind == "effect_in":
             x, z = enter("day-open")
             cmd("/effect clear @p")

@@ -184,6 +184,35 @@ checks:
     charcoal: 1
     furnace: 0
 - kind: helper
+  typ: craft
+  item: stone_pickaxe
+  arena: stairs
+  give:
+    cobblestone: 3
+    stick: 2
+    crafting_table: 1
+    wooden_pickaxe: 1
+  expect:
+    stone_pickaxe: 1
+    crafting_table: 0
+- kind: helper
+  typ: craft
+  item: stone_pickaxe
+  before:
+  - - place
+    - furnace
+    - 1
+  give:
+    cobblestone: 3
+    stick: 2
+    crafting_table: 1
+    wooden_pickaxe: 1
+    furnace: 1
+  expect:
+    stone_pickaxe: 1
+    crafting_table: 0
+    cobblestone: -3
+- kind: helper
   typ: smelt
   item: oak_log
   fuel: oak_planks
@@ -235,6 +264,18 @@ checks:
   expect:
     cobblestone: 1
   beside: oak_log
+- kind: helper
+  typ: smelt
+  item: charcoal
+  fuel: oak_planks
+  give:
+    furnace: 1
+    oak_log: 1
+    oak_planks: 4
+    wooden_pickaxe{Damage:50}: 1
+  expect:
+    charcoal: 1
+    furnace: 0
 - kind: smelt
   state: day-open
   input: iron_ore

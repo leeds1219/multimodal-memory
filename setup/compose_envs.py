@@ -157,6 +157,10 @@ RULES = {  # id: (rule entries, checks, hand-written sentences)
         {"kind": "helper", "typ": "craft", "item": "stone_pickaxe", "arena": "tunnel", "give": {"cobblestone": 3, "stick": 2, "crafting_table": 1, "wooden_pickaxe": 1}, "expect": {"stone_pickaxe": 1, "crafting_table": 0}},
         {"kind": "helper", "typ": "craft", "item": "stone_pickaxe", "give": {"cobblestone": 3, "stick": 2, "crafting_table": 1}, "expect": {"stone_pickaxe": 1, "crafting_table": 0}},
         {"kind": "helper", "typ": "smelt", "item": "charcoal", "fuel": "oak_planks", "arena": "tunnel", "give": {"furnace": 1, "oak_log": 1, "oak_planks": 4, "wooden_pickaxe": 1}, "expect": {"charcoal": 1, "furnace": 0}},
+        # on a staircase going down: the table goes onto the lower step ahead
+        {"kind": "helper", "typ": "craft", "item": "stone_pickaxe", "arena": "stairs", "give": {"cobblestone": 3, "stick": 2, "crafting_table": 1, "wooden_pickaxe": 1}, "expect": {"stone_pickaxe": 1, "crafting_table": 0}},
+        # a furnace left in front: craft does not open it, and the table still finds a place
+        {"kind": "helper", "typ": "craft", "item": "stone_pickaxe", "before": [["place", "furnace", 1]], "give": {"cobblestone": 3, "stick": 2, "crafting_table": 1, "wooden_pickaxe": 1, "furnace": 1}, "expect": {"stone_pickaxe": 1, "crafting_table": 0, "cobblestone": -3}},
         {"kind": "helper", "typ": "smelt", "item": "oak_log", "fuel": "oak_planks", "give": {"furnace": 1, "oak_log": 1, "oak_planks": 4, "wooden_pickaxe": 1}, "expect": {"charcoal": 0, "furnace": 0, "oak_log": 0}}],
         ("multi_mine", (0,))),
     "WEAR": (lambda: [copy.deepcopy(WEAR)], [
@@ -174,7 +178,9 @@ RULES = {  # id: (rule entries, checks, hand-written sentences)
         {"kind": "mine", "state": "day-open", "block": "stone", "tool": "wooden_pickaxe", "tool_damage": 5, "expect": {"cobblestone": 1}},
         {"kind": "mine", "state": "day-open", "block": "stone", "tool": "wooden_pickaxe", "tool_damage": 25, "expect": {"cobblestone": 0}},
         {"kind": "mine", "state": "day-open", "block": "stone", "tool": "stone_pickaxe", "tool_damage": 50, "expect": {"cobblestone": 0}},
-        {"kind": "mine", "state": "day-open", "block": "stone", "tool": "stone_pickaxe", "tool_damage": 8, "expect": {"cobblestone": 1}}],
+        {"kind": "mine", "state": "day-open", "block": "stone", "tool": "stone_pickaxe", "tool_damage": 8, "expect": {"cobblestone": 1}},
+        # the furnace comes back after a smelt even with a worn pickaxe (1/10 speed)
+        {"kind": "helper", "typ": "smelt", "item": "charcoal", "fuel": "oak_planks", "give": {"furnace": 1, "oak_log": 1, "oak_planks": 4, "wooden_pickaxe{Damage:50}": 1}, "expect": {"charcoal": 1, "furnace": 0}}],
         ["A tool digs slower the more worn it is. A pickaxe that has mined many blocks (a wooden one after about 15, a stone one after about 35, an iron one after about 70) is several times slower, and a block attacked for the usual time does not break. "
          "When mining stops giving blocks although the pickaxe is the right kind, craft a new pickaxe and mine with the new one; carry sticks and material for spare pickaxes."]),
     "RAIN": (lambda: [copy.deepcopy(RAIN)], [

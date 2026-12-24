@@ -108,14 +108,24 @@ def smelt_ours(h, target: str, n: int, fuel: str):
 
 
 def break_furnace(h, tries: int = 3) -> bool:
-    """The released return_furnace attacks for 320 steps at most; a worn pickaxe (a world with the wear rule) needs
-    longer, and the agent then lost its furnace (12-23 s8: six smelt commands failed on the missing furnace)."""
+    """Mine the furnace in front back into the inventory, holding attack without a pause: the released return_furnace
+    attacks 8 steps at a time with an inventory read in between, which restarts the block at a slow (worn) pickaxe
+    (12-24 s9: two smelts left the furnace after 960 steps each). Up to `tries` x 600 steps."""
+    before = _count(h, "furnace")
+    h._call_func("hotbar.1")
     for _ in range(tries):
-        try:
-            h.return_furnace()
-            return True
-        except AssertionError:
-            pass
+        a = h.env.noop_action()
+        a["attack"] = 1
+        for _ in range(600):
+            h.obs, _, _, h.info = h._step(a)
+            if _count(h, "furnace") > before:
+                return True
+        a = h.env.noop_action()  # the block may be gone and the furnace lying out of reach: step toward it
+        a["forward"] = 1
+        for _ in range(4):
+            h.obs, _, _, h.info = h._step(a)
+            if _count(h, "furnace") > before:
+                return True
     return False
 
 
@@ -146,6 +156,14 @@ def take_back(h) -> str:
         h.current_gui_type, h.crafting_slotpos = None, "none"
         if not break_furnace(h):
             return "the furnace, with what you put in, stays in front of you (mine it to take it back)"
+        # what was in the furnace drops where it stood: step onto that block and back, so nothing is left lying
+        # (12-24 long_chain check: the furnace came back and the iron ore did not)
+        for key in ("forward", "back"):
+            a = h.env.noop_action()
+            a[key] = 1
+            for _ in range(8):
+                h.obs, _, _, h.info = h._step(a)
+        h._null_action(5)
     except AssertionError:
         return "the furnace, with what you put in, stays where you put it"
     return "the furnace and what was in it are back in your inventory"
@@ -171,11 +189,17 @@ def put_front(h, item: str) -> bool:
     before = _count(h, item)
 
     def try_use() -> bool:
-        _pitch_to(h, 60.0)
-        for _ in range(2):
-            h._call_func("use")
-            if _count(h, item) < before or h.info["isGuiOpen"]:
-                return True
+        # pitch 60: the ground one block ahead; pitch 78: the lower step ahead, on a staircase going down
+        for pitch in (60.0, 78.0):
+            _pitch_to(h, pitch)
+            for _ in range(2):
+                h._call_func("use")
+                if _count(h, item) < before:
+                    return True
+                if h.info["isGuiOpen"]:  # "use" opened a block that already stands there (a furnace left in front):
+                    h._call_func("inventory")  # close it; the item is not placed (12-24 s9: a craft put an ingot into it)
+                    h._null_action(2)
+                    break
         return False
     if try_use():
         return True
