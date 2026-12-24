@@ -269,3 +269,12 @@ tasks:
   seed: 1544503939
   start: configs/starts/out_pocket.txt
   env: {OPTIMUS_MAX_STEPS: "8000"}
+- uid: sh_out_pocket2
+  group: iron
+  local_id: 292
+  type: craft
+  instruction: You are in a closed pocket 18 blocks under the surface, with no path out. You carry 64 cobblestone to build with. Get up to the surface and collect 8 logs from trees
+  target: {any_of: [oak_log, birch_log, spruce_log, jungle_log, acacia_log, dark_oak_log], count: 8}
+  seed: 1544503939
+  start: configs/starts/out_pocket2.txt
+  env: {OPTIMUS_MAX_STEPS: "8000"}

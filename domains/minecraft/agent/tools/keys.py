@@ -13,7 +13,7 @@ def run(ctl, cmd: dict, tag: str) -> str:
     ks = [str(k) for k in (cmd.get("keys") or [])]
     cam = cmd.get("camera") or [0, 0]
     try:
-        cam = [max(-90.0, min(90.0, float(cam[0]))), max(-180.0, min(180.0, float(cam[1])))]
+        cam = [max(-180.0, min(180.0, float(cam[0]))), max(-180.0, min(180.0, float(cam[1])))]  # the game keeps pitch within -90..90; a turn from straight up to straight down is 180
     except Exception:
         cam = [0.0, 0.0]
     n = max(1, min(int(cmd.get("steps", 1) or 1), MAX_STEPS))

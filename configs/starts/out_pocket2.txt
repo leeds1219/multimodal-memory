@@ -1,0 +1,10 @@
+# Way-out check 2 (12-24): a closed pocket in solid stone 18 levels below the start: no path out; the agent has to
+# dig or build its own way up (a staircase upward, or a pillar under its feet). 4 logs for props. One command per line.
+/fill {x-3} {y-22} {z+6} {x+3} {y-1} {z+16} minecraft:stone
+/fill {x} {y-18} {z+10} {x} {y-17} {z+11} minecraft:air
+/clear @p
+/give @p minecraft:stone_pickaxe 2
+/give @p minecraft:cobblestone 64
+/give @p minecraft:oak_log 4
+/give @p minecraft:crafting_table 1
+/tp @p {x+0.5} {y-18} {z+10.5} 0 0
