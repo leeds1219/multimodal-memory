@@ -276,6 +276,7 @@ checks:
   - /effect clear @p
 - kind: script
   state: day-open
+  settle: 120
   pre:
   - /scoreboard objectives add w_burn dummy
   - '/scoreboard players set #t w_burn 0'

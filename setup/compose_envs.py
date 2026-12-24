@@ -130,7 +130,7 @@ RULES = {  # id: (rule entries, checks, hand-written sentences)
         {"kind": "helper", "typ": "craft", "item": "wooden_pickaxe", "give": {"oak_planks": 3, "stick": 2, "crafting_table": 1}, "expect": {"wooden_pickaxe": 0}}],
         ("multi_primitive", (0, 1, 2, 3))),
     "BURN": (lambda: old("multi_fire_v2", ("B2", "B3")), [
-        {"kind": "script", "state": "day-open", "pre": ["/scoreboard objectives add w_burn dummy", "/scoreboard players set #t w_burn 0", "/setblock ~2 ~ ~ minecraft:torch"], "wait": 200, "expect": [["if block ~2 ~ ~ minecraft:torch", True]]},
+        {"kind": "script", "state": "day-open", "settle": 120, "pre": ["/scoreboard objectives add w_burn dummy", "/scoreboard players set #t w_burn 0", "/setblock ~2 ~ ~ minecraft:torch"], "wait": 200, "expect": [["if block ~2 ~ ~ minecraft:torch", True]]},
         {"kind": "script", "state": "day-open", "wait": 100, "expect": [["if block ~2 ~ ~ minecraft:air", True]], "pre": ["/scoreboard players set #t w_burn 1150"]}],
         ("multi_fire_v2", (0,))),
     "FLAME": (lambda: old("multi_fire_v2", ("B4",)), [
@@ -245,6 +245,7 @@ def adapt(ch: dict, parts: list) -> dict:
         c["state"] = "night-open+torch"
     if "FLAME" in parts and c["kind"] == "helper" and c.get("typ") == "smelt" and not ch.get("noflame"):
         c["before"] = [["place", "torch", 1]]
+        c["give"] = {**(c.get("give") or {}), "torch": max(1, (c.get("give") or {}).get("torch", 0))}  # the torch the command places
     if "OPEN" in parts and c["kind"] == "smelt" and "torch" in c.get("state", "") and "above" not in c:
         pass  # the check's torch stands beside the furnace, not on it
     if "DEEP" in parts and c["kind"] == "script" and "day-room" in c.get("state", ""):
