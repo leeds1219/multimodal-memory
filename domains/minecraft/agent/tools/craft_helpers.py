@@ -4,6 +4,7 @@ agent meets there. MM_TOOLS=ours (environments with a game: block): see ours().
 OPTIMUS_EQUIPFIX=1 (world variant): equip does not drop anything; see equip_nodrop."""
 from __future__ import annotations
 
+import json
 import os
 
 
@@ -295,6 +296,10 @@ def run(ctl, typ: str, item: str, n: int, tag: str, fuel: str = "") -> str:
         if os.environ.get("OPTIMUS_EQUIPFIX") == "1" or ours():
             eh = ctl._helper.equip_helper
             eh.equip_item = lambda target: equip_nodrop(eh, target)
+    if typ == "craft" and ours():
+        miss = missing_for_craft(ctl, item, n)
+        if miss:  # 12-24 s22: 29 "craft stick" without planks took 361 steps each (10469 steps) before the helper said so
+            return f"failed: missing material: {json.dumps(miss)}"
     ctl.env.can_change_hotbar = ctl.env.can_open_inventory = True
     close_gui(ctl, tag)  # a screen an earlier command left open makes this one click in the wrong screen
     try:
@@ -401,3 +406,47 @@ def climb(ctl, n: int, tag: str) -> str:
         ctl.env.can_change_hotbar = False
     rose = round(y() - start)
     return f"done (up {rose} blocks, now y={y():.0f})" if not why and rose >= n else f"failed: went up {rose} of {n} blocks: {why or 'stopped'}"
+
+
+def missing_for_craft(ctl, item: str, n: int) -> dict:
+    """What the inventory lacks for `craft item n`, read from the recipe file the helper uses, before any game step:
+    {} when nothing is known to be missing (also when the recipe cannot be read: the helper then decides as before)."""
+    import math
+    try:
+        ch = ctl._helper.craft_helper
+        with open(os.path.join(ch.recipe_path, item + ".json")) as f:
+            rec = json.load(f)
+        need = {}  # (kind, name) -> count for one craft
+
+        def add(ing, k=1):
+            if isinstance(ing, list):  # alternatives: take the first, as the helper's example does
+                ing = ing[0]
+            key = ("item", ing["item"][10:]) if ing.get("item") else ("tag", ing["tag"][10:])
+            need[key] = need.get(key, 0) + k
+        if rec.get("pattern"):
+            for row in rec["pattern"]:
+                for c in row:
+                    if c != " ":
+                        add(rec["key"][c])
+        elif rec.get("ingredients"):
+            for ing in rec["ingredients"]:
+                add(ing)
+        else:
+            return {}
+        times = math.ceil(n / int((rec.get("result") or {}).get("count") or 1))
+        inv = {}
+        for v in ctl.info["plain_inventory"].values():
+            inv[v["type"]] = inv.get(v["type"], 0) + int(v["quantity"])
+        miss = {}
+        for (kind, name), k in need.items():
+            names = [name] if kind == "item" else [x[10:] for x in ch.tag_info.get("minecraft:" + name, [])]
+            if kind == "tag" and not names:
+                return {}
+            have = sum(inv.get(x, 0) for x in names)
+            if have < k * times:
+                miss[name] = k * times - have
+        if "crafting_table" not in inv and ch.crafting_type(rec):
+            miss["crafting_table"] = 1
+        return miss
+    except Exception:
+        return {}
