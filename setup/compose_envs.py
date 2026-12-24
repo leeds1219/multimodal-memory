@@ -244,7 +244,7 @@ def statements(parts: list) -> list:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ore", type=int, default=1, help="ore veins per chunk times N; 1 = the real game")
+    ap.add_argument("--ore", type=int, default=6, help="ore veins per chunk times N; 1 = the real game; 6 = the experiments (user decision 12-24: at 1 finding ore took 64-91% of the steps)")
     ap.add_argument("--only", default="")
     ap.add_argument("--suffix", default="", help="added to every name written, so that a new version does not replace files a running batch uses")
     a = ap.parse_args()
