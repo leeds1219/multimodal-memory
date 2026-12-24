@@ -45,6 +45,8 @@ run)
   cp "$jobs" "$dir/run_data/state/"
   cd "$dir"
   name="$(basename "$jobs" .json)"
+  # the world's own time limit (configs/worlds/<env>.yaml time_limit_times, default 1 = the paper's minutes); MM_TIME_SCALE overrides it for a measuring run
+  MM_TIME_SCALE="${MM_TIME_SCALE:-$("$PY" -c "import yaml,sys; print(yaml.safe_load(open(sys.argv[1])).get('time_limit_times', 1))" "configs/worlds/$env.yaml")}"
   echo "MM_TIME_SCALE=${MM_TIME_SCALE:-1} $name" >> run_data/state/time_scale.txt
   MM_TIME_SCALE="${MM_TIME_SCALE:-1}" MM_DATA=/home/rag/data MM_SCRATCH=off MM_PYTHON="$PY" nohup setsid "$PY" scripts/table_runs.py "run_data/state/$name.json" \
     --world "cw_$env" --gpus "${gpus#,}" --port "$port" --stagger 60 > "run_data/logs/$name.runner.log" 2>&1 &

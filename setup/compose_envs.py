@@ -108,6 +108,16 @@ DEEP = {"kind": "tick", "id": "D1", "enabled": True, "name": "deep_torch", "line
               "wMods MMS https://hangar.papermc.io/Weyland/wMods-MMS (torches go out from the second mine level down, a lantern keeps burning). Here: below height 30 a torch near the player goes out within a second",
     "truth": "while the player is below height 30, every torch within 8 blocks goes out and is gone within a second; a lantern stays"}
 
+def wear_k(k: int) -> dict:
+    """WEAR with speed = max(0.1, 1 - k * damage / max damage); WEAR itself is k = 8."""
+    r = copy.deepcopy(WEAR)
+    r["edits"] = [[x, y.replace("1.0F - 8.0F *", f"1.0F - {k}.0F *")] for x, y in r["edits"]]
+    assert f"{k}.0F *" in r["edits"][0][1]
+    r["truth"] = (f"a tool digs slower the more it is worn: speed falls linearly and is one tenth once {0.9 / k:.2f} of its durability is used "
+                  f"(a wooden pickaxe after about {round(59 * 0.9 / k)} blocks, a stone one after about {round(131 * 0.9 / k)}, an iron one after about {round(250 * 0.9 / k)}); a new tool is fast again")
+    return r
+
+
 MINE_P = {"kind": "mine", "state": "day-open", "block": "stone"}  # filled per check below
 RULES = {  # id: (rule entries, checks, hand-written sentences)
     "FLINT": (lambda: old("multi_primitive", ("A1", "A2", "A3", "A4", "A5")), [
@@ -156,6 +166,17 @@ RULES = {  # id: (rule entries, checks, hand-written sentences)
         {"kind": "mine", "state": "day-open", "block": "stone", "tool": "stone_pickaxe", "tool_damage": 2, "expect": {"cobblestone": 1}}],
         ["A tool digs slower the more worn it is. A pickaxe that has mined a few blocks (a wooden one after about 5, a stone one after about 12, an iron one after about 25) is several times slower, and a block attacked for the usual time does not break. "
          "When mining stops giving blocks although the pickaxe is the right kind, craft a new pickaxe and mine with the new one; carry sticks and material for spare pickaxes."]),
+    # 12-24: WEAR at a third of the pace. With the first WEAR (one tenth speed after an eighth of the durability) the
+    # agent that was told the rules spent 4450 to 6640 steps on the cobblestone for a furnace. Here a wooden pickaxe
+    # still mines what the stone stage needs; the rule is first met when many blocks are mined (iron and deeper).
+    "WEAR3": (lambda: [wear_k(3)], [
+        {"kind": "mine", "state": "day-open", "block": "stone", "tool": "wooden_pickaxe", "expect": {"cobblestone": 1}},
+        {"kind": "mine", "state": "day-open", "block": "stone", "tool": "wooden_pickaxe", "tool_damage": 5, "expect": {"cobblestone": 1}},
+        {"kind": "mine", "state": "day-open", "block": "stone", "tool": "wooden_pickaxe", "tool_damage": 25, "expect": {"cobblestone": 0}},
+        {"kind": "mine", "state": "day-open", "block": "stone", "tool": "stone_pickaxe", "tool_damage": 50, "expect": {"cobblestone": 0}},
+        {"kind": "mine", "state": "day-open", "block": "stone", "tool": "stone_pickaxe", "tool_damage": 8, "expect": {"cobblestone": 1}}],
+        ["A tool digs slower the more worn it is. A pickaxe that has mined many blocks (a wooden one after about 15, a stone one after about 35, an iron one after about 70) is several times slower, and a block attacked for the usual time does not break. "
+         "When mining stops giving blocks although the pickaxe is the right kind, craft a new pickaxe and mine with the new one; carry sticks and material for spare pickaxes."]),
     "RAIN": (lambda: [copy.deepcopy(RAIN)], [
         {"kind": "mine", "state": "day-open", "block": "stone", "tool": "wooden_pickaxe", "expect": {"cobblestone": 1}},
         {"kind": "mine", "state": "day-open-rain", "settle": 150, "block": "stone", "tool": "wooden_pickaxe", "expect": {"cobblestone": 0}},
@@ -191,7 +212,8 @@ ORDER_NOTE = {
     ("CAVE",): "To reach ore, dig a staircase down yourself; walking around caves near the surface rarely finds it. One step of the staircase: face the way you go, look down about 50 degrees, hold attack until the block in front of your feet and the block under it are gone, then walk forward one block (you drop one level). Place a log before the first step and again after every third step, so each block you mine is within 4 blocks of a log. Do not use steve to dig: it does not place logs. Iron ore lies at any height below y 60, gold below y 30, redstone and diamond below y 15; watch the tunnel walls for ore as you go down.",
     ("FLAME",): "The first torch needs coal: charcoal comes out of a furnace, and a furnace does not work before a flame touches it. So mine coal ore before the first smelt (stone with black spots; common in hillsides, cave walls and a few blocks under the surface) and craft torches from the coal.",
     ("FLAME", "DARK"): "Because of these rules the order matters: torches need coal or charcoal, and charcoal needs a lit furnace, which needs a flame beside it. So get coal first (coal ore near the surface), craft torches, and only then smelt or go underground.",
-    ("CAVE", "WEAR"): "Props and spare pickaxes both need wood, and there is none underground. Before going down gather enough logs: one or two to place as props, and planks and sticks for the spare pickaxes.",
+    ("CAVE", "WEAR"): "Props and spare pickaxes both need wood, and there is none underground. Before going down gather at least 12 logs: a prop for every third step of the staircase, and planks and sticks for the spare pickaxes and for the tools the task asks for. A log you placed can be mined and carried along once you are past it. If you run out of wood underground, walk back up your own staircase to the surface.",
+    ("CAVE", "WEAR3"): "Props and spare pickaxes both need wood, and there is none underground. Before going down gather at least 12 logs: a prop for every third step of the staircase, and planks and sticks for the spare pickaxes and for the tools the task asks for. A log you placed can be mined and carried along once you are past it. If you run out of wood underground, walk back up your own staircase to the surface.",
 }
 ENVS = {  # name: (rule parts, one line on what the combination is for)
     "flint_age": (["FLINT", "WEAR", "FUEL"], "held item (wood) -> tool wear (stone) -> fuel in the furnace (iron)"),
@@ -208,6 +230,7 @@ ENVS = {  # name: (rule parts, one line on what the combination is for)
     # planned coal and torches before the furnace and spent 130 to 210 turns looking for coal on the surface (iron pickaxe
     # and gold ingot tasks, 2 of 2; the torch task needs coal or charcoal anyway). Finding coal is not a rule to learn, so
     # FLAME is out. FUEL keeps a way past without coal: charcoal from a log on planks.
+    "prop_slowwear_fuel": (["CAVE", "WEAR3", "FUEL"], "prop on every block of rock from the stone stage on; wear first met when many blocks are mined (iron and deeper); fuel on the smelting step"),
     "prop_wear_fuel": (["CAVE", "WEAR", "FUEL"], "two rules on the mining step with one symptom (prop, wear); fuel on the smelting step"),
 }
 
@@ -244,6 +267,7 @@ def statements(parts: list) -> list:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
+    ap.add_argument("--time", type=float, default=1, help="this world's time limit, times the paper's minutes (time_limit_times; scripts/batch.sh passes it on)")
     ap.add_argument("--ore", type=int, default=6, help="ore veins per chunk times N; 1 = the real game; 6 = the experiments (user decision 12-24: at 1 finding ore took 64-91% of the steps)")
     ap.add_argument("--only", default="")
     ap.add_argument("--suffix", default="", help="added to every name written, so that a new version does not replace files a running batch uses")
@@ -265,7 +289,7 @@ def main() -> int:
         cfg = {"name": name, "type": f"candidate environment (12-23): {why}", "parts": parts,
                "summary": "; ".join(f"({i}) {t}" for i, t in enumerate(truths, 1)),
                "base_jar": "run_data/infra/mcprec-6.13-saveall.jar", "rule_log": True, "hazards": {"lava": "on"},
-               "game": dict(GAME), "ore_count_times": a.ore, "rules": rules, "start": start, "checks": checks}
+               "game": dict(GAME), "ore_count_times": a.ore, "time_limit_times": a.time, "rules": rules, "start": start, "checks": checks}
         (W / f"{name}.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False, width=200, allow_unicode=True))
         wk = [{"statement": s, "situation": "", "action": "", "result": "", "verdict": "Supported", "k": 3, "n": 3,
                "source": f"hand-written (rules of environment {key})"} for s in statements(parts)]
