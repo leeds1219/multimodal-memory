@@ -166,7 +166,7 @@ DIFFERENCES = """
   depends on the same condition is a later hypothesis. A line that starts with "nothing to compare
   with" does not come from a comparison: the work never gave the item, and the line names something that
   was the same in the turns that fell short and that the agent could make different. It is a candidate
-  like the other lines, taken in the order the lines stand in: the hypothesis is that with it changed the same work gives the
+  like the other lines, taken in the order the Order rule below gives: the hypothesis is that with it changed the same work gives the
   failure point's item; the situation names the changed state, and the change first brings that state
   about with <commands> at the place of the work (the set-up), then does the working commands of the
   turns that fell short. The work must act on the same kind of thing as in those turns: name that thing
@@ -239,15 +239,19 @@ STEPS = """
 - Every confirmed situation of that step stays: the situation of the hypothesis includes it and the change brings it
   about before the work, whatever else is being tested. A new hypothesis adds to what is confirmed.
 - A situation that was changed alone without the result ("alone not enough" in <knowledge>, Refuted in <record>) is
-  not shown to be unneeded: the step may need several things at once, and then each one alone gives nothing. When
-  two or more such situations of this step were never held together in one experiment, the next hypothesis holds
-  them together: all of them that can hold at once (of two that cannot, the one the agent can bring about with what
-  it has), each set-up done at the thing right before the work. A set that was already held together in an
-  experiment is not tested again. After such a hypothesis, go on with a condition not yet tested alone.
-- Cheap experiments first: among the conditions not yet tested, take the one whose set-up needs the fewest commands
-  from the restart point with what the agent holds there (something put down or switched at the place of the work
-  comes before something that needs a walk, a climb or digging a room). The order of the lines of <differences>
-  decides only between set-ups of about the same length.
+  not shown to be unneeded: the step may need several things at once, and then each one alone gives nothing. Such
+  situations are held together in one hypothesis when there is a reason to think the step needs both: each is a
+  thing this kind of work could depend on (what feeds or drives the thing worked on, what it uses up, what must be
+  at or around it, the state of the tool), or the inputs show it (what differs between the groups of <tried>, a line
+  of <differences> that comes from a comparison with gains). The set-ups are each done at the thing right before
+  the work. Situations whose only ground is that they were the same in all turns that fell short, and that this
+  kind of work has no reason to depend on, are not put together with each other. A set already held together in an
+  experiment is not tested again.
+- Order. Each experiment is costly, so the next hypothesis is the one most worth its cost: first by how likely the
+  condition is to matter for this kind of work, judged from everything given (<tried>, <differences>, the frames,
+  <knowledge>, and how such work goes in general); between conditions about equally likely, the one whose set-up
+  needs fewer commands from where the experiment starts. A condition that is cheap to set up and has no reason to
+  matter does not go before a likely one that costs more. This order also holds among the lines of <differences>.
 - <restart> may list earlier saves of the same episode under its first line, each with its step and what the agent
   held there. The experiment starts at the restart point unless the set-up needs something the agent does not hold
   there and held at one of those saves: then start from the latest such save, add "start_step": <its step> to the
