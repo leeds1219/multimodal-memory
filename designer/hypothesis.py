@@ -139,7 +139,7 @@ def propose(task: str, commands: str, milestones: str, fp: dict, restart: str, l
                     "statement": out["hypothesis"].strip(),
                     "change": {k: out["change"][k].strip() for k in ("start", "do", "stop")},
                     "plan": out["plan"], "prediction": {k: out["prediction"][k].strip() for k in ("when", "what")},
-                    "differs_from": out.get("differs_from", ""), **other(out),
+                    "differs_from": out.get("differs_from", ""), **other(out), "weighed": out.get("weighed"),
                     "start_step": out.get("start_step") if isinstance(out.get("start_step"), int) else None}
     return None
 
@@ -252,6 +252,11 @@ STEPS = """
   <knowledge>, and how such work goes in general); between conditions about equally likely, the one whose set-up
   needs fewer commands from where the experiment starts. A condition that is cheap to set up and has no reason to
   matter does not go before a likely one that costs more. This order also holds among the lines of <differences>.
+- So that the order is weighed and not taken from where a line stands, the JSON starts with one more field, before
+  "hypothesis": "weighed": [{"condition": "...", "why": "how this kind of work could depend on it, or 'no reason'",
+  "likely": "high|medium|low", "commands": <number of commands of its set-up>}, ...], one entry for each open
+  candidate (the lines of <differences> without a verdict, what <tried> and the frames suggest, sets to hold
+  together). The hypothesis is the entry the Order rule puts first.
 - <restart> may list earlier saves of the same episode under its first line, each with its step and what the agent
   held there. The experiment starts at the restart point unless the set-up needs something the agent does not hold
   there and held at one of those saves: then start from the latest such save, add "start_step": <its step> to the
