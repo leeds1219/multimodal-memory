@@ -289,10 +289,15 @@ STEPS = """
 - Ways. A condition can usually be brought about in more than one way (with something the agent holds, with
   something it can make from what it holds or from what is in reach, at another listed save, by going where it
   holds). "change" gives the way that needs the fewest commands; the JSON also carries, after "change",
-  "other_ways": [{"do": "<the whole do of that way, set-up and then the same work>", "commands": <number>}, ...],
+  "other_ways": [{"do": "<the whole do of that way, set-up and then the same work>", "commands": <number>,
+  "start_step": <the step of the listed save this way starts from, when it is not the restart point>}, ...],
   the other ways to bring the same condition about, fewest commands first ([] when there is none). When the
   experiment tests nothing because its set-up did not come about, the loop runs the next of these ways for the
-  same hypothesis before anything else is proposed.
+  same hypothesis before anything else is proposed. A way counts its commands honestly: getting a thing
+  that neither the rows nor the frames show to be in reach (an ore "nearby", a place "just outside") is a search,
+  not a few commands, and stands after a way that starts from a listed save where the agent held that thing or
+  stood in that state (12-25: a save 6000 steps earlier held coal in light 10; two experiments went looking for
+  coal ore instead and tested nothing).
 - A set-up that did not come about. When <record> shows the same condition left Unclear because its set-up did not
   hold at the work, the condition is still open, but the next experiment does not repair the same way a third
   time: after two such experiments it brings the condition about another way (another listed save, another means

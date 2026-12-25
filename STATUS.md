@@ -285,6 +285,8 @@
 
 - 12-25 21:15 [30분 점검] **화로 world 실제 겹친 경우 `s56b`(seed 1)**: e1 "With light above 0, smelting iron_ingot …"(동굴 밖 낮빛으로 걸어 나가 birch_planks로 smelt) Refuted 0/3, 10분. **e2가 둘을 묶음: "At the furnace, with light above 0, smelting iron_ingot using coal as fuel …"**(발치의 coal ore를 캐고 밖으로 나가 coal로 smelt), 21:02 시작, 판정 전. 오전의 `s32b`는 같은 에피소드에서 10개 가설 동안 묶지 못했음. dark_wear `s56`: light 가설 두 방법 모두 Unclear 뒤 다른 후보("height at most 16": 더 깊이 파 내려감)로 감, Unclear, 그 가설의 다음 방법 중.
 
+- 12-25 21:50 [30분 점검] 화로 world 실제 겹친 경우 `s56b`: e2·e3 "light + coal"이 둘 다 Unclear — coal을 "발치의 coal ore"/"입구 기둥의 coal ore"를 캐서 얻으려 했으나 못 얻음(화면·기록에 그런 광석의 근거 없음); 앞쪽 save 목록에는 **coal을 들고 빛 10·11에 서 있던 save(step 8407, 8202)**가 있었는데 고르지 않음. 그 뒤 "다른 방법" 요구에 다른 후보("트인 바깥", birch_planks)로 감. 고침: `other_ways`의 각 방법이 `start_step`(목록의 save)을 가질 수 있고 loop가 그대로 씀; 지시문에 "근거 없이 가까이 있다고 본 것을 구하는 방법은 탐색이지 명령 몇 개가 아니다: 그것을 들고 있던 save에서 시작하는 방법 뒤에 둔다". `s56b` 멈추고 tag `batch-1225-s57`로 다시 검(store `wk_s57b_sm`). dark_wear `s56`: e5가 step 2450 save(빛 1)에서 "light above 0", 그대로 둠.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).

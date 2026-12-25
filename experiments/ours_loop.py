@@ -955,7 +955,7 @@ class Loop:
             w_ = fp["ways_left"].pop(0)
             hyp = json.loads(json.dumps(fp["ways_of"]))
             hyp["change"]["do"] = w_["do"].strip()
-            hyp["start_step"] = None
+            hyp["start_step"] = w_.get("start_step") if isinstance(w_.get("start_step"), int) else None
             log(f"  same hypothesis, next way ({len(fp['ways_left'])} left): {hyp['change']['do'][:200]}")
         for _try in range(0 if hyp else 3 if banned else 1):
             hyp = self._propose(fp, state + ("\n\n" + avoid if avoid else ""), log_text, gains_txt, diff_txt, two)
