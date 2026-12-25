@@ -27,7 +27,7 @@ loop:  # the learning-from-failure loop (experiments/ours_loop.py)
   changeable_max: 10
   stop_after_failed_work: 2    # 12-25: a rollout ends once the command that names the item failed twice from the occurrence on
   retest_max: 1                # 12-25: a set-up that was not reached is tried once more, not twice (s36b: 50 minutes on one candidate)
-  earlier_restarts: 5          # 12-25: the proposal may start its experiment from one of the 5 latest earlier saves with a different set of held things
+  earlier_restarts: 12          # 12-25: the proposal may start its experiment from one of the 5 latest earlier saves with a different set of held things
   propose_frames: 24           # 12-24 (user): frames of the failure segment go to the proposal itself; 24 turns, the failed work with both frames
   object_turns: true             # 12-22: which turns worked on a source of the item, read by the Designer (judge.acted_on): candidates, the restart point and the verdict use only those
   skip_unreached: true           # 12-22: no experiment when no turn of the failed episode worked on a source of the item

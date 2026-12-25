@@ -825,13 +825,16 @@ class Loop:
         # set-up and three experiments in a row never reached it; 4000 steps earlier the agent held coal. The proposal
         # may start its experiment from an earlier save of the same episode where the agent held what the set-up needs:
         # the latest save of each different set of held things, newest first.
-        earlier, seen_ = {}, {tuple(sorted(re.findall(r"(\w+) \d+", state.split("inventory:")[-1])))}
+        def sig_(line):  # what was held, and the state where the agent stood (12-25 dark_wear: the agent stood in daylight at earlier saves; four set-ups that climbed back up to it failed)
+            return (tuple(sorted(re.findall(r"(\w+) \d+", line.split("inventory:")[-1]))),
+                    tuple(re.findall(r", (light|can_see_sky) ([\d.]+)", line.split("inventory:")[0])))
+        earlier, seen_ = {}, set(sig_(state))  # the latest save of each set of held things, and of each state stood in
         if L.get("earlier_restarts"):
             for s_ in sorted((x for x in self.dom.checkpoints(Path(fp["episode"])) if x < ck and x >= p.get("start_step", 0)), reverse=True):
                 line_ = self.dom.state_line(Path(fp["episode"]), s_, window)
-                kinds_ = tuple(sorted(re.findall(r"(\w+) \d+", line_.split("inventory:")[-1])))
-                if kinds_ not in seen_:
-                    seen_.add(kinds_)
+                kinds_ = sig_(line_)
+                if set(kinds_) - seen_:
+                    seen_ |= set(kinds_)
                     earlier[s_] = line_
                 if len(earlier) >= int(L["earlier_restarts"]):
                     break

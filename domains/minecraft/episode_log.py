@@ -396,7 +396,9 @@ def state_line(ep: Path, step: int, window: int) -> str:
         inv = d.get("inv", inv)
     inv_s = ", ".join(f"{k} {v}" for k, v in sorted(inv.items()) if v) or "empty"
     after = f"after T{before[-1]['turn']}" if before else "before the first turn"
-    return f"step {step} ({after}), window {window} steps, y {_pos_at(ts, ps, step)[1]:.0f}, inventory: {inv_s}"
+    env = _env(ep)  # 12-25: where the agent stood, as the game reports it (the fields the turn rows show)
+    env_s = "".join(f", {k.replace('_level', '')} {_env_at(env[k], step):g}" for k in ("light_level", "can_see_sky") if k in env)
+    return f"step {step} ({after}), window {window} steps, y {_pos_at(ts, ps, step)[1]:.0f}{env_s}, inventory: {inv_s}"
 
 
 def main() -> int:

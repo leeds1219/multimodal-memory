@@ -278,11 +278,16 @@ STEPS = """
   "stands": "high|medium|low", "commands": <number of commands of its set-up>}, ...], one entry for each open
   candidate (the lines of <differences> without a verdict, what <tried> and the frames suggest, sets to hold
   together). The hypothesis is the entry the Order rule puts first.
-- <restart> may list earlier saves of the same episode under its first line, each with its step and what the agent
-  held there. The experiment starts at the restart point unless the set-up needs something the agent does not hold
-  there and held at one of those saves: then start from the latest such save, add "start_step": <its step> to the
-  JSON, and write "start" and "do" for that save (the work for the item is then done again from there, with the
-  set-up). Getting the thing again from the restart point is the choice only when no listed save held it.
+- <restart> may list earlier saves of the same episode under its first line, each with its step, the state where
+  the agent stood (height, light, ...) and what it held. The experiment starts at the restart point unless one of
+  those saves is nearer to the set-up: the agent held there what the set-up needs and does not hold now, or stood
+  where the condition under test already held. Then start from the latest such save, add "start_step": <its step>
+  to the JSON, and write "start" and "do" for that save (the work for the item is then done from there, with the
+  set-up). Bringing the state about again from the restart point is the choice only when no listed save is nearer.
+- A set-up that did not come about. When <record> shows the same condition left Unclear because its set-up did not
+  hold at the work, the condition is still open, but the next experiment does not repair the same way a third
+  time: after two such experiments it brings the condition about another way (another listed save, another means
+  the agent holds or can make, another place), and repairs the old way only when there is no other.
 - Say in differs_from which confirmed and which "alone not enough" situations the hypothesis holds together."""
 
 
