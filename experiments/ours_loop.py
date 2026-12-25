@@ -810,7 +810,9 @@ class Loop:
         # It goes first, to be tested again with the set-up kept until the work, at most loop.retest_max times
         # (the proposal did not take it up again by the prompt alone: blunt_pick_fast, 10:43).
         again = fp.setdefault("retested", {})
-        open_ = [r for r in fp["record"] if "NOT TESTED" in str(r.get("observed")) and again.get(r["statement"], 0) < L.get("retest_max", 2)]
+        settled = {r["statement"] for r in fp["record"] if r.get("verdict") in ("Refuted", "Supported")}  # 12-25 s34b: tested again after its Refuted (40 minutes)
+        open_ = [r for r in fp["record"] if "NOT TESTED" in str(r.get("observed")) and again.get(r["statement"], 0) < L.get("retest_max", 2)
+                 and r["statement"] not in settled]
         if open_ and L.get("setup_check"):
             r = open_[-1]
             again[r["statement"]] = again.get(r["statement"], 0) + 1

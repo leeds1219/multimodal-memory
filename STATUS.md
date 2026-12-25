@@ -211,6 +211,8 @@
 
 - 12-25 05:45 [30분 점검] transfer 시험(`smelter`, seed offset 1, 2배; 우리 store = `wk_s32a_sm`, 철 task 하나에서 배운 불빛 rule): **다이아몬드 `o1_diamond_05`: 우리 store OK 12491 step($2.57)**, 기억 없음 5860 step째·사람이 쓴 world knowledge 4484 step째 도는 중. 철 `o1_iron_01`: **세 행 모두 FAIL 24000**(기억 없음: 불빛 104번; 사람이 쓴 world knowledge: 불빛 8번, 닳음 49번, $4.92; 우리 store: 불빛 0번, 닳음 121번, $5.47) → 이 task·seed는 사람이 쓴 world knowledge도 시간 안에 못 풀어 비교에 못 씀(철 제한 24000이 닳음 rule 아래서 빠듯함). `s34b`(묶기 코드, fuel 판자): "torch + birch_planks" Unclear → Refuted 0/3 → 셋째 실험 중, 아직 묶기(Refuted 4개 뒤)에 안 닿음. [겹친 원인] 우리 store는 불빛 rule만 알고 닳음 rule은 모름: 닳음은 막지 않고 느리게만 해서 "못 얻은 milestone"이 안 생김 → 지금의 실패 지점 정의로는 배울 계기가 없음(시간 초과로만 드러남).
 
+- 12-25 06:15 [30분 점검] transfer 시험 다이아몬드(`smelter`, seed offset 1): 우리 store OK 12491; 기억 없음 12197 step째(닳음 32번, 열린 위쪽 rule 10번), 사람이 쓴 world knowledge 12097 step째, 도는 중. `s34b`(묶기 코드): Refuted 3개("torch + birch_planks" 두 번, "주변을 파서 넓힘"). 버그: Unclear(NOT TESTED)였던 가설이 다음 시도에서 Refuted된 뒤에도 "다시 시험"으로 한 번 더 돎(40분 낭비) → 고침(판정이 난 문장은 다시 시험 목록에서 뺌). Refuted 하나 더면 묶기 단계.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
