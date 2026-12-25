@@ -241,6 +241,8 @@
 
 - 12-25 12:25 [30분 점검] `s39b`(화로 world, 겹친 경우): 2시간에 실험 4개, 판정은 Refuted 1 / Unclear 3 — 지상으로 나가는 set-up을 rollout이 못 해냄. 방법 디버깅용 짧은 task를 만듦(논문 결과 아님): `sh_mx_iron_ingot`, 지하의 막힌 어두운 방에서 furnace·iron_ore·birch_planks·coal·torch를 들고 시작(`configs/starts/mx_smelt_room.txt`, `configs/suites/worlds/short_mx.yaml`, 제한 1500 step). tag `batch-1225-s42`, store `wk_s42_mx`, 12:15 시작: 첫 턴에 coal로 smelt → 실패(불빛 rule). `dark_wear` 학습 시험(`s41`): 첫 에피소드 3510 step째.
 
+- 12-25 12:55 [30분 점검] 디버깅용 짧은 task: `s42`는 agent가 손에 있던 torch를 놓고 coal로 smelt해 스스로 성공(1412 step, $0.26) → 배울 실패 없음. 시작 상태를 바꿈(torch 없음, coal 2 + stick 4: torch는 만들어야 하고 coal을 연료와 나눠 써야 함, 제한 1200 step). `s43`(tag `batch-1225-s43`, store `wk_s43_mx`): 첫 에피소드 실패(coal로 smelt 두 번, 둘 다 불빛 rule에 걸림, 1202 step, $0.24), loop 시작 12:53. `s39b`(실제 task, 겹친 경우): 다섯째 실험도 Unclear(2시간 40분에 판정 1개) — 작은 방 결과를 본 뒤 멈출지 정함. `dark_wear` 학습 시험(`s41`): 첫 에피소드 7890 step째.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
