@@ -791,6 +791,15 @@ class Loop:
             # the set-up was done there, and it was lost before the ore.
             f_ = Path(fp["episode"]) / "vlm" / (f"acted_on_frames_{item}.json" if L.get("object_frames") else f"acted_on_{item}.json")
             thing = json.loads(f_.read_text()).get("thing") if f_.exists() else ""
+            # 12-25 s29a: the failed work was "smelt iron_ingot" and the thing was read from the mining turns ("gray stone
+            # block with tan spots", the ore), so the experiment smelted "at" an ore block. A helper command that names the
+            # item works on the block it puts down itself.
+            seg_ = [t for t in self.dom.turns(Path(fp["episode"]), p["until"]) if fp["segment"][1] is not None
+                    and fp["segment"][1] <= t["turn"] <= fp["segment"][2] and not self.dom.turn_gains(t)]
+            helper_ = {t["cmd"].get("type") for t in seg_ if t["cmd"].get("type") in ("smelt", "craft") and t["cmd"].get("item") == item}
+            if helper_:
+                thing = ("the furnace that the smelt command puts down in front of the agent" if "smelt" in helper_
+                         else "the crafting table that the craft command puts down in front of the agent")
             if thing:
                 diff_txt = (f"- the thing the failed work was done on, to be named in the situation, the action and both "
                             f"sides of the experiment: {thing}. The set-up is done at such a thing and the work is done on "

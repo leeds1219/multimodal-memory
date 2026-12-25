@@ -7,8 +7,8 @@ loop:  # the learning-from-failure loop (experiments/ours_loop.py)
   window_steps: 6000           # steps after the restart point a rollout plays to show the occurrence
   save_every: 200              # world saves in every loop episode (the restart points)
   stall_steps: 3000            # a continuation stops after this many steps without a new milestone
-  max_experiments: 9           # hypotheses tested per attempt
-  tries_per_failure_point: 4   # hypotheses without support at one failure point of one timeline; then the attempt ends
+  max_experiments: 14          # hypotheses tested per attempt
+  tries_per_failure_point: 10  # hypotheses without support at one failure point of one timeline; then the attempt ends
   parallel_rollouts: 3         # rollouts of one hypothesis played at the same time (each on its own port, the same GPU)
   gain_rows: 30                # <gains>: gains of the failure point's item shown to the Designer, in all
   gains_per_episode: 10        # <gains>: at most this many from one earlier episode
