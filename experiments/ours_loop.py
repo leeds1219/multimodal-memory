@@ -649,7 +649,7 @@ class Loop:
         b_work = sum(1 for x in orr if not x["gain_turns"] and len(x["work_turns_without"]) >= min(L.get("other_side_turns", 3), L.get("stop_after_failed_work") or 99))  # 12-25 s44: rollouts stop after stop_after_failed_work (2) failed works, so 3 could never be met: 3 of 3 with, 0 of 3 without read "Unclear"
         turns = sum(len(x["work_turns_without"]) for x in orr)
         untested = check and a + a_none < mk
-        why_lost = ""
+        why_lost, failed_types = "", []
         if untested:  # 12-22: why the set-up was lost, for the next proposal: the Designer's reasons and the commands that failed
             from collections import Counter as _C
             reasons = _C(str(w.get("why"))[:80] for x in fr for w in (x.get("setup_not_held") or [])).most_common(2)
@@ -660,6 +660,8 @@ class Loop:
                     out_ = str(t.get("outcome") or "")
                     if out_.startswith("failed") and t["cmd"].get("type") not in ("keys", "steve"):
                         fails[f"{t['cmd'].get('type')} {t['cmd'].get('item', '')}: {out_[:70]}"] += 1
+                        if self.dom.asks_for(t) != item and t["cmd"].get("type") not in failed_types:
+                            failed_types.append(t["cmd"].get("type"))  # a set-up command that failed (not the work itself)
             why_lost = ("; why: " + "; ".join(k for k, _ in reasons) if reasons else "") + \
                 ("; commands that failed in these rollouts: " + "; ".join(f"{k} (x{n})" for k, n in fails.most_common(3)) if fails else "")
         base_none = []
@@ -706,7 +708,7 @@ class Loop:
                     + (f"; no rollout of the other side got to the thing: the other side's evidence is the failed episode "
                        f"itself, {len(base_none)} turns of work on the thing without the set-up that gave nothing "
                        f"(T{', T'.join(map(str, base_none[:12]))})" if base_none else ""))
-        return {"verdict": verdict, "k": a, "observed": observed, "first": fr, "other": orr, "untested": untested,
+        return {"verdict": verdict, "k": a, "observed": observed, "first": fr, "other": orr, "untested": untested, "failed_setup_commands": failed_types,
                 "other_from_failed_episode": base_none}
 
     def run_episode(self, name: str, ckpt: str, exp_f: Path, max_steps: int | None,
@@ -831,6 +833,14 @@ class Loop:
 
         return self.watched_episode(name, ckpt, exp_f, None, check)
 
+    def _propose(self, fp, state, log_text, gains_txt, diff_txt, two):
+        return hypothesis.propose(self.instruction, self.dom.commands(), self.milestone_lines(), fp, state,
+                                  log_text, wk.lines(self.knowledge()),
+                                  fp["record"], self.dom.plan(self.src), self.events, self.dom.vocabulary, gains_txt,
+                                  untried_on=L.get("untried", False),
+                                  common_sense=L.get("common_sense", False), differences=diff_txt, other_side=two,
+                                  frames=self.propose_frames(fp), tried=self.tried(fp))
+
     def experiment(self, k: int, fp: dict) -> bool:
         """One hypothesis at fp (2.-5.); True when the task succeeded in one of its episodes."""
         p = self.st["timeline"][fp["part"]]
@@ -921,12 +931,28 @@ class Loop:
             gains_txt = "\n\n".join(g for o in others[:2] if (g := self.gains(o, other=True)))
         two = bool(L.get("other_side") and diff_txt)
         log_text = self.dom.log(self.parts(), self.items(), markers)
-        hyp = hypothesis.propose(self.instruction, self.dom.commands(), self.milestone_lines(), fp, state,
-                                 log_text, wk.lines(self.knowledge()),
-                                 fp["record"], self.dom.plan(self.src), self.events, self.dom.vocabulary, gains_txt,
-                                 untried_on=L.get("untried", False),
-                                 common_sense=L.get("common_sense", False), differences=diff_txt, other_side=two,
-                                 frames=self.propose_frames(fp), tried=self.tried(fp))
+        # 12-25 s54: "after two set-ups that did not come about, another way" stood in the instructions and the same
+        # climb was repaired five times. The loop keeps it: the commands that failed in the set-ups of the last two
+        # experiments in a row that tested nothing are named as not to be used, and an answer that uses one is asked
+        # again.
+        run_, avoid = [], ""
+        for e_ in reversed([x for x in self.st["experiments"] if x["failure_point"]["milestone"] == fp["milestone"]]):
+            if not (e_.get("outcome") or {}).get("untested"):
+                break
+            run_.append(e_)
+        banned = sorted({c for e_ in run_[:2] for c in (e_["outcome"].get("failed_setup_commands") or [])}) if len(run_) >= 2 else []
+        if len(run_) >= 2:
+            avoid = ("These set-ups did not come about, two experiments in a row:\n" + "\n".join("- " + e_["change"]["do"][:400] for e_ in run_[:2])
+                     + "\nThe next experiment brings its condition about another way (another listed save, another thing the agent "
+                       "holds or can make, another place), or tests another candidate."
+                     + (f" Its \"do\" does not use: {', '.join(banned)}." if banned else ""))
+            log(f"  two set-ups in a row did not come about: another way asked for" + (f" (not: {', '.join(banned)})" if banned else ""))
+        hyp = None
+        for _try in range(3 if banned else 1):
+            hyp = self._propose(fp, state + ("\n\n" + avoid if avoid else ""), log_text, gains_txt, diff_txt, two)
+            if not hyp or not any(re.search(rf"\b{re.escape(c)}\b", hyp["change"]["do"]) for c in banned):
+                break
+            self.events.append({"ev": "proposal_used_failed_setup_command", "do": hyp["change"]["do"][:300]})
         if not hyp:
             self.st["done"] = "proposal unparsable"
             return False
