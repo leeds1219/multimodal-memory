@@ -114,6 +114,15 @@ class Domain:
     def seen(self, ep: Path) -> dict:
         return {}
 
+    def asks_for(self, turn: dict) -> str | None:
+        """The item a turn's command asked for by name, when the command is one that makes or fetches a named item
+        itself (the turn is then work for that item, with no judge); None for every other command."""
+        return None
+
+    def works_on(self, turn: dict) -> str:
+        """For a turn with asks_for: the thing in the world its command does the work on, in words; "" if unknown."""
+        return ""
+
     def task_target(self, task: str) -> tuple | None:
         """(item, count) the task's success check asks for, from the environment's task spec; None: not known."""
         return None

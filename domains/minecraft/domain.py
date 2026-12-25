@@ -124,6 +124,14 @@ class Minecraft(Domain):
         ts = self.turns(Path(ep))
         return {t["turn"]: episode_log._line(d[:-1]) for t, d in episode_log._rows(Path(ep), ts, with_seen=False)}
 
+    def asks_for(self, turn):
+        c = turn["cmd"]
+        return c.get("item") if c.get("type") in ("smelt", "craft") else None
+
+    def works_on(self, turn):
+        return {"smelt": "the furnace that the smelt command puts down in front of the agent",
+                "craft": "the crafting table that the craft command puts down in front of the agent"}.get(turn["cmd"].get("type"), "")
+
     def turn_gains(self, turn):
         """Items the turn added to the inventory: {item: n}."""
         return episode_log._gains(turn)

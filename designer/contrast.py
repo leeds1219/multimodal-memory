@@ -70,9 +70,8 @@ same over these turns, as the rows or the frames show it:
 - in the place where it acts (what is above, around and under it, how open or closed, how bright),
 - in what stands or lies next to the thing it acts on, or in that nothing does,
 - in the thing it acts on,
-- in what the command itself named and used: when the command of these turns names a choice among things the agent
-  has (which fuel, which material, which tool) and it named the same one in all turns, one entry for it, changed by
-  naming another one the agent has or can get.
+- in what the command itself used: when the row shows that the command was given, or used up, the same thing of the
+  agent's in all turns, one entry for it, changed by giving it another thing the agent has or can get.
 Something that is absent in all these turns counts too: for each kind of thing the agent carries that can be put
 down (the hotbar in the frames, the inventory changes in the rows), one entry that nothing of that kind stands next
 to the thing it acts on, changed by putting one there. Give these entries last, after the ones about what is there.

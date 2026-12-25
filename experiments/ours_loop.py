@@ -405,17 +405,6 @@ class Loop:
                 sh = [(f"S{i + 1}", rows.get(t["turn"], ""), *fr[t["turn"]]) for i, t in enumerate(
                     spread(src, L.get("contrast_short_turns", 8)))]
                 fp["changeable"] = contrast.changeable(item, sh, self.events, ", ".join(work), L.get("changeable_max", 6))
-                # 12-25 s34b: the frames step did not list the fuel though asked to (ten candidates, none about what the
-                # smelt command burned), so a rule on the fuel could not be found or combined. What the failed commands
-                # themselves named, the same in all of them, is read from the turns with no judge and goes first.
-                if L.get("command_choices", True) and named:
-                    for key in sorted({k for t in named for k in t["cmd"]} - {"type", "item", "n"}):
-                        vals = {json.dumps(t["cmd"].get(key)) for t in named}
-                        if len(vals) == 1 and None not in {t["cmd"].get(key) for t in named}:
-                            v = named[0]["cmd"][key]
-                            fp["changeable"].insert(0, {
-                                "same": f"every one of these {named[0]['cmd'].get('type')} commands named {key} {v}",
-                                "changed": f"name another {key} than {v}, one the agent has or can get or make"})
                 # the failed work is a command of another kind than the turns the differences were read from
                 # (smelting failed; the differences are between digging turns): the candidates go first
                 fp["changeable_first"] = bool(named)  # 21:30: also when the segment's commonest command is that one (the lines of other items then come from other work)
@@ -536,7 +525,7 @@ class Loop:
         # 0 turns of work in every rollout, every experiment read NOT TESTED and the same candidate was tested four times.
         # A helper command that names the item is work on its source, with no judge.
         named_ = {t["turn"] for t in (self.dom.turns(ep) if (ep / "vlm" / "turns.jsonl").exists() else [])
-                  if t["cmd"].get("type") in ("smelt", "craft") and t["cmd"].get("item") == item}
+                  if self.dom.asks_for(t) == item}
         if named_:
             return {n for n in named_ if until is None or n <= until}
         if L.get("object_frames"):
@@ -729,14 +718,14 @@ class Loop:
                 # it once the command that names the item failed N times from the occurrence on.
                 n_, item_ = int(L.get("stop_after_failed_work", 0) or 0), hyp["milestone"][0]
                 if n_:
-                    failed = [t for t in self.dom.turns(ep) if t["turn"] >= occ["turn"] and t["cmd"].get("item") == item_
-                              and t["cmd"].get("type") in ("smelt", "craft") and str(t.get("outcome", "")).startswith("failed")]
+                    failed = [t for t in self.dom.turns(ep) if t["turn"] >= occ["turn"] and self.dom.asks_for(t) == item_
+                              and str(t.get("outcome", "")).startswith("failed")]
                     if len(failed) >= n_:
                         return {"stopped": f"{len(failed)} failed commands for {item_} from the occurrence on", **occ}
                 return None
             if not occ and hyp.get("milestone") and L.get("stop_after_failed_work"):
                 item_ = hyp["milestone"][0]  # the work was done again and again and the situation never held
-                failed = [t for t in self.dom.turns(ep) if t["cmd"].get("item") == item_ and t["cmd"].get("type") in ("smelt", "craft")
+                failed = [t for t in self.dom.turns(ep) if self.dom.asks_for(t) == item_
                           and str(t.get("outcome", "")).startswith("failed")]
                 if len(failed) >= 2 * int(L["stop_after_failed_work"]):
                     return {"stopped": f"{len(failed)} failed commands for {item_} and no occurrence"}
@@ -844,14 +833,13 @@ class Loop:
             f_ = Path(fp["episode"]) / "vlm" / (f"acted_on_frames_{item}.json" if L.get("object_frames") else f"acted_on_{item}.json")
             thing = json.loads(f_.read_text()).get("thing") if f_.exists() else ""
             # 12-25 s29a: the failed work was "smelt iron_ingot" and the thing was read from the mining turns ("gray stone
-            # block with tan spots", the ore), so the experiment smelted "at" an ore block. A helper command that names the
-            # item works on the block it puts down itself.
+            # block with tan spots", the ore), so the experiment smelted "at" an ore block. A command that asks for the item
+            # by name works on what the domain says it works on (Domain.works_on).
             seg_ = [t for t in self.dom.turns(Path(fp["episode"]), p["until"]) if fp["segment"][1] is not None
                     and fp["segment"][1] <= t["turn"] <= fp["segment"][2] and not self.dom.turn_gains(t)]
-            helper_ = {t["cmd"].get("type") for t in seg_ if t["cmd"].get("type") in ("smelt", "craft") and t["cmd"].get("item") == item}
-            if helper_:
-                thing = ("the furnace that the smelt command puts down in front of the agent" if "smelt" in helper_
-                         else "the crafting table that the craft command puts down in front of the agent")
+            things_ = [x for x in (self.dom.works_on(t) for t in seg_ if self.dom.asks_for(t) == item) if x]
+            if things_:
+                thing = things_[-1]
             if thing:
                 diff_txt = (f"- the thing the failed work was done on, to be named in the situation, the action and both "
                             f"sides of the experiment: {thing}. The set-up is done at such a thing and the work is done on "
