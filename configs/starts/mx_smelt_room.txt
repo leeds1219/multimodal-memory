@@ -1,6 +1,6 @@
 # Method-debugging start (12-25), not a paper result: a sealed dark stone room 24 blocks below the start, 5x5 and 3 high
 # (air above a furnace on the floor). The agent holds what both set-ups need: a furnace, iron ore, birch planks, coal,
-# torches. In world smelter two rules act on the same smelt (torch next to the furnace, coal as fuel); experiments
+# torches to be crafted (coal 2 + sticks; s42: with torches in hand the agent placed one for light and solved the task by itself). In world smelter two rules act on the same smelt (torch next to the furnace, coal as fuel); experiments
 # start here in seconds instead of after a walk through a cave.
 /fill {x-4} {y-27} {z-4} {x+4} {y-19} {z+4} minecraft:stone
 /fill {x-2} {y-24} {z-2} {x+2} {y-22} {z+2} minecraft:air
@@ -9,8 +9,8 @@
 /give @p minecraft:furnace 1
 /give @p minecraft:iron_ore 3
 /give @p minecraft:birch_planks 16
-/give @p minecraft:coal 3
-/give @p minecraft:torch 3
+/give @p minecraft:coal 2
+/give @p minecraft:stick 4
 /give @p minecraft:cobblestone 8
 /give @p minecraft:dirt 8
 /tp @p {x+0.5} {y-24} {z+0.5} 0 0

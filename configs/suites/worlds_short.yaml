@@ -305,4 +305,4 @@ tasks:
   target: {any_of: [iron_ingot], count: 1}
   seed: 594441413
   start: configs/starts/mx_smelt_room.txt
-  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "1500"}
+  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "1200"}
