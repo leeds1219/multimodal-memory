@@ -257,6 +257,8 @@
 
 - 12-25 15:20 [30분 점검] **작은 방 `s48`: 첫 실험에서 Supported** — "In light above 0, doing smelt iron_ingot leads to gain iron_ingot": set-up 있으면 3/3, 없으면 0/3(6턴), 9분; Generalized "Smelting a refined metal ingot follows when ambient illumination greater than zero holds at the workstation"; store `batches/1225-s48/run_data/memory/wk_s48_mx.json`. `dark_wear` `s49`(지금 코드): 실패 지점 cobblestone 3, 첫 가설이 "In light above 0 at a gray stone block, attacking … leads to gain cobblestone"(옳은 방향), 그러나 Unclear — rollout이 지상으로 올라가려는 `up`이 5번 실패("the block above your head did not break": 닳은 wooden pickaxe, 곡괭이 닳음 rule과 겹침). 둘째 시도 중. 겹친 경우용 변형 `sh_mx2_iron_ingot`(coal 1개 + 벽에 coal ore, planks 16)을 만들어 검(tag `batch-1225-s50`, store `wk_s50_mx2`).
 
+- 12-25 15:50 [30분 점검] 작은 방 겹친 변형 `s50`(coal 1개): 첫 에피소드 실패(coal로 smelt 2번, $0.16). loop e1 "light above 0": 하나뿐인 coal로 torch를 만들고 **연료를 birch_planks로 바꿔** smelt → Refuted 0/3(옳은 rule이 버려짐: 08:15에 걱정한 재료 다툼 그대로). 그 뒤 "옆에 cobblestone"(Refuted), "옆에 dirt" — 따진 목록에 "light + coal"이 없음, <untried>에 있다는 것만으로 "high". 고침(`hypothesis.STEPS`): **한 번에 하나만 바꿈** — 작업은 실패한 시도와 같은 방식 그대로, set-up이 작업에 필요한 것을 써 버리면 먼저 더 구함, 작업을 set-up에 맞춰 바꾸지 않음; 작업을 다르게 해서 난 판정은 원래 작업과의 조합에 대해 아무것도 말하지 않으므로 그 조합은 열려 있음; <untried>에 있다는 것은 관측이 아님. `s50` loop 멈추고 tag `batch-1225-s51`로 같은 첫 에피소드에서 다시 검(store `wk_s51_mx2`). `dark_wear` `s49`: light 가설이 두 번 Unclear(`up`이 실패: 머리 위 블록이 안 깨짐), 셋째 시도 중.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).

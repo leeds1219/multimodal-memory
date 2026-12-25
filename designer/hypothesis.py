@@ -263,6 +263,16 @@ STEPS = """
   check of each rollout asks whether every part of the situation held at the work, and a part that is not under
   test only makes a good rollout count as not tested (12-25: "light above 0, holding a stone pickaxe": three
   rollouts gained the item with a torch placed, and none counted, because the hand held the torch).
+- One change at a time. The work of the experiment is the work of the failed attempt, done the same way (the same
+  command, given the same things); only the condition under test is different. The set-up must leave what that
+  work needs: count what the set-up uses up against what the work uses, and when the agent would be short, the
+  set-up first gets more of it (or is done another way). The work is not changed to fit the set-up (12-25: the
+  only coal went into the torch and the smelt was given planks instead: two changes at once, and "light" was
+  Refuted though it was the rule). A verdict that was reached with the work done differently than in the failed
+  attempt (<knowledge> and <record> give the action it was tested with) says nothing about the condition with the
+  original work: that pair is still open and stands as high as the condition did before.
+- Being listed in <untried> is not something the observations show: such a candidate stands low unless rows or
+  frames speak for it.
 - So that the order is weighed and not taken from where a line stands, the JSON starts with one more field, before
   "hypothesis": "weighed": [{"condition": "...", "shown": "what in the rows, frames or <tried> speaks for it, or 'nothing'",
   "stands": "high|medium|low", "commands": <number of commands of its set-up>}, ...], one entry for each open
