@@ -706,7 +706,22 @@ class Loop:
             if occ:
                 seen["occ"] = occ
             if occ and hyp.get("milestone") and not occ["result_followed"]:
-                return None  # the action came; play on until the milestone or the window end
+                # the action came; play on until the milestone or the window end. 12-25 s29a: a rollout repeated the
+                # failing smelt 9 times over 6000 steps (22 minutes an experiment): loop.stop_after_failed_work = N ends
+                # it once the command that names the item failed N times from the occurrence on.
+                n_, item_ = int(L.get("stop_after_failed_work", 0) or 0), hyp["milestone"][0]
+                if n_:
+                    failed = [t for t in self.dom.turns(ep) if t["turn"] >= occ["turn"] and t["cmd"].get("item") == item_
+                              and t["cmd"].get("type") in ("smelt", "craft") and str(t.get("outcome", "")).startswith("failed")]
+                    if len(failed) >= n_:
+                        return {"stopped": f"{len(failed)} failed commands for {item_} from the occurrence on", **occ}
+                return None
+            if not occ and hyp.get("milestone") and L.get("stop_after_failed_work"):
+                item_ = hyp["milestone"][0]  # the work was done again and again and the situation never held
+                failed = [t for t in self.dom.turns(ep) if t["cmd"].get("item") == item_ and t["cmd"].get("type") in ("smelt", "craft")
+                          and str(t.get("outcome", "")).startswith("failed")]
+                if len(failed) >= 2 * int(L["stop_after_failed_work"]):
+                    return {"stopped": f"{len(failed)} failed commands for {item_} and no occurrence"}
             return occ
 
         ep, res = self.watched_episode(name, ckpt, exp_f, window, check, slot)
