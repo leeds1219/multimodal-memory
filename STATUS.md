@@ -205,6 +205,8 @@
 
 - 12-25 04:15 [30분 점검] 끝난 것 없음. transfer 시험 철 3행(`smelter`, seed offset 1): 기억 없음 21382 step째(불빛 rule 89번), 우리 store 13053 step째(어두운 곳에서 torch를 놓음), 사람이 쓴 world knowledge 10931 step째. `s32b`(fuel 판자, 하나씩만) 일곱 후보 Refuted, 여덟째 시험 중. `dark_wear` 사람이 쓴 world knowledge 다이아몬드 32307 step째. 새로 건 것: tag `batch-1225-s34`, `s32b`와 같은 첫 에피소드에서 새 코드(명령이 고른 것도 후보, 4개 Refuted 뒤 함께 바꾸기)로 loop만 돌림(store `wk_s34b_sm`).
 
+- 12-25 04:45 [30분 점검] transfer 시험(`smelter`, seed offset 1, 2배) 철: **기억 없음 FAIL 24002**($2.32; 불빛 rule 104번, 닳음 53번); 우리 store 16741 step째·사람이 쓴 world knowledge 17264 step째, 둘 다 불빛 rule에 한 번도 안 걸리고 도는 중. 다이아몬드 행 시작(우리 store 4547 step째). `s32b`(하나씩만): 여덟 후보 Refuted, 아홉째 시험 중. `s34b`(새 코드, 같은 첫 에피소드): 첫 가설이 "torch로 밝힌 곳에서, fuel birch_planks로 smelt" — 불빛은 맞고 fuel이 겹쳐 막히는 경우, 판정 대기. `dark_wear` 사람이 쓴 world knowledge 다이아몬드 35688 step째(지난번 멈춘 34784를 넘김).
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
