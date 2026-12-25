@@ -149,6 +149,13 @@ class Loop:
                 ms = [m for m in ms if m["item"] in vocab]
                 if not ms:
                     return False
+        # 12-25 s43: the list ended at iron_ore (the answer named raw_iron, not an id of this version, and the second
+        # answer left the last step out), so a failed episode read "every milestone held". The task's target is a
+        # milestone by definition: it closes the list when the answer does not hold it.
+        t = self.dom.task_target(self.task)
+        if t is not None and not any(m["item"] == t[0] and m["count"] >= t[1] for m in ms):
+            ms = [m for m in ms if m["item"] != t[0]] + [{"item": t[0], "count": t[1], "why": "the task's target"}]
+            self.events.append({"ev": "milestone_target_added", "item": t[0]})
         self.st.update(milestones=ms, milestones_wk=n)
         log("  milestones: " + ", ".join(f"{i} {n}" for i, n in self.items()))
         return True
