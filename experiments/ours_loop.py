@@ -582,7 +582,7 @@ class Loop:
             log(f"  worked on a source of {item} ({thing}) in {len(turns)} turns of {ep.name}")
         return {n for n in got["turns"] if until is None or n <= until}
 
-    def outcome_reading(self, ep, item: str, kinds: set | None = None, held: set | None = None) -> dict:
+    def outcome_reading(self, ep, item: str, kinds: set | None = None, held: set | None = None, named: str | None = None) -> dict:
         """What a rollout's own turns say about the result, with no judge: the turns that gained `item`, the kind of
         work most of them were and what the agent held in them, and the turns of work that did not gain it (of
         `kinds` and with one of `held` in hand when given: the same work with the same thing, not the wood chopped
@@ -598,6 +598,14 @@ class Loop:
         if L.get("object_turns") and ts:  # only the turns whose work was on a thing expected to give the item
             obj = self.object_turns(ep, item)
             none = [t for t in none if t["turn"] in obj]
+        if named:
+            # 12-25 s53: the set-up used up the coal, the rollouts gave the smelt planks instead, and "light" was
+            # Refuted by work the experiment never asked for. A helper command whose arguments the experiment's
+            # instruction does not name is other work, not a test of the hypothesis.
+            def asked(t):
+                c = t["cmd"]
+                return c.get("type") in ("keys", "steve") or all(v in named for k, v in c.items() if k != "type" and isinstance(v, str))
+            none = [t for t in none if asked(t)]
         return {"gain_turns": [t["turn"] for t in got], "kinds": [top[0][0]] if top else [],
                 "held": sorted({h(t) for t in got if h(t)}), "work_turns_without": [t["turn"] for t in none]}
 
@@ -614,7 +622,7 @@ class Loop:
         with the set-up holding is a failed set-up, not a result. With fewer than support_min_k rollouts that
         tested the set-up the verdict is Unclear and the record says the candidate was not tested."""
         mk, mt = L.get("support_min_k", 1), L.get("other_side_turns", 3)
-        fr = [self.outcome_reading(r["episode"], item) for r in first]
+        fr = [self.outcome_reading(r["episode"], item, named=((hyp or {}).get("change") or {}).get("do")) for r in first]
         shown = [bool(r["occurrence"]) for r in first]  # the Designer's reading that the set-up was done before the action
         kinds = {k for x in fr for k in x["kinds"]} or None
         held = {k for x in fr for k in x["held"]} or None
@@ -850,8 +858,27 @@ class Loop:
                     earlier[s_] = line_
                 if len(earlier) >= int(L["earlier_restarts"]):
                     break
+            # 12-25 s52 (dark_wear): the proposal started from a save in light 11, but no stone was there, and the
+            # rollouts walked down into the dark again. Each line also says where the thing was next worked on after
+            # that save, and the saves right before work on the thing in a state not yet listed are added.
+            ep_ = Path(fp["episode"])
+            tt_ = {t["turn"]: t for t in self.dom.turns(ep_, p["until"])}
+            obj_ = sorted(self.object_turns(ep_, item, p["until"])) if L.get("object_turns") else []
+            for n_ in obj_:
+                sv_ = self.dom.save_before(ep_, n_)
+                if not sv_ or not sv_[0] or not (p.get("start_step", 0) <= sv_[1] < ck) or sv_[1] in earlier:
+                    continue
+                line_ = self.dom.state_line(ep_, sv_[1], window)
+                if set(sig_(line_)[1:]) - seen_:
+                    seen_ |= set(sig_(line_)[1:])
+                    earlier[sv_[1]] = line_
+            for s_ in list(earlier):
+                nxt = next((n_ for n_ in obj_ if tt_[n_]["t0"] >= s_), None)
+                if nxt is not None:
+                    at_ = self.dom.state_line(ep_, tt_[nxt]["t0"], window).split(", inventory:")[0].split("steps, ")[-1]
+                    earlier[s_] += f"; the thing was next worked on at step {tt_[nxt]['t0']} (T{nxt}; {at_})"
             if earlier:
-                state += "\nearlier saves the experiment may start from instead:\n" + "\n".join(earlier.values())
+                state += "\nearlier saves the experiment may start from instead:\n" + "\n".join(earlier[x] for x in sorted(earlier, reverse=True))
         # pool episodes are shown only through their gains of the item: only those are looked at
         self.observe([p["episode"] for p in self.st["timeline"]] + [e for e in self.pool() if self.dom.gains(e, item)])
         gains_txt = self.gains(item)

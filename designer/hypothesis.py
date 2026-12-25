@@ -283,7 +283,8 @@ STEPS = """
   those saves is nearer to the set-up: the agent held there what the set-up needs and does not hold now, or stood
   where the condition under test already held. Then start from the latest such save, add "start_step": <its step>
   to the JSON, and write "start" and "do" for that save (the work for the item is then done from there, with the
-  set-up). Bringing the state about again from the restart point is the choice only when no listed save is nearer.
+  set-up). A line may end with where the thing was next worked on after that save: a save is near only when the
+  thing to work on is near too. Bringing the state about again from the restart point is the choice only when no listed save is nearer.
 - A set-up that did not come about. When <record> shows the same condition left Unclear because its set-up did not
   hold at the work, the condition is still open, but the next experiment does not repair the same way a third
   time: after two such experiments it brings the condition about another way (another listed save, another means
