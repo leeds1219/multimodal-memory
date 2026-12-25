@@ -237,6 +237,8 @@
 
 - 12-25 11:20 [30분 점검] **버그 찾음(`dark_wear` 학습 시험 `s37c`)**: 첫 에피소드에서 agent가 어둠 속에서 철광석을 17번 캐고 아무것도 못 얻었는데(`rule_hits`: B1 iron_ore 17, B1 stone 25, W1 79), loop는 "no turn worked on a source of iron_ore: not a failure to learn from"로 끝냄. 원인: 무엇을 캤는지 화면으로 읽는 단계가 작업 턴의 **앞에서 80개**(T7~T128, 나무 베기)만 봄 — 주석은 "the latest"인데 코드가 앞쪽을 자름. 고침(뒤에서 80개, 캐시 파일 이름도 바꿔 옛 판정을 안 읽게 함). tag `batch-1225-s40`로 같은 첫 에피소드에서 loop만 다시 검(store `wk_s40_dw`). `s39b`(화로 world, 겹친 경우): "천장을 깨고 smelt" Refuted 0/3(둘째 시도), 셋째 실험 중.
 
+- 12-25 11:50 [30분 점검] `s40`(dark_wear, loop만 다시): 화면 단계는 고쳐짐("worked on a source of iron_ore in 36 of 80 turns"), 그러나 **첫 에피소드의 world save가 모두 0 byte** — 앞선 `s37c`의 loop가 버그로 "배울 실패 아님"으로 끝나자 phase1이 save를 비움(`drop_worlds`, 끝난 loop의 save를 지우는 정상 동작). 그래서 다시 시작 지점이 step 0이 됨 → `s40` 멈춤. `MM_KEEP_SAVES=1`이면 save를 비우지 않게 하고(방법 디버깅용), tag `batch-1225-s41`로 첫 에피소드부터 다시 검(store `wk_s41_dw`, 약 2시간·$5 다시 듦). `s39b`(화로 world, 겹친 경우): "주변을 넓게 파고 smelt" Unclear, 넷째 실험 "5칸 올라가 풀밭으로 나가 smelt" 중 — <differences>가 "cobblestone을 얻은 턴은 밝았고 실패한 턴 44개는 light 0~3"을 냄.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).

@@ -58,6 +58,8 @@ DONE = {"finished", "anomaly", "crashed_final"}
 def drop_worlds(*dirs: Path) -> None:
     """Empty the world saves under dirs once no loop will restart from them. The empty s<step>.zip files stay, so the
     save steps the analysis reads (episode_log.checkpoints) are unchanged."""
+    if os.environ.get("MM_KEEP_SAVES"):  # 12-25: method debugging reruns the loop on a finished first episode
+        return
     for d in dirs:
         for z in Path(d).rglob("ckpt/s*.zip"):
             z.open("w").close()
