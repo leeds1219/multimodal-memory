@@ -521,6 +521,13 @@ class Loop:
         if not L.get("object_turns"):
             return set()
         ep = Path(ep)
+        # 12-25 s31a: the work for iron_ingot is "smelt iron_ingot", and the frames step looks at attack turns only: it found
+        # 0 turns of work in every rollout, every experiment read NOT TESTED and the same candidate was tested four times.
+        # A helper command that names the item is work on its source, with no judge.
+        named_ = {t["turn"] for t in (self.dom.turns(ep) if (ep / "vlm" / "turns.jsonl").exists() else [])
+                  if t["cmd"].get("type") in ("smelt", "craft") and t["cmd"].get("item") == item}
+        if named_:
+            return {n for n in named_ if until is None or n <= until}
         if L.get("object_frames"):
             # 12-22: read from the camera frames, not from the agent's thought (a rollout that follows instructions
             # writes "mining the coal ore" while it digs granite). The turns looked at: those that worked on the
