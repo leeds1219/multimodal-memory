@@ -638,7 +638,7 @@ class Loop:
             a_none = sum(1 for x, sh in zip(fr, shown) if not x["gain_turns"] and sh and len(x["work_turns_without"]) >= mt)
         orr = [self.outcome_reading(r["episode"], item, kinds, held) for r in other]
         b_gain = sum(1 for x in orr if x["gain_turns"])
-        b_work = sum(1 for x in orr if not x["gain_turns"] and len(x["work_turns_without"]) >= L.get("other_side_turns", 3))
+        b_work = sum(1 for x in orr if not x["gain_turns"] and len(x["work_turns_without"]) >= min(L.get("other_side_turns", 3), L.get("stop_after_failed_work") or 99))  # 12-25 s44: rollouts stop after stop_after_failed_work (2) failed works, so 3 could never be met: 3 of 3 with, 0 of 3 without read "Unclear"
         turns = sum(len(x["work_turns_without"]) for x in orr)
         untested = check and a + a_none < mk
         why_lost = ""

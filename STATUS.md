@@ -245,6 +245,8 @@
 
 - 12-25 13:20 [30분 점검] **버그 찾음(작은 방 `s43`)**: 실패한 에피소드인데 loop가 "every milestone held"로 3분 만에 끝남. 원인: milestone 목록이 iron_ore에서 끝남(첫 답이 raw_iron을 넣었고 이 버전에 없는 id라 다시 물었더니 마지막 단계가 빠짐). 고침: **task의 target은 정의상 milestone — 답에 없으면 목록 끝에 붙임**(`ensure_milestones`). tag `batch-1225-s44`로 같은 첫 에피소드에서 loop만 다시 검(save는 `MM_KEEP_SAVES`로 남아 있음, store `wk_s44_mx`). `s39b`(실제 task, 겹친 경우): 실험 7개 중 Unclear 6 — 3시간에 판정 1개, 멈춤(결과 폴더는 둠). `dark_wear` 학습 시험(`s41`): 첫 에피소드 12555 step째.
 
+- 12-25 13:50 [30분 점검] 작은 방 `s44`: 30분에 실험 2개. e1 "birch_planks를 연료로" Refuted 0/3. **e2 "torch를 만들어 옆에 놓고 coal로 smelt": set-up 있으면 3/3, 없으면 0/3** — 재료 배분도 맞음(coal 1로 torch, 남은 coal로 연료). 그런데 판정이 "Unclear": 반대쪽 rollout은 실패한 작업 2번 뒤 멈추는데(`stop_after_failed_work: 2`) 판정은 rollout마다 3턴을 요구(`other_side_turns: 3`) → 두 설정이 어긋난 버그. 고침(요구 턴 수 = 둘 중 작은 값). tag `batch-1225-s45`로 다시 검(store `wk_s45_mx`). `dark_wear` 학습 시험(`s41`): 첫 에피소드 17625 step째.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
