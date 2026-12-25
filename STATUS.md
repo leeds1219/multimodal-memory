@@ -265,6 +265,8 @@
 
 - 12-25 17:15 [30분 점검] `s52` 두 loop 도는 중, 판정 전. 작은 방 겹친 변형: e1(coal ore를 캐고 torch를 만들어 놓고 coal로 smelt) rollout 셋 모두 smelt 성공(1408~1414 step), 반대쪽(어둠에서 coal로 smelt) 셋 중 둘 실패로 끝, 하나 남음; rollout 하나가 한 번 죽어 다시 돎(env server "done=True" 오류, 재시도로 넘어감). dark_wear: 빛 11이던 step 1600 save에서 시작한 rollout 셋이 돌을 캐는 중. 새 문제 없음.
 
+- 12-25 17:45 [30분 점검] 작은 방 겹친 변형 `s52`: e1(coal ore를 캐고 torch를 놓고 coal로 smelt) **set-up 쪽 3/3 성공, 반대쪽 0/3** — 그런데 또 "Unclear": set-up 유지 검사가 situation의 문구("At the furnace that the smelt command puts down …")를 읽고 "furnace not yet placed"라며 셋 다 유지 안 됨으로 판정. 고침(`outcome_verdict`): **set-up 쪽 rollout이 모두 얻고 반대쪽이 하나도 못 얻었으면(같은 다시 시작 지점) 두 쪽의 결과로 Supported** — 유지 검사는 실패한 rollout을 시험으로 세지 않기 위한 것이지 깨끗한 양쪽 결과를 버리는 데 쓰지 않음. mx2 loop 멈추고 tag `batch-1225-s53`로 다시 검(store `wk_s53_mx2`). dark_wear `s52`: step 1600(빛 11)에서 시작한 rollout 셋이 6700~7600 step째, 판정 전(그대로 둠).
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).

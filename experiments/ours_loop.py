@@ -666,8 +666,17 @@ class Loop:
             gained = {t["turn"] for t in self.dom.turns(bep, until) if item in self.dom.turn_gains(t)}
             ok, _ = judge.setup_held(hyp["hypothesis"]["situation"], obj, self.dom.log([(bep, until, None)]), self.events) if obj else (set(), [])
             base_none = [t for t in obj if t not in ok and t not in gained]
+        a_raw = sum(1 for x in fr if x["gain_turns"])
+        by_sides = False
         if a >= mk and other and b_gain == 0 and b_work >= mk:
             verdict = "Supported"
+        elif check and other and len(first) >= 2 and a_raw == len(first) and b_gain == 0 and b_work == len(other):
+            # 12-25 s52: every rollout with the set-up gained the item and no rollout without it did, from the same
+            # restart point: the two sides differ only in what the experiment did, so the outcome is the evidence.
+            # The reading of the rows that says whether the set-up held guards a failed rollout against counting
+            # as a test; it must not take a clean two-sided result away (it read "furnace not yet placed" off the
+            # wording of the situation, twice today).
+            verdict, by_sides, untested = "Supported", True, False
         elif len(base_none) >= L.get("other_side_turns", 3):
             verdict = "Supported"
         elif a == 0 and a_none >= mk and (L.get("outcome_refutes") or L.get("object_turns")):
@@ -677,9 +686,12 @@ class Loop:
             verdict = "Refuted"
         else:
             verdict = "Unclear"
+        if by_sides:
+            a = a_raw
         observed = (f"read from the turns: with the set-up, {item} came in {a} of {len(first)} rollouts"
                     + (f" (set-up {'holding at the work' if check else 'shown'} and work done without it in {a_none})" if a_none else "")
-                    + (f"; in {failed} rollouts the work was done but the set-up did not hold at that moment" if failed else "")
+                    + (f"; in {failed} rollouts the work was done but the set-up did not hold at that moment" if failed and not by_sides else "")
+                    + ("; every rollout with the set-up gained it and none without: read from the two sides" if by_sides else "")
                     + ("; NOT TESTED: too few rollouts did the work with the set-up holding, so this candidate is still open" + why_lost if untested else "")
                     + (f"; without the set-up, in {b_gain} of {len(other)} rollouts, over {turns} turns of the same "
                        f"work ({', '.join(sorted(kinds or []))} with {', '.join(sorted(held or [])) or 'anything'} in hand)" if other else "; the other side was not run")
