@@ -91,7 +91,10 @@ def checkpoints(ep: Path) -> list[int]:
 
 def turns_of(ep: Path, until: int | None = None) -> list:
     """The turns of episode ep that started before step `until` (None: all)."""
-    out = [json.loads(l) for l in open(Path(ep) / "vlm" / "turns.jsonl")]
+    f_ = Path(ep) / "vlm" / "turns.jsonl"
+    if not f_.exists():  # 12-25 s56: a rollout that crashed three times before its first turn; the loop died on it
+        return []
+    out = [json.loads(l) for l in open(f_)]
     return [t for t in out if until is None or t["t0"] < until]
 
 
