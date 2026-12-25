@@ -102,7 +102,7 @@ def record_lines(record: list) -> str:
 def propose(task: str, commands: str, milestones: str, fp: dict, restart: str, log_text: str, knowledge: str,
             record: list, plan: str | None, events: list, vocab, gains: str = "", attempts: int = 3,
             untried_on: bool = True, common_sense: bool = False, differences: str = "",
-            other_side: bool = False, frames: list | None = None) -> dict | None:
+            other_side: bool = False, frames: list | None = None, tried: str = "") -> dict | None:
     """{hypothesis {situation, action, result}, statement (the hypothesis sentence), change {start, do, stop}, plan,
     prediction {when, what}, differs_from}; `gains` the <gains> rows. An answer not as Output specifies is asked again,
     up to `attempts` calls; None if none is."""
@@ -110,6 +110,9 @@ def propose(task: str, commands: str, milestones: str, fp: dict, restart: str, l
                   log=log_text, knowledge=knowledge, record=record_lines(record), gains=gains, plan=plan)
     system = propose_system(vocab, bool(plan))
     system += STEPS
+    if tried:  # the ways the work was already done without the result, in the failed attempt itself (from its turn rows)
+        user += "\n\n" + tagged(tried=tried)
+        system += TRIED
     if differences:  # what the frames showed at the gains and not at the turns that fell short (designer/contrast.py)
         user += "\n\n" + tagged(differences=differences)
         system += DIFFERENCES + (OTHER_SIDE.format() if other_side else "")
@@ -241,6 +244,18 @@ STEPS = """
   it has), each set-up done at the thing right before the work. A set that was already held together in an
   experiment is not tested again. After such a hypothesis, go on with a condition not yet tested alone.
 - Say in differs_from which confirmed and which "alone not enough" situations the hypothesis holds together."""
+
+
+TRIED = """
+
+- <tried>: the turns of the failed attempt that did the work for the failure point's item and gave nothing, grouped
+  by their command as the turn rows show it, each group with how often, and the values the turn rows report where
+  the agent stood (their range over the group). Each group is evidence like an "alone not enough" line: the work
+  was done that way and the result did not follow. What differs between two groups (what the command was given, where
+  it was done) was therefore tried each way without the result, and no way is shown to be unneeded: the step may
+  need one of them together with a condition that held in none of the groups. A hypothesis that tests a new
+  condition says which way of <tried> the work is done with it, and when it gives nothing with one way, the same
+  condition with another way of <tried> has not been tested yet."""
 
 
 UNTRIED = """

@@ -260,6 +260,27 @@ class Loop:
         eps = [Path(e) for e in dict.fromkeys(Path(self.a.success_pool).read_text().split())]
         return [e for e in eps if (e / "result.json").exists() and (e / "vlm" / "turns.jsonl").exists()]
 
+    def tried(self, fp: dict) -> str:
+        """The ways the failed attempt already did the work for the failure point's item without the result, read
+        from its turn rows with no judge: the turns whose command asks for the item (Domain.asks_for) and gained
+        nothing, grouped by command (count left out), each with the range of the reported values over the group."""
+        item, out = fp["milestone"][0], {}
+        for ep, until, _ in self.parts():
+            vals = self.dom.row_values(ep)
+            for t in self.dom.turns(ep, until):
+                if self.dom.asks_for(t) == item and item not in self.dom.turn_gains(t):
+                    key = json.dumps({k: v for k, v in t["cmd"].items() if k != "n"}, sort_keys=True)
+                    out.setdefault(key, []).append(vals.get(t["turn"]) or {})
+        lines = []
+        for key, vs in out.items():
+            rng = []
+            for f in sorted({f for v in vs for f in v}):
+                xs = [v[f] for v in vs if isinstance(v.get(f), (int, float)) and not isinstance(v.get(f), bool)]
+                if xs:
+                    rng.append(f"{f} {min(xs)}" + (f" to {max(xs)}" if max(xs) != min(xs) else ""))
+            lines.append(f"{key} x{len(vs)}" + (": " + ", ".join(rng) if rng else ""))
+        return "\n".join(lines)
+
     def propose_frames(self, fp: dict) -> list:
         """loop.propose_frames = N > 0: [(label, start frame, end frame or None)] of at most N turns of the failure
         segment for the proposal itself. The turns that worked for the item and gave nothing (their command names
@@ -838,7 +859,7 @@ class Loop:
                                  fp["record"], self.dom.plan(self.src), self.events, self.dom.vocabulary, gains_txt,
                                  untried_on=L.get("untried", False),
                                  common_sense=L.get("common_sense", False), differences=diff_txt, other_side=two,
-                                 frames=self.propose_frames(fp))
+                                 frames=self.propose_frames(fp), tried=self.tried(fp))
         if not hyp:
             self.st["done"] = "proposal unparsable"
             return False
