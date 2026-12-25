@@ -296,3 +296,13 @@ tasks:
   seed: 1544503939
   start: configs/starts/out_stair3.txt
   env: {OPTIMUS_MAX_STEPS: "6000"}   # 5 min
+# Method debugging (12-25), not a paper result: both set-ups of world smelter in hand, in a sealed dark room.
+- uid: sh_mx_iron_ingot
+  group: iron
+  local_id: 700
+  type: craft
+  instruction: Smelt an iron ingot
+  target: {any_of: [iron_ingot], count: 1}
+  seed: 594441413
+  start: configs/starts/mx_smelt_room.txt
+  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "1500"}
