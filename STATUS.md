@@ -291,6 +291,8 @@
 
 - 12-25 22:50 [30분 점검] **죽은 실행**: dark_wear `s56` loop가 22:33에 FileNotFoundError로 죽음 — rollout 하나(e5_r3)가 환경 오류(MineRL socket)로 세 번 죽어 turn 기록이 없었고, 그 파일을 읽다 loop 전체가 멈춤. 고침(`episode_log.turns_of`: 파일이 없으면 빈 목록). tag `batch-1225-s59`로 같은 첫 에피소드에서 지금 코드(방법 바꾸기, 열린 쌍)로 다시 검(store `wk_s59_dw`). 화로 world 실제 겹친 경우 `s58b`: e1 "트인 바깥(can_see_sky 1)에서 birch_planks로 smelt"(up 6 + up 10) 30분째, 판정 전.
 
+- 12-25 23:15 [30분 점검] 새 문제 없음. 화로 world 실제 겹친 경우 `s58b`: e1 "트인 바깥에서 birch_planks로 smelt" Unclear(42분: rollout 셋 모두 지하에 머묾), loop가 같은 가설의 다음 방법(up 16)을 돌리는 중. dark_wear `s59`: e1(새 pickaxe + up 16) Unclear 15분 → **같은 가설의 다음 방법이 저장 시점에서 시작**(step 1600, 빛 11: "same hypothesis, next way" + "starts from the earlier save"), e2 도는 중.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
