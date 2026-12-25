@@ -306,3 +306,12 @@ tasks:
   seed: 594441413
   start: configs/starts/mx_smelt_room.txt
   env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "1200"}
+- uid: sh_mx2_iron_ingot
+  group: iron
+  local_id: 701
+  type: craft
+  instruction: Smelt an iron ingot
+  target: {any_of: [iron_ingot], count: 1}
+  seed: 594441413
+  start: configs/starts/mx2_smelt_room.txt
+  env: {OPTIMUS_EQUIPFIX: "1", OPTIMUS_MAX_STEPS: "1200"}

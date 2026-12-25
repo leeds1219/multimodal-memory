@@ -255,6 +255,8 @@
 
 - 12-25 14:55 `dark_wear` 학습 시험 `s41`의 loop는 11:45에 얼린 옛 코드(일반 지식으로 순서)라 첫 실험이 "돌 옆에 dirt를 놓고 캔다"였음(실패 지점 cobblestone 8) → 멈추고, 남겨 둔 save로 지금 코드에서 loop만 다시 검(tag `batch-1225-s49`, store `wk_s49_dw`).
 
+- 12-25 15:20 [30분 점검] **작은 방 `s48`: 첫 실험에서 Supported** — "In light above 0, doing smelt iron_ingot leads to gain iron_ingot": set-up 있으면 3/3, 없으면 0/3(6턴), 9분; Generalized "Smelting a refined metal ingot follows when ambient illumination greater than zero holds at the workstation"; store `batches/1225-s48/run_data/memory/wk_s48_mx.json`. `dark_wear` `s49`(지금 코드): 실패 지점 cobblestone 3, 첫 가설이 "In light above 0 at a gray stone block, attacking … leads to gain cobblestone"(옳은 방향), 그러나 Unclear — rollout이 지상으로 올라가려는 `up`이 5번 실패("the block above your head did not break": 닳은 wooden pickaxe, 곡괭이 닳음 rule과 겹침). 둘째 시도 중. 겹친 경우용 변형 `sh_mx2_iron_ingot`(coal 1개 + 벽에 coal ore, planks 16)을 만들어 검(tag `batch-1225-s50`, store `wk_s50_mx2`).
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).

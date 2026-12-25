@@ -1,0 +1,7 @@
+note: >-
+  Method debugging (12-25), not a paper result: one short train task where two rules of world smelter act on the same
+  smelt and the agent holds what both need.
+levels:
+  - name: short
+    train: [sh_mx2_iron_ingot]
+    test: []
