@@ -943,8 +943,12 @@ class Loop:
         banned = sorted({c for e_ in run_[:2] for c in (e_["outcome"].get("failed_setup_commands") or [])}) if len(run_) >= 2 else []
         if len(run_) >= 2:
             avoid = ("These set-ups did not come about, two experiments in a row:\n" + "\n".join("- " + e_["change"]["do"][:400] for e_ in run_[:2])
-                     + "\nThe next experiment brings its condition about another way (another listed save, another thing the agent "
-                       "holds or can make, another place), or tests another candidate."
+                     + ("\nThe next experiment keeps that condition (\"" + ((run_[0].get("hypothesis") or {}).get("situation") or "")[:200] + "\") and "
+                        "starts from one of the listed earlier saves: the latest one where the condition already held where the agent "
+                        "stood, or where the agent held what the set-up needs. Give its step as \"start_step\" and write \"do\" from "
+                        "there. Do not propose another candidate." if earlier else
+                        "\nThe next experiment brings its condition about another way (another thing the agent holds or can make, "
+                        "another place), or tests another candidate.")
                      + (f" Its \"do\" does not use: {', '.join(banned)}." if banned else ""))
             log(f"  two set-ups in a row did not come about: another way asked for" + (f" (not: {', '.join(banned)})" if banned else ""))
         # 12-25 s55: told to take another way, the proposal dropped the condition instead (light, the best-grounded
@@ -978,9 +982,10 @@ class Loop:
                     f"done as {open_[0]}: same condition, the work as that command, everything it needs in hand (a listed save "
                     f"where the agent held it, if not held now). Do not propose another candidate.")
                 log(f"  open pair: the last condition with the work as {open_[0]}")
-        for _try in range(0 if hyp else 3 if banned else 1):
+        for _try in range(0 if hyp else 3 if (banned or (len(run_) >= 2 and earlier)) else 1):
             hyp = self._propose(fp, state + ("\n\n" + avoid if avoid else ""), log_text, gains_txt, diff_txt, two)
-            if not hyp or not any(re.search(rf"\b{re.escape(c)}\b", hyp["change"]["do"]) for c in banned):
+            if not hyp or not (any(re.search(rf"\b{re.escape(c)}\b", hyp["change"]["do"]) for c in banned)
+                               or (len(run_) >= 2 and earlier and hyp.get("start_step") not in earlier)):
                 break
             self.events.append({"ev": "proposal_used_failed_setup_command", "do": hyp["change"]["do"][:300]})
         if not hyp:
