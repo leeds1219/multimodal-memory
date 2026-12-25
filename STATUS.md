@@ -217,6 +217,8 @@
 
 - 12-25 06:35 [사용자] world knowledge를 언제 주고 어떻게 관리하는가; "방법론의 한계로 적을 것이 아니라 풀어야하는거지"; (행동마다 칸 하나에 조건이 쌓이는 방식 제안에) "좋을지도 이런식으로 여러가지를 테스트하면서 고치는게 내가 말한 방법론의 개선이었어". 지금까지: store는 판정 난 문장의 목록, agent에게 매 턴 Supported 전부, Designer에게 Supported+Refuted 전부; 고르기·합치기·고치기 없음. [스스로 정한 것, 구현] **world knowledge를 step(결과 "gain <item>")별로 묶음**(`memory/world_knowledge.py` `by_step`, 파일 형식은 그대로): step마다 confirmed(그 situation에서 결과가 나옴)와 alone not enough(그것 하나만 바꿨을 때 안 나옴 = 필요 없다는 뜻이 아님). Designer 지시(`hypothesis.STEPS`): 그 step의 confirmed는 항상 지킨 채 새 조건을 시험; "alone not enough"가 둘 이상이고 한 실험에서 함께 지켜진 적이 없으면 다음 가설은 그것들을 함께 지킴; 이미 함께 시험한 묶음은 다시 안 함. agent에게는 step별로 "to gain X: first <situation>; then <action>", 그리고 계획에서 아직 남은 sub-goal의 step만(`executor.knowledge_by_subgoal`, q25에서 켬). 05:15~06:15에 넣었던 `loop.combine_after`(임의의 4)는 **뺌**; 그 코드로 돌던 `s34b` loop는 멈춤(Refuted 3개까지 감). transfer 시험 다이아몬드(`smelter`, seed offset 1): **우리 store OK 12491, 사람이 쓴 world knowledge OK 15193**, 기억 없음 14822 step째(제련 단계, 열린 위쪽 rule 10번) 도는 중.
 
+- 12-25 06:45 [30분 점검] 끝난 것 없음(건 지 10분). `s35b`(step별 world knowledge 코드, fuel이 판자인 겹친 경우): 첫 가설 "놓은 torch로 light > 0인 곳에서 smelt", rollout 도는 중. transfer 시험 다이아몬드 기억 없음 16748 step째(제련 단계, 열린 위쪽 rule 10번, 닳음 52번). 새 문제 없음.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
