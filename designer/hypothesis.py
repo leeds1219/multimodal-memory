@@ -139,7 +139,8 @@ def propose(task: str, commands: str, milestones: str, fp: dict, restart: str, l
                     "statement": out["hypothesis"].strip(),
                     "change": {k: out["change"][k].strip() for k in ("start", "do", "stop")},
                     "plan": out["plan"], "prediction": {k: out["prediction"][k].strip() for k in ("when", "what")},
-                    "differs_from": out.get("differs_from", ""), **other(out)}
+                    "differs_from": out.get("differs_from", ""), **other(out),
+                    "start_step": out.get("start_step") if isinstance(out.get("start_step"), int) else None}
     return None
 
 
@@ -247,6 +248,11 @@ STEPS = """
   from the restart point with what the agent holds there (something put down or switched at the place of the work
   comes before something that needs a walk, a climb or digging a room). The order of the lines of <differences>
   decides only between set-ups of about the same length.
+- <restart> may list earlier saves of the same episode under its first line, each with its step and what the agent
+  held there. The experiment starts at the restart point unless the set-up needs something the agent does not hold
+  there and held at one of those saves: then start from the latest such save, add "start_step": <its step> to the
+  JSON, and write "start" and "do" for that save (the work for the item is then done again from there, with the
+  set-up). Getting the thing again from the restart point is the choice only when no listed save held it.
 - Say in differs_from which confirmed and which "alone not enough" situations the hypothesis holds together."""
 
 

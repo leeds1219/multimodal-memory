@@ -807,11 +807,29 @@ class Loop:
     def experiment(self, k: int, fp: dict) -> bool:
         """One hypothesis at fp (2.-5.); True when the task succeeded in one of its episodes."""
         p = self.st["timeline"][fp["part"]]
+        if fp.get("restart_default"):  # the last experiment started from an earlier save: back to the restart point
+            fp["checkpoint"], fp["checkpoint_step"] = fp.pop("restart_default")
         ck, item = fp["checkpoint_step"], fp["milestone"][0]
         restart = next((t["turn"] for t in self.dom.turns(Path(fp["episode"]), p["until"]) if t["t0"] >= ck), None)
         window = min(L["window_steps"], max(1, self.horizon - ck)) if self.horizon else L["window_steps"]
         markers = {restart: ["-- Restart point: the experiment starts here --"]} if restart is not None else {}
         state = self.dom.state_line(Path(fp["episode"]), ck, window)
+        # 12-25 s36b: the restart point held no coal and no torch, so "a torch next to the furnace" needed an 11-step
+        # set-up and three experiments in a row never reached it; 4000 steps earlier the agent held coal. The proposal
+        # may start its experiment from an earlier save of the same episode where the agent held what the set-up needs:
+        # the latest save of each different set of held things, newest first.
+        earlier, seen_ = {}, {tuple(sorted(re.findall(r"(\w+) \d+", state.split("inventory:")[-1])))}
+        if L.get("earlier_restarts"):
+            for s_ in sorted((x for x in self.dom.checkpoints(Path(fp["episode"])) if x < ck and x >= p.get("start_step", 0)), reverse=True):
+                line_ = self.dom.state_line(Path(fp["episode"]), s_, window)
+                kinds_ = tuple(sorted(re.findall(r"(\w+) \d+", line_.split("inventory:")[-1])))
+                if kinds_ not in seen_:
+                    seen_.add(kinds_)
+                    earlier[s_] = line_
+                if len(earlier) >= int(L["earlier_restarts"]):
+                    break
+            if earlier:
+                state += "\nearlier saves the experiment may start from instead:\n" + "\n".join(earlier.values())
         # pool episodes are shown only through their gains of the item: only those are looked at
         self.observe([p["episode"] for p in self.st["timeline"]] + [e for e in self.pool() if self.dom.gains(e, item)])
         gains_txt = self.gains(item)
@@ -863,6 +881,13 @@ class Loop:
         if not hyp:
             self.st["done"] = "proposal unparsable"
             return False
+        if hyp.get("start_step") in earlier:
+            s_ = hyp["start_step"]
+            fp["restart_default"] = [fp["checkpoint"], fp["checkpoint_step"]]
+            fp["checkpoint"], fp["checkpoint_step"] = str(Path(fp["episode"]) / "ckpt" / f"s{s_:06d}.zip"), s_
+            ck = s_
+            window = min(L["window_steps"], max(1, self.horizon - ck)) if self.horizon else L["window_steps"]
+            log(f"  starts from the earlier save at step {s_}: {earlier[s_][:160]}")
         if L.get("check_hypothesis") and not (two and hyp.get("other_side")):  # (the other side tests the condition itself) against the turns that met its situation and action without the result
             hyp = hypothesis.check(hyp, log_text, gains_txt, self.events, differences=diff_txt, other_side=two)
         hyp["milestone"] = list(fp["milestone"])  # the result is checked as the failure point's milestone held
