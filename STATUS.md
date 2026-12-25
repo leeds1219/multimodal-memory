@@ -283,6 +283,8 @@
 
 - 12-25 20:45 [30분 점검] `s56`: "조건은 두고 방법만 바꿈"이 dark_wear에서 작동(로그 "same hypothesis, next way (0 left): use up 10 …") — 그러나 둘째 방법도 Unclear: `up`이 5번 "the block above your head did not break"(어두운 곳에서는 돌이 안 깨짐: 이 world의 rule 그대로; 다시 시작 지점이 y 51의 어둠 속이라 파서는 못 나옴). 이어서 "another way asked for (not: up)". 작은 방 겹친 변형 mx2는 설계가 잘못돼(지난 줄) 멈춤. **실제 겹친 경우를 지금 코드로 다시 검**: 화로 world seed 1의 끝난 첫 에피소드(birch_planks로 smelt하다 실패, 앞쪽 save에 coal), `batches/1225-s56`, store `wk_s56b_sm`, GPU 5.
 
+- 12-25 21:15 [30분 점검] **화로 world 실제 겹친 경우 `s56b`(seed 1)**: e1 "With light above 0, smelting iron_ingot …"(동굴 밖 낮빛으로 걸어 나가 birch_planks로 smelt) Refuted 0/3, 10분. **e2가 둘을 묶음: "At the furnace, with light above 0, smelting iron_ingot using coal as fuel …"**(발치의 coal ore를 캐고 밖으로 나가 coal로 smelt), 21:02 시작, 판정 전. 오전의 `s32b`는 같은 에피소드에서 10개 가설 동안 묶지 못했음. dark_wear `s56`: light 가설 두 방법 모두 Unclear 뒤 다른 후보("height at most 16": 더 깊이 파 내려감)로 감, Unclear, 그 가설의 다음 방법 중.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
