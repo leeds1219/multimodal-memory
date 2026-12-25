@@ -243,6 +243,10 @@ STEPS = """
   them together: all of them that can hold at once (of two that cannot, the one the agent can bring about with what
   it has), each set-up done at the thing right before the work. A set that was already held together in an
   experiment is not tested again. After such a hypothesis, go on with a condition not yet tested alone.
+- Cheap experiments first: among the conditions not yet tested, take the one whose set-up needs the fewest commands
+  from the restart point with what the agent holds there (something put down or switched at the place of the work
+  comes before something that needs a walk, a climb or digging a room). The order of the lines of <differences>
+  decides only between set-ups of about the same length.
 - Say in differs_from which confirmed and which "alone not enough" situations the hypothesis holds together."""
 
 
