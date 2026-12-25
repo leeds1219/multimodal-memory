@@ -553,13 +553,13 @@ class Loop:
             # 12-22: read from the camera frames, not from the agent's thought (a rollout that follows instructions
             # writes "mining the coal ore" while it digs granite). The turns looked at: those that worked on the
             # world by attack or by a helper command and did not... (all worked turns, the latest loop.object_frames_max).
-            f = ep / "vlm" / f"acted_on_frames_{item}.json"
+            f = ep / "vlm" / f"acted_on_frames_{item}_latest.json"
             if f.exists():
                 got = json.loads(f.read_text())
             else:
                 fr, rows = self.dom.turn_frames(ep), self.dom.action_rows(ep)
                 cand = [t["turn"] for t in self.dom.turns(ep) if self.dom.worked(t) and t["turn"] in fr
-                        and t["cmd"].get("type") in ("keys", "steve")][:L.get("object_frames_max", 80)]
+                        and t["cmd"].get("type") in ("keys", "steve")][-L.get("object_frames_max", 80):]  # 12-25 s37c: this took the FIRST 80 (the wood chopping), and the 17 turns on iron ore came later
                 ok, thing, others = judge.acted_on_frames(item, [(n, rows.get(n, ""), *fr[n]) for n in cand], self.events)
                 got = {"item": item, "thing": thing, "turns": sorted(ok), "looked_at": cand, "others": others}
                 f.write_text(json.dumps(got))
@@ -852,7 +852,7 @@ class Loop:
             # 12-22: the thing the failed work was done on, as the rows name it (judge.acted_on). Without it the
             # proposal named another thing (blunt_pick_fast: "a grey stone block" for work that failed on coal ore),
             # the set-up was done there, and it was lost before the ore.
-            f_ = Path(fp["episode"]) / "vlm" / (f"acted_on_frames_{item}.json" if L.get("object_frames") else f"acted_on_{item}.json")
+            f_ = Path(fp["episode"]) / "vlm" / (f"acted_on_frames_{item}_latest.json" if L.get("object_frames") else f"acted_on_{item}.json")
             thing = json.loads(f_.read_text()).get("thing") if f_.exists() else ""
             # 12-25 s29a: the failed work was "smelt iron_ingot" and the thing was read from the mining turns ("gray stone
             # block with tan spots", the ore), so the experiment smelted "at" an ore block. A command that asks for the item
