@@ -239,6 +239,8 @@
 
 - 12-25 11:50 [30분 점검] `s40`(dark_wear, loop만 다시): 화면 단계는 고쳐짐("worked on a source of iron_ore in 36 of 80 turns"), 그러나 **첫 에피소드의 world save가 모두 0 byte** — 앞선 `s37c`의 loop가 버그로 "배울 실패 아님"으로 끝나자 phase1이 save를 비움(`drop_worlds`, 끝난 loop의 save를 지우는 정상 동작). 그래서 다시 시작 지점이 step 0이 됨 → `s40` 멈춤. `MM_KEEP_SAVES=1`이면 save를 비우지 않게 하고(방법 디버깅용), tag `batch-1225-s41`로 첫 에피소드부터 다시 검(store `wk_s41_dw`, 약 2시간·$5 다시 듦). `s39b`(화로 world, 겹친 경우): "주변을 넓게 파고 smelt" Unclear, 넷째 실험 "5칸 올라가 풀밭으로 나가 smelt" 중 — <differences>가 "cobblestone을 얻은 턴은 밝았고 실패한 턴 44개는 light 0~3"을 냄.
 
+- 12-25 12:25 [30분 점검] `s39b`(화로 world, 겹친 경우): 2시간에 실험 4개, 판정은 Refuted 1 / Unclear 3 — 지상으로 나가는 set-up을 rollout이 못 해냄. 방법 디버깅용 짧은 task를 만듦(논문 결과 아님): `sh_mx_iron_ingot`, 지하의 막힌 어두운 방에서 furnace·iron_ore·birch_planks·coal·torch를 들고 시작(`configs/starts/mx_smelt_room.txt`, `configs/suites/worlds/short_mx.yaml`, 제한 1500 step). tag `batch-1225-s42`, store `wk_s42_mx`, 12:15 시작: 첫 턴에 coal로 smelt → 실패(불빛 rule). `dark_wear` 학습 시험(`s41`): 첫 에피소드 3510 step째.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
