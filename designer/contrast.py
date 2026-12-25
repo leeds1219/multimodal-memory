@@ -69,13 +69,16 @@ same over these turns, as the rows or the frames show it:
 - in what the agent holds or has, and how that thing looks,
 - in the place where it acts (what is above, around and under it, how open or closed, how bright),
 - in what stands or lies next to the thing it acts on, or in that nothing does,
-- in the thing it acts on.
+- in the thing it acts on,
+- in what the command itself named and used: when the command of these turns names a choice among things the agent
+  has (which fuel, which material, which tool) and it named the same one in all turns, one entry for it, changed by
+  naming another one the agent has or can get.
 Something that is absent in all these turns counts too: for each kind of thing the agent carries that can be put
 down (the hotbar in the frames, the inventory changes in the rows), one entry that nothing of that kind stands next
 to the thing it acts on, changed by putting one there. Give these entries last, after the ones about what is there.
 For each, say what is the same in the turns, and one way it would be different that the agent could bring about with
 its own commands and what it has or can get. Use only what the rows and the frames show; do not use a rule of this
-domain that you know from elsewhere. Leave out the commands themselves, text overlays, and the traces of the action
+domain that you know from elsewhere. Leave out the kind of command itself, text overlays, and the traces of the action
 (cracks, debris, the hole it leaves). At most {n}, the ones seen most plainly in all turns first.
 
 Answer with JSON only:

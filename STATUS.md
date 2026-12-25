@@ -201,6 +201,8 @@
 
 - 12-25 03:15 [30분 점검] **우리 방법이 `smelter`의 불빛 rule을 찾음** (`s32a`, seed 0, task `o1_iron_00`, 여섯째 실험): "화로 옆에 torch가 서 있을 때 smelt iron_ingot fuel coal → iron_ingot" **Supported: set-up 있을 때 3 rollout 중 2, 없을 때 3 중 0(같은 작업 18턴)**; rollout에서 task도 성공. 일반화 문장도 저장: "Gaining a metal ingot from smelting follows when an external heat source holds adjacent to the furnace." 앞의 다섯 후보는 모두 Refuted 0/3. 비용: 첫 에피소드 $2.84 + loop $7.72(Designer $1.52, rollout 21개 $6.20), loop 시간 1시간 55분. store `batches/1225-s32/run_data/memory/wk_s32a_sm.json`. `s32b`(seed 1, fuel이 판자): 햇빛·dirt 후보 Refuted, 여섯째("위가 돌 천장") 시험 중. 새로 건 것(같은 tag `batch-1225-s32`): **배운 world knowledge가 못 본 task·다른 seed에서 쓰이는지** — `smelter`, seed offset 1, 2배, 철(`o1_iron_01`)·다이아몬드(`o1_diamond_05`) x (우리 store / 기억 없음 / 사람이 쓴 world knowledge). `dark_wear` 사람이 쓴 world knowledge 다이아몬드 다시 건 것 16402 step째.
 
+- 12-25 03:45 [30분 점검] 끝난 것 없음. transfer 시험(`smelter`, seed offset 1, 2배) 철 3행 도는 중: 기억 없음 10932 step째(불빛 rule 33번 걸림), 우리 store 7773 step째, 사람이 쓴 world knowledge 5812 step째; 다이아몬드 3행은 대기. `s32b`(seed 1, fuel 판자) 학습: 여섯 후보째 Refuted(햇빛, dirt, 돌 천장 …), 일곱째 시험 중. `dark_wear` 사람이 쓴 world knowledge 다이아몬드 23327 step째. [겹친 원인] 구현 둘(commit, 아직 실행 안 함): ① "바꿔 볼 것" 후보에 **명령이 고른 것**(어느 fuel, 어느 재료)을 넣음 — 지금까지 "명령 자체는 빼라"고 해서 fuel이 후보에 아예 없었음, 석탄 rule을 찾을 길이 없었음(`contrast.CHANGEABLE`). ② 한 실패 지점에서 하나씩 바꾼 가설이 4개 Refuted되면 다음 실험은 **여러 개를 함께 바꿈**(`loop.combine_after: 4`, `ours_loop.py`). `s32b`가 끝나면 같은 첫 에피소드에서 이 코드로 loop를 다시 돌려 비교.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
