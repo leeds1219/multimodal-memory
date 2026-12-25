@@ -957,6 +957,27 @@ class Loop:
             hyp["change"]["do"] = w_["do"].strip()
             hyp["start_step"] = w_.get("start_step") if isinstance(w_.get("start_step"), int) else None
             log(f"  same hypothesis, next way ({len(fp['ways_left'])} left): {hyp['change']['do'][:200]}")
+        # 12-25 s57b: "light" was Refuted with the smelt given planks; the failed attempt had also given it coal
+        # (<tried>), and the next proposal went on to "dirt next to the furnace". A verdict reached with the work
+        # done one way says nothing about the other ways the failed attempt did it: the loop names the pair that
+        # is still open and the proposal writes its experiment.
+        if not hyp and last_ and last_.get("verdict") == "Refuted" and not (last_.get("outcome") or {}).get("untested"):
+            sig = lambda c: json.dumps({k_: v_ for k_, v_ in c.items() if k_ != "n"}, sort_keys=True)  # noqa: E731
+            done_ = Counter(sig(t["cmd"]) for r in last_["rollouts"] if (Path(r["episode"]) / "vlm" / "turns.jsonl").exists()
+                            for t in self.dom.turns(Path(r["episode"])) if self.dom.asks_for(t) == item and item not in self.dom.turn_gains(t))
+            seen_w = [sig(t["cmd"]) for t in self.dom.turns(Path(fp["episode"]), p["until"]) if self.dom.asks_for(t) == item]
+            used = done_.most_common(1)[0][0] if done_ else None
+            sit = (last_.get("hypothesis") or {}).get("situation", "")
+            fp.setdefault("paired", [])
+            open_ = [w for w in dict.fromkeys(seen_w) if used and w != used and [sit, w] not in fp["paired"]]
+            if open_:
+                fp["paired"].append([sit, open_[0]])
+                avoid = (avoid + "\n\n" if avoid else "") + (
+                    f"The next hypothesis is set: the condition of the last experiment (\"{sit}\") was tested only with the work done as "
+                    f"{used}, and the failed attempt also did the work as {open_[0]}. Test that condition together with the work "
+                    f"done as {open_[0]}: same condition, the work as that command, everything it needs in hand (a listed save "
+                    f"where the agent held it, if not held now). Do not propose another candidate.")
+                log(f"  open pair: the last condition with the work as {open_[0]}")
         for _try in range(0 if hyp else 3 if banned else 1):
             hyp = self._propose(fp, state + ("\n\n" + avoid if avoid else ""), log_text, gains_txt, diff_txt, two)
             if not hyp or not any(re.search(rf"\b{re.escape(c)}\b", hyp["change"]["do"]) for c in banned):
