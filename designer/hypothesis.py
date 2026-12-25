@@ -257,6 +257,12 @@ STEPS = """
   candidate that is only the absence of some arbitrary thing near the work stands low. Between candidates about
   equally high, the one whose set-up needs fewer commands from where the experiment starts, counted with what the
   agent holds or can make there (a state can often be brought about on the spot instead of going where it holds).
+- The situation of the hypothesis names only the condition under test: what the experiment makes different from the
+  failed work (and, for a set held together, each of those). What was already so at the failed work and stays so
+  (what the hand holds, what the inventory has for the command, where the agent stands) is not part of it: the
+  check of each rollout asks whether every part of the situation held at the work, and a part that is not under
+  test only makes a good rollout count as not tested (12-25: "light above 0, holding a stone pickaxe": three
+  rollouts gained the item with a torch placed, and none counted, because the hand held the torch).
 - So that the order is weighed and not taken from where a line stands, the JSON starts with one more field, before
   "hypothesis": "weighed": [{"condition": "...", "shown": "what in the rows, frames or <tried> speaks for it, or 'nothing'",
   "stands": "high|medium|low", "commands": <number of commands of its set-up>}, ...], one entry for each open
