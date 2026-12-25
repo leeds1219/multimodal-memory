@@ -247,14 +247,19 @@ STEPS = """
   the work. Situations whose only ground is that they were the same in all turns that fell short, and that this
   kind of work has no reason to depend on, are not put together with each other. A set already held together in an
   experiment is not tested again.
-- Order. Each experiment is costly, so the next hypothesis is the one most worth its cost: first by how likely the
-  condition is to matter for this kind of work, judged from everything given (<tried>, <differences>, the frames,
-  <knowledge>, and how such work goes in general); between conditions about equally likely, the one whose set-up
-  needs fewer commands from where the experiment starts. A condition that is cheap to set up and has no reason to
-  matter does not go before a likely one that costs more. This order also holds among the lines of <differences>.
+- Order. Each experiment is costly, so the next hypothesis is the one most worth its cost. The rules looked for are
+  ones this world has and the usual knowledge of such worlds does not: "work of this kind does not usually depend
+  on it" is therefore no ground to put a candidate low (12-25: light was weighed "no reason, low" and passed over;
+  it was the rule). What counts is what the observations show: a candidate stands high when it is a property the
+  observation itself reports (a field of the rows, something plain in the frames) whose value at the failed work is
+  at an end of its range or differs from its value where other work of the agent gave its result, or when <tried>
+  shows it was varied without the result (then it is not enough alone and is held together with another). A
+  candidate that is only the absence of some arbitrary thing near the work stands low. Between candidates about
+  equally high, the one whose set-up needs fewer commands from where the experiment starts, counted with what the
+  agent holds or can make there (a state can often be brought about on the spot instead of going where it holds).
 - So that the order is weighed and not taken from where a line stands, the JSON starts with one more field, before
-  "hypothesis": "weighed": [{"condition": "...", "why": "how this kind of work could depend on it, or 'no reason'",
-  "likely": "high|medium|low", "commands": <number of commands of its set-up>}, ...], one entry for each open
+  "hypothesis": "weighed": [{"condition": "...", "shown": "what in the rows, frames or <tried> speaks for it, or 'nothing'",
+  "stands": "high|medium|low", "commands": <number of commands of its set-up>}, ...], one entry for each open
   candidate (the lines of <differences> without a verdict, what <tried> and the frames suggest, sets to hold
   together). The hypothesis is the entry the Order rule puts first.
 - <restart> may list earlier saves of the same episode under its first line, each with its step and what the agent
