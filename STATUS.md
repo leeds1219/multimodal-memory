@@ -195,6 +195,8 @@
 
 - 12-25 01:45 [30분 점검] 판정 버그 수정 확인: `s32a`(seed 0)의 첫 실험이 **Refuted 0/3**으로 13분에 끝남("wooden pickaxe를 손에 들고 smelt" — 틀린 후보를 옳게 버림; "set-up holding at the work and work done in 3"). 지금 둘째 후보("hotbar 둘째 칸을 고르고 smelt") 시험 중; torch 후보는 뒤쪽. `s32b`(seed 1): 첫 실험 Unclear(지상의 햇빛 light 15에서 smelt, fuel birch_planks; 3 rollout 중 1개만 작업을 했고 그때 아직 지하였음), 같은 후보를 다시 시험 중. `dark_wear` 다이아몬드: 기억 없음 27623 step째, 사람이 쓴 world knowledge 33584 step째, 도는 중. [겹친 원인] `s32b`가 실제 사례가 될 것: 가설은 "밝은 곳"으로 방향은 맞지만 (가) 이 world의 rule은 햇빛이 아니라 화로 옆 블록의 빛(torch)이고 (나) fuel이 판자라 석탄 rule에도 걸림 → 햇빛에서 해도 안 나옴 → "밝기" 가설이 Refuted로 저장될 것. `s32a`는 석탄을 쓰고 위가 열려 있어 torch 하나로 풀리는 겹치지 않은 경우.
 
+- 12-25 02:15 [30분 점검] 우리 방법 `s32a`(seed 0): 실험 3개 연달아 **Refuted 0/3**(wooden pickaxe를 손에 / hotbar 둘째 칸 / 하늘을 보고), 각 7~13분; 넷째("화로 옆에 oak planks 블록") 시험 중. `s32b`(seed 1): **"지상의 햇빛 light 15에서 smelt" Refuted 0/3**(둘째 시도에서 set-up이 유지된 rollout 2개) — 예상한 겹친 경우(rule은 화로 옆 블록의 빛, 게다가 fuel이 판자). 그 뒤 "화로 옆에 dirt 블록" 시험 중. `dark_wear` 사람이 쓴 world knowledge 다이아몬드 **끝남, 실패 34784 step**($6.56; 닳음 97번, 어두움 36번): 돌 곡괭이를 다시 만들 cobblestone을 못 얻고 닳은 wooden pickaxe 6개 사이를 오가다 진전 없음으로 끝남; "no room to put the crafting_table down" 7번(`s28`은 파고 놓기의 equip 오류를 고치기 전 코드). 고친 코드로 그 행만 다시 검(tag `batch-1225-s33`). 기억 없음 다이아몬드 31715 step째.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
