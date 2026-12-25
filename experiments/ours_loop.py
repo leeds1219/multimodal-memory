@@ -809,23 +809,6 @@ class Loop:
                         f"{r['statement']} In its experiment the set-up was lost before the work ({r['observed'][:700]}); "
                         f"the agent could change it: do the same set-up right at the thing, immediately before the work\n" + diff_txt)
             log(f"  to be tested again: {r['statement'][:140]}")
-        # 12-25 (user: a failure with several causes at once): each candidate changed alone gave nothing, so a rule that
-        # needs two of them at once reads Refuted for both (smelter s32b: light Refuted while the fuel was planks). After
-        # loop.combine_after Refuted hypotheses at this failure point with none Supported, and again after every
-        # combine_after more, the next experiment changes several of them together.
-        n_ref = sum(1 for r in fp["record"] if r.get("verdict") == "Refuted")
-        ca = int(L.get("combine_after", 0) or 0)
-        if ca and n_ref >= ca and n_ref // ca > fp.get("combined", 0) and not (open_ and L.get("setup_check")):
-            fp["combined"] = n_ref // ca
-            diff_txt = ("- nothing to compare with; to be tested now, before every other line: the Refuted hypotheses of <record> "
-                        "each changed one thing alone and the work still gave nothing. The result may need several of them at "
-                        "once. The hypothesis now is that with several changed together the same work gives the item: take from "
-                        "the Refuted hypotheses of <record>, and from the lines below not yet tested, every change that is made "
-                        "at, next to, above or under the thing the work is done on, to the place of the work, or to what the "
-                        "command names and uses up; leave out a change that undoes another one (of two that cannot hold "
-                        "together, keep the one the agent can do with what it holds). The situation lists all of them, and the "
-                        "change does all their set-ups at the thing right before the work.\n" + diff_txt)
-            log(f"  combined: {n_ref} Refuted alone at this failure point; several changes together now")
         if L.get("object_turns") and diff_txt:
             # 12-22: the thing the failed work was done on, as the rows name it (judge.acted_on). Without it the
             # proposal named another thing (blunt_pick_fast: "a grey stone block" for work that failed on coal ore),

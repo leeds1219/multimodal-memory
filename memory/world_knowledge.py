@@ -71,25 +71,58 @@ def set_generalized(path: Path, rule: dict, source: str) -> None:
         os.replace(tmp, path)
 
 
+def step_of(k: dict) -> str:
+    """The step an item is about: its result ("gain iron_ingot"), in one spelling. Items are kept per step."""
+    return " ".join(str(k.get("result", "")).lower().split())
+
+
+def by_step(items) -> dict:
+    """{step: {"confirmed": [items], "alone": [items]}} in the order the steps first appear. confirmed: Supported, the
+    result followed with the situation held. alone: Refuted, the situation was the one thing changed and the result
+    did not follow; that does not say the situation is not needed, the step may need it together with another."""
+    out = {}
+    for k in items or []:
+        if k.get("verdict") == "Generalized":
+            continue
+        d = out.setdefault(step_of(k), {"confirmed": [], "alone": []})
+        d["confirmed" if k.get("verdict", "Supported") == "Supported" else "alone"].append(k)
+    return out
+
+
 def lines(items) -> str:
-    """The Designer's view: every item as a block, the hypothesis first (designer/terms.py KNOWLEDGE_LINES)."""
-    return "\n\n".join(
-        f"hypothesis: {k.get('statement') or k.get('hypothesis', '')}\n"
-        f"  situation: {k.get('situation', '')}\n  action: {k.get('action', '')}\n  result: {k.get('result', '')}\n"
-        f"verdict: {k.get('verdict', 'Supported')} (the result followed in {k.get('k', '?')} of {k.get('n', '?')} rollouts)\n"
-        f"from: {', '.join(x for x in k.get('sources') or [k.get('source', '')] if x)}"
-        for k in items or [])
+    """The Designer's view (designer/terms.py KNOWLEDGE_LINES): one block per step, its confirmed conditions first,
+    then the conditions that were changed alone without the result; the Generalized rule last."""
+    blocks = []
+    for step, d in by_step(items).items():
+        row = lambda k: (f"{k.get('situation', '')} | action: {k.get('action', '')} "  # noqa: E731
+                         f"({k.get('k', '?')} of {k.get('n', '?')} rollouts; from {', '.join(x for x in k.get('sources') or [k.get('source', '')] if x)})")
+        blocks.append("\n".join([f"step: {step or '(no result named)'}"] +
+                                [f"  confirmed: {row(k)}" for k in d["confirmed"]] +
+                                [f"  alone not enough: {row(k)}" for k in d["alone"]]))
+    blocks += [f"generalized, not tested itself: {k['statement']}" for k in items or [] if k.get("verdict") == "Generalized"]
+    return "\n\n".join(blocks)
 
 
 NOTE_GIVEN = ("\n\nRules of this world, written by a person who knows the world. Each says what an action does "
               "in a situation, and what to do about it.\n{items}")
 
 
-def prompt_text(items) -> str:
-    """The agent's view: the Supported statements, then the Generalized rule marked as not tested itself."""
-    s = supported(items)
+def prompt_text(items, reached: set | None = None) -> str:
+    """The agent's view: per step, the confirmed conditions (Supported), then the Generalized rule marked as not
+    tested itself. reached (executor.knowledge_by_subgoal): items of the plan's sub-goals already reached; the steps
+    that gain one of them are left out, so the agent is shown the steps it still has ahead."""
     g = [k for k in items or [] if k.get("verdict") == "Generalized"]
-    text = "\n".join([f"- {k['statement']}" for k in s] +
-                     [f"- Generalized from the items above, not tested itself: {k['statement']}" for k in g])
+    s = supported(items)
     given = s and all(str(k.get("source", "")).startswith("hand-written") for k in s)  # setup/compose_envs.py
-    return (NOTE_GIVEN if given else NOTE).format(items=text) if s else ""
+    if given:
+        text = "\n".join(f"- {k['statement']}" for k in s)
+        return NOTE_GIVEN.format(items=text)
+    rows = []
+    for step, d in by_step(s).items():
+        if reached and step.startswith("gain ") and step[5:].strip() in reached:
+            continue
+        for k in d["confirmed"]:
+            rows.append(f"- to {step or 'get the result'}: first {k.get('situation', '')}; then {k.get('action', '')}" if k.get("situation") and k.get("action")
+                        else f"- {k['statement']}")
+    rows += [f"- Generalized from the items above, not tested itself: {k['statement']}" for k in g]
+    return NOTE.format(items="\n".join(rows)) if s else ""

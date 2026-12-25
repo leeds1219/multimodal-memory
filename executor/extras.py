@@ -16,6 +16,7 @@ import os
 from pathlib import Path
 
 import world_knowledge
+from hyperparams import HP
 
 EXP_NOTE = ("\n\nThis attempt starts from a saved moment of an earlier attempt at this task: the world, your position, "
             "inventory and your last commands are as they were then. In the earlier attempt the task failed. "
@@ -46,7 +47,10 @@ def change_text(c) -> str:
 
 
 def prompt_text(x: dict) -> str:
-    out = world_knowledge.prompt_text(x.get("knowledge"))
+    reached = None
+    if HP["executor"].get("knowledge_by_subgoal") and x.get("plan"):  # only the steps the plan still has ahead
+        reached = {x["plan"][i]["item"] for i in x.get("plan_reached", []) if i < len(x["plan"])}
+    out = world_knowledge.prompt_text(x.get("knowledge"), reached)
     if x.get("experiment"):
         h = x["experiment"]
         out += (EXP_NOTE_START if x.get("from_start") else EXP_NOTE).format(change=change_text(h["change"]),

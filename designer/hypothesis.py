@@ -109,6 +109,7 @@ def propose(task: str, commands: str, milestones: str, fp: dict, restart: str, l
     user = tagged(task=task, commands=commands, milestones=milestones, failure_point=fp_lines(fp), restart=restart,
                   log=log_text, knowledge=knowledge, record=record_lines(record), gains=gains, plan=plan)
     system = propose_system(vocab, bool(plan))
+    system += STEPS
     if differences:  # what the frames showed at the gains and not at the turns that fell short (designer/contrast.py)
         user += "\n\n" + tagged(differences=differences)
         system += DIFFERENCES + (OTHER_SIDE.format() if other_side else "")
@@ -226,6 +227,20 @@ the work for the failure point's item was done and gave nothing come with both f
 what stands or lies near the thing the agent acted on, what is above and around it, how bright or dark the place
 is, what is absent. A condition the frames show and no turn row names may be the situation of the hypothesis, if
 the agent can change it with <commands>. Ignore text overlays."""
+
+
+STEPS = """
+
+<knowledge> and <record> are read by step. For the step of the failure point's item:
+- Every confirmed situation of that step stays: the situation of the hypothesis includes it and the change brings it
+  about before the work, whatever else is being tested. A new hypothesis adds to what is confirmed.
+- A situation that was changed alone without the result ("alone not enough" in <knowledge>, Refuted in <record>) is
+  not shown to be unneeded: the step may need several things at once, and then each one alone gives nothing. When
+  two or more such situations of this step were never held together in one experiment, the next hypothesis holds
+  them together: all of them that can hold at once (of two that cannot, the one the agent can bring about with what
+  it has), each set-up done at the thing right before the work. A set that was already held together in an
+  experiment is not tested again. After such a hypothesis, go on with a condition not yet tested alone.
+- Say in differs_from which confirmed and which "alone not enough" situations the hypothesis holds together."""
 
 
 UNTRIED = """

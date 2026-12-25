@@ -26,7 +26,6 @@ loop:  # the learning-from-failure loop (experiments/ours_loop.py)
   changeable: true             # 12-21: an item never gained: what the agent could make different, read from the turns that fell short alone (designer/contrast.py changeable)
   changeable_max: 10
   stop_after_failed_work: 2    # 12-25: a rollout ends once the command that names the item failed twice from the occurrence on
-  combine_after: 4             # 12-25: after 4 hypotheses Refuted alone at one failure point, the next one changes several of them together
   propose_frames: 24           # 12-24 (user): frames of the failure segment go to the proposal itself; 24 turns, the failed work with both frames
   object_turns: true             # 12-22: which turns worked on a source of the item, read by the Designer (judge.acted_on): candidates, the restart point and the verdict use only those
   skip_unreached: true           # 12-22: no experiment when no turn of the failed episode worked on a source of the item
@@ -45,6 +44,7 @@ phase1:  # memory collection on the train tasks (experiments/phase1.py)
   seed_offsets: [0]            # every train task once per world (A, B, C); no budget cut while it runs, the memory
                                # is saved after every episode and the budget is cut afterwards
 executor:  # the agent (domains/minecraft/agent/)
+  knowledge_by_subgoal: true   # 12-25: the agent is shown the world knowledge of the steps its plan still has ahead, not every item every turn
   history_turns: 10            # earlier commands shown each turn
   max_tokens: 500              # the agent's answer per turn
   plan_max_tokens: 800         # the initial plan (--plan)

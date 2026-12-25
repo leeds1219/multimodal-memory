@@ -110,13 +110,12 @@ TIMELINE_LOG = """\
     -- Step <step>: replayed from a save. Failure point tried: <item> <count>, <held> held. Change given to the agent from here: "<change>". Verdict: <verdict> --
 """ + THOUGHT_NOTE
 KNOWLEDGE_LINES = """\
-    hypothesis: <in this situation, doing this action leads to this result>
-      situation: <...>
-      action: <...>
-      result: <...>
-    verdict: <Supported | Refuted> (the result followed in <k> of <n> rollouts)
-    from: <the experiments it was tested in>
-  Entries are separated by a blank line."""
+    step: <the result, "gain <item>">
+      confirmed: <situation> | action: <action> (<k> of <n> rollouts; from <experiments>)
+      alone not enough: <situation> | action: <action> (<k> of <n> rollouts; from <experiments>)
+  One block per step, blocks separated by a blank line. A confirmed line: with that situation held, the action
+  gave the result. An "alone not enough" line: an experiment changed that one thing and the result did not
+  follow; the step may still need it together with something else."""
 PLAN_INPUT = """\
 - <plan>: the sub-goals the agent wrote before its first turn, one per line, in order:
     <n>. have <count> <item>"""
