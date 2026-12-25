@@ -140,6 +140,7 @@ def propose(task: str, commands: str, milestones: str, fp: dict, restart: str, l
                     "change": {k: out["change"][k].strip() for k in ("start", "do", "stop")},
                     "plan": out["plan"], "prediction": {k: out["prediction"][k].strip() for k in ("when", "what")},
                     "differs_from": out.get("differs_from", ""), **other(out), "weighed": out.get("weighed"),
+                    "other_ways": [w for w in (out.get("other_ways") or []) if isinstance(w, dict) and isinstance(w.get("do"), str) and w["do"].strip()][:4],
                     "start_step": out.get("start_step") if isinstance(out.get("start_step"), int) else None}
     return None
 
@@ -285,6 +286,13 @@ STEPS = """
   to the JSON, and write "start" and "do" for that save (the work for the item is then done from there, with the
   set-up). A line may end with where the thing was next worked on after that save: a save is near only when the
   thing to work on is near too. Bringing the state about again from the restart point is the choice only when no listed save is nearer.
+- Ways. A condition can usually be brought about in more than one way (with something the agent holds, with
+  something it can make from what it holds or from what is in reach, at another listed save, by going where it
+  holds). "change" gives the way that needs the fewest commands; the JSON also carries, after "change",
+  "other_ways": [{"do": "<the whole do of that way, set-up and then the same work>", "commands": <number>}, ...],
+  the other ways to bring the same condition about, fewest commands first ([] when there is none). When the
+  experiment tests nothing because its set-up did not come about, the loop runs the next of these ways for the
+  same hypothesis before anything else is proposed.
 - A set-up that did not come about. When <record> shows the same condition left Unclear because its set-up did not
   hold at the work, the condition is still open, but the next experiment does not repair the same way a third
   time: after two such experiments it brings the condition about another way (another listed save, another means

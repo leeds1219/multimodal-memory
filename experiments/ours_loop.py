@@ -947,8 +947,17 @@ class Loop:
                        "holds or can make, another place), or tests another candidate."
                      + (f" Its \"do\" does not use: {', '.join(banned)}." if banned else ""))
             log(f"  two set-ups in a row did not come about: another way asked for" + (f" (not: {', '.join(banned)})" if banned else ""))
-        hyp = None
-        for _try in range(3 if banned else 1):
+        # 12-25 s55: told to take another way, the proposal dropped the condition instead (light, the best-grounded
+        # candidate) and went on to cheap ones. The condition stays and the way changes: an experiment that tested
+        # nothing is followed by the next way its own proposal listed (hypothesis.STEPS "Ways"), with no new proposal.
+        hyp, last_ = None, next((x for x in reversed(self.st["experiments"]) if x["failure_point"]["milestone"] == fp["milestone"]), None)
+        if last_ and (last_.get("outcome") or {}).get("untested") and fp.get("ways_left") and fp.get("ways_of"):
+            w_ = fp["ways_left"].pop(0)
+            hyp = json.loads(json.dumps(fp["ways_of"]))
+            hyp["change"]["do"] = w_["do"].strip()
+            hyp["start_step"] = None
+            log(f"  same hypothesis, next way ({len(fp['ways_left'])} left): {hyp['change']['do'][:200]}")
+        for _try in range(0 if hyp else 3 if banned else 1):
             hyp = self._propose(fp, state + ("\n\n" + avoid if avoid else ""), log_text, gains_txt, diff_txt, two)
             if not hyp or not any(re.search(rf"\b{re.escape(c)}\b", hyp["change"]["do"]) for c in banned):
                 break
@@ -956,6 +965,8 @@ class Loop:
         if not hyp:
             self.st["done"] = "proposal unparsable"
             return False
+        if "other_ways" in hyp:  # a new proposal: its other ways wait for an experiment that tests nothing
+            fp["ways_left"], fp["ways_of"] = list(hyp.pop("other_ways") or []), json.loads(json.dumps(hyp))
         if hyp.get("start_step") in earlier:
             s_ = hyp["start_step"]
             fp["restart_default"] = [fp["checkpoint"], fp["checkpoint_step"]]
