@@ -405,6 +405,17 @@ class Loop:
                 sh = [(f"S{i + 1}", rows.get(t["turn"], ""), *fr[t["turn"]]) for i, t in enumerate(
                     spread(src, L.get("contrast_short_turns", 8)))]
                 fp["changeable"] = contrast.changeable(item, sh, self.events, ", ".join(work), L.get("changeable_max", 6))
+                # 12-25 s34b: the frames step did not list the fuel though asked to (ten candidates, none about what the
+                # smelt command burned), so a rule on the fuel could not be found or combined. What the failed commands
+                # themselves named, the same in all of them, is read from the turns with no judge and goes first.
+                if L.get("command_choices", True) and named:
+                    for key in sorted({k for t in named for k in t["cmd"]} - {"type", "item", "n"}):
+                        vals = {json.dumps(t["cmd"].get(key)) for t in named}
+                        if len(vals) == 1 and None not in {t["cmd"].get(key) for t in named}:
+                            v = named[0]["cmd"][key]
+                            fp["changeable"].insert(0, {
+                                "same": f"every one of these {named[0]['cmd'].get('type')} commands named {key} {v}",
+                                "changed": f"name another {key} than {v}, one the agent has or can get or make"})
                 # the failed work is a command of another kind than the turns the differences were read from
                 # (smelting failed; the differences are between digging turns): the candidates go first
                 fp["changeable_first"] = bool(named)  # 21:30: also when the segment's commonest command is that one (the lines of other items then come from other work)
