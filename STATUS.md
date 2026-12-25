@@ -281,6 +281,8 @@
 
 - 12-25 20:30 `s56` 두 loop 시작(20:18). 작은 방: 첫 가설 "In light above 0, doing smelt iron_ingot 1 fuel coal …", 방법은 올라감, `other_ways: []` — 가설 단계가 적은 이유: "하나뿐인 coal을 쓰지 않고 빛을 얻으려면 지상으로" (벽의 coal ore를 모름: 첫 에피소드의 화면에 안 잡혔을 수 있음) → 이 변형에서는 "올라감"이 agent가 아는 한 유일한 방법이고 판단은 합리적; 변형의 설계(지상까지 26칸) 문제. dark_wear: 첫 가설 "in light above 0, attacking a gray stone block …", 다른 방법 1개 적음(up 10).
 
+- 12-25 20:45 [30분 점검] `s56`: "조건은 두고 방법만 바꿈"이 dark_wear에서 작동(로그 "same hypothesis, next way (0 left): use up 10 …") — 그러나 둘째 방법도 Unclear: `up`이 5번 "the block above your head did not break"(어두운 곳에서는 돌이 안 깨짐: 이 world의 rule 그대로; 다시 시작 지점이 y 51의 어둠 속이라 파서는 못 나옴). 이어서 "another way asked for (not: up)". 작은 방 겹친 변형 mx2는 설계가 잘못돼(지난 줄) 멈춤. **실제 겹친 경우를 지금 코드로 다시 검**: 화로 world seed 1의 끝난 첫 에피소드(birch_planks로 smelt하다 실패, 앞쪽 save에 coal), `batches/1225-s56`, store `wk_s56b_sm`, GPU 5.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
