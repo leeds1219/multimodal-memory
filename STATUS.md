@@ -351,6 +351,8 @@
 
 - 12-26 11:45 [30분 점검] 오류 없음, 다시 건 것 없음. `s71` 우리 방법: dark_wear stone_02의 e1(light 12 save에서) rollout 3개 끝나고 판정 읽는 중(70분 걸림: r2는 crash 뒤 재시도, 7,824 step); smelter iron_00 첫 에피소드 49분째; flint_age e7(근거 없는 조합 계속, "together: 4 conditions"). WALL-E 2.0 `w2b` iron_00 31분째. `b62`: 30분 동안 끝난 것 없음(me sm 10/14·dw 7/11, o1m sm 10/14·dw 8/13).
 
+- 12-26 12:20 [30분 점검] **문제 찾아 고침: 준비가 성립했는지를 글로 판단해 옳은 조건이 또 Refuted** — `s71` dark_wear stone_02 e1 "at a stone block clearly visible under ambient light in an underground tunnel …"(값 없음)이 light 12 save에서 시작했으나 rollout이 어두운 지하로 내려가 돌을 쳤고, 점검이 "set-up holding"으로 읽어 0/3 Refuted; e2는 "biome_temperature at most 0.8". 고침: state field가 조건을 담으면 (field, side, value)를 정하고(`setup_plan.reads`, 값이 없으면 set-up이 닿는 값), **작업 턴마다 그 field를 프로그램이 읽어** 성립 여부를 정함(`Loop._held`); 아니면 전처럼 글로 판단. 짧은 시험: tag `batch-1226-s72`, 그 에피소드에서 loop만(`wk_s72_dw`, GPU 6). `s71` 그 밖: smelter iron_00 첫 에피소드 80분째; flint_age e8 "birch log를 침"(다른 대상 — 넓힌 프롬프트의 (b) 종류). WALL-E 2.0 `w2b` iron_00 60분째. `b62`: me sm 10/15·dw 7/12, o1m sm 10/14·dw 8/13.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).

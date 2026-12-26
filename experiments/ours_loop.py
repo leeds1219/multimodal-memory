@@ -633,8 +633,7 @@ class Loop:
             for r, x in zip(first, fr):
                 ep = Path(r["episode"])
                 turns = sorted(set(x["gain_turns"]) | set(x["work_turns_without"]))
-                ok, why = judge.setup_held(hyp["hypothesis"]["situation"], turns, self.dom.log([(ep, None, None)]), self.events) \
-                    if turns else (set(), [])
+                ok, why = self._held(hyp, turns, ep, None) if turns else (set(), [])
                 x.update(setup_held=sorted(ok), setup_not_held=why,
                          gain_turns_held=[t for t in x["gain_turns"] if t in ok],
                          work_turns_without_held=[t for t in x["work_turns_without"] if t in ok])
@@ -674,7 +673,7 @@ class Loop:
             bep, until = base
             obj = sorted(self.object_turns(bep, item, until))
             gained = {t["turn"] for t in self.dom.turns(bep, until) if item in self.dom.turn_gains(t)}
-            ok, _ = judge.setup_held(hyp["hypothesis"]["situation"], obj, self.dom.log([(bep, until, None)]), self.events) if obj else (set(), [])
+            ok, _ = self._held(hyp, obj, bep, until) if obj else (set(), [])
             base_none = [t for t in obj if t not in ok and t not in gained]
         a_raw = sum(1 for x in fr if x["gain_turns"])
         by_sides = False
@@ -1051,7 +1050,7 @@ class Loop:
                 # the ones at which the condition held: the latest two and the one where it was strongest.
                 num_ = lambda line: {k_: float(v_) for k_, v_ in re.findall(r"\b([a-z_]+) (-?\d+(?:\.\d+)?)(?=,|$| )", line.split(", inventory")[0]) if k_ not in ("step", "window", "steps")}  # noqa: E731
                 rd_ = setup_plan.reads(hyp, num_(state.splitlines()[0]), self.events) if state and L.get("saves_by_condition") else None  # off unless set: no run has shown it is needed yet
-                if rd_:
+                if rd_ and L.get("saves_by_condition"):
                     f_, side_, v_ = rd_
                     ep_ = Path(fp["episode"])
                     fit_ = []
@@ -1072,6 +1071,16 @@ class Loop:
                             earlier[x] for x in sorted(earlier, reverse=True))
                     log(f"  condition read from the saves: {f_} {side_} {v_:g}: held at {len(fit_)} saves" + (f", added {[z[0] for z in new_]}" if new_ else ""))
                 ways_ = setup_plan.plan(hyp, work_, self.dom.commands(), state, set(earlier), failed_, self.events)
+                # 12-26 s71 dark_wear: "at a stone block clearly visible under ambient light" started from a save in
+                # light 12, the rollouts dug down into the dark, and the reading of the rows said the set-up held:
+                # Refuted 0/3 though no stone was struck in the light. When a state field carries the condition, whether
+                # it held at a turn of work is read from that field by the program, not judged from the text.
+                st_ = (earlier.get(ways_[0]["start_step"]) if ways_ and ways_[0]["start_step"] in earlier else state.splitlines()[0]) if state else ""
+                rr_ = setup_plan.reads(hyp, num_(state.splitlines()[0]), self.events,
+                                       set_up=f"starts from: {st_}\ndoes: {(ways_[0]['do'] if ways_ else hyp['change']['do'])[:600]}") if state else None
+                hyp["reads"] = [{"y": "height"}.get(rr_[0], rr_[0]), rr_[1], rr_[2]] if rr_ else None
+                if rr_:
+                    log(f"  condition read by the program at each turn of work: {hyp['reads'][0]} {rr_[1]} {rr_[2]:g}")
                 if ways_:
                     log("  set-up plan: " + " / ".join(f"{w['kind']}" + (f"@{w['start_step']}" if w['start_step'] else "") for w in ways_))
                     hyp["change"]["do"], hyp["start_step"] = ways_[0]["do"], ways_[0]["start_step"]
@@ -1244,6 +1253,23 @@ class Loop:
             success = bool(res.get("success"))
             self.extend_timeline(fp, r["episode"], last, cont, hyp)
         return success
+
+    def _held(self, hyp: dict, turns: list, ep: Path, until) -> tuple[set, list]:
+        """Turns of `turns` at which the condition under test held, and the reasons for the others: read from the state
+        field when one carries the condition (hyp["reads"]), else judged from the rows (judge.setup_held)."""
+        rd = hyp.get("reads")
+        if rd:
+            f, side, v = rd
+            vals = self.dom.row_values(ep)
+            ok, why = set(), []
+            for t in turns:
+                x = (vals.get(t) or {}).get(f)
+                if isinstance(x, (int, float)) and (x >= v if side == "at_least" else x <= v):
+                    ok.add(t)
+                else:
+                    why.append({"turn": t, "why": f"{f} was {x}, not {side.replace('_', ' ')} {v:g}"})
+            return ok, why[:20]
+        return judge.setup_held(hyp["hypothesis"]["situation"], turns, self.dom.log([(ep, until, None)]), self.events)
 
     def head(self, fp: dict) -> list:
         """The timeline parts up to fp's restart point."""
