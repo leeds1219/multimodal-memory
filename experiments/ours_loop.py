@@ -308,6 +308,20 @@ class Loop:
                         if self.dom.asks_for(t) == item:
                             key = json.dumps({k: v for k, v in t["cmd"].items() if k != "n"}, sort_keys=True)
                             (yes if item in self.dom.turn_gains(t) else no).setdefault(key, []).append(vals.get(t["turn"]) or {})
+                # 12-26 s76b (dark_wear): work no command names (attack on a stone block) had no line here, so "light 15,
+                # nothing" at night and "light 15, cobblestone" by day never stood side by side. The turns the verdict
+                # already read as work on the thing (outcome.first: gain_turns, work_turns_without) go in the same way,
+                # grouped by what the hand held.
+                if not no and not yes:
+                    for r, x in zip(e.get("rollouts") or [], (e.get("outcome") or {}).get("first") or []):
+                        ep = Path(r["episode"])
+                        if not (ep / "vlm" / "turns.jsonl").exists():
+                            continue
+                        vals = self.dom.row_values(ep)
+                        for side, ts_ in ((yes, x.get("gain_turns") or []), (no, x.get("work_turns_without") or [])):
+                            for t_ in ts_:
+                                v_ = vals.get(t_) or {}
+                                side.setdefault(f"work on the thing, hand {v_.get('hand', '?')}", []).append(v_)
                 lines += rows(no, f"experiment {e['k']}, gave nothing: ") + rows(yes, f"experiment {e['k']}, GAVE {item}: ")
         return "\n".join(lines)
 
