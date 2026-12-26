@@ -59,7 +59,7 @@ def plan(hyp: dict, work: str, commands: str, restart: str, steps: set, failed: 
     dropped)."""
     h = hyp["hypothesis"]
     user = tagged(hypothesis=f"situation: {h['situation']}\naction: {h['action']}\nresult: {h['result']}",
-                  work=work or "(the work of the failed attempt, as the hypothesis' action names it)",
+                  work=work or h["action"],  # 12-26 s69: a placeholder here was copied into the do
                   commands=commands, restart=restart, first_way=hyp["change"]["do"],
                   failed="\n".join("- " + f for f in failed) or "none")
     out = ask_json(SYSTEM, user, events, "setup_plan", max_tokens=6000)
