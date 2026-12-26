@@ -1049,14 +1049,14 @@ class Loop:
                 # before the hypothesis was known (12 of them, by what was held and where). Once the condition is
                 # known and a state field carries it, the program reads every save up to the restart point and adds
                 # the ones at which the condition held: the latest two and the one where it was strongest.
-                num_ = lambda line: {k_: float(v_) for k_, v_ in re.findall(r"\b([a-z_]+) (-?\d+(?:\.\d+)?)(?=,|$| )", line.split(", inventory")[0])}  # noqa: E731
+                num_ = lambda line: {k_: float(v_) for k_, v_ in re.findall(r"\b([a-z_]+) (-?\d+(?:\.\d+)?)(?=,|$| )", line.split(", inventory")[0]) if k_ not in ("step", "window", "steps")}  # noqa: E731
                 rd_ = setup_plan.reads(hyp, num_(state.splitlines()[0]), self.events) if state else None
                 if rd_:
                     f_, side_, v_ = rd_
                     ep_ = Path(fp["episode"])
                     fit_ = []
                     for s_ in self.dom.checkpoints(ep_):
-                        if s_ >= fp.get("restart_default", [None, fp["checkpoint_step"]])[1] or (p["until"] and s_ > p["until"]):
+                        if s_ >= ck or s_ < p.get("start_step", 0):
                             continue
                         line_ = self.dom.state_line(ep_, s_, window)
                         x_ = num_(line_).get(f_)
