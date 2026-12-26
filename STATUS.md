@@ -355,6 +355,8 @@
 
 - 12-26 12:45 [30분 점검] 오류 없음. 짧은 시험 `s72`(dark_wear, 프로그램이 조건 성립을 읽음): 가설 "In light at least 12 at a stone block …", e1 — cobblestone 1/3, 나머지 둘은 어두운 곳에서 친 것이라 시험으로 세지 않음 → **Unclear(NOT TESTED), Refuted로 잘못 적히지 않음**, 같은 가설의 다음 방법(save 1824에서 옆의 흙을 파 가까운 돌을 드러냄)으로 e2 중. **`s71` smelter가 rule에 걸림**: iron_00 실패 24,076 step → failure point iron_ingot; 에피소드는 planks 12번·log 3번으로 smelt(밝은 곳 포함) 모두 실패, coal은 안 씀 → e1 "fuel coal"(ground: 그 기록 + 작업 자리에 coal ore가 보임) — 어두운 지하에서 coal로 smelt 0/3 Refuted(불빛 rule도 걸림: **조건 둘이 실제 task에서 겹친 경우**); 이어 "open pair"가 planks로 다시(원래 실패한 작업 — 낭비), e2 중. flint_age e8 "birch log". WALL-E `w2b` iron_00 90분째. `b62`: me sm 10/15·dw 7/12, o1m sm 10/15·dw 8/13.
 
+- 12-26 13:15 [30분 점검] 오류 없음, 다시 건 것 없음. **`s71` smelter iron_00: e4가 비어 있던 조합으로 감** — e1 coal(어두운 곳) Refuted, e2 planks·e3 oak_log("open pair", 원래 실패한 작업의 반복 — 낭비 2번, 14분) Refuted, e4 "inventory holds coal and light is at least 11 → smelt … fuel coal": r2는 task 성공(7,624 step), r3 실패, r1은 crash 뒤 재시도 중. 짧은 시험 `s72`(dark_wear): e1 1/3·e2 0/3 모두 Unclear(NOT TESTED — 밝은 곳에서 돌을 친 rollout이 2개가 안 됨; 틀림으로 적히지 않음), e3 마지막 방법(지상으로 올라가 light 15에서) 중. `s71` flint_age e8 "birch log" Refuted → "together: 5 conditions". dark_wear e2 "biome_temperature"(77분째). WALL-E `w2b` iron_00 2시간째. `b62`: 30분 동안 끝난 것 없음.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
