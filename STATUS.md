@@ -341,6 +341,8 @@
 
 - 12-26 10:15 [30분 점검] 오류 없음, 다시 건 것 없음, 모두 살아 있으나 느림(load 46, GPU 포화). `s71` 우리 방법: flint_age stone_00 실패 14,400 → failure point log 1, e1 "빈손으로 dark oak log" 시작; smelter stone_04는 나무를 찾아 둘러보는 중(692턴, 9,150 step); dark_wear stone_02는 13,000 step째(y 48의 구덩이). 저장된 지식 아직 없음. **WALL-E 2.0 구현 반영**(commit, `memory/walle2_memory.py`, 오프라인 시험 통과; 논문을 따라 작성, knowledge/scene graph 없음) → 짧은 시험 `batch-1226-w2a`: smelter stone_00 + iron_00 학습(GPU 7, store `walle2_w2a_sm`), 22분에 28턴(턴마다 예측 호출이 더해져 느림). `b62`: 30분 동안 끝난 것 없음(여섯 실행 모두 긴 iron/stone task 중).
 
+- 12-26 10:25 [사용자 승인] 서버 부하를 덜려고 **flint_age의 기록 기반 방법 두 실행(`me_b62_fa`, `o1m_b62_fa`)을 잠시 멈춤**(MineEvolve 8개, Optimus-1 memory 10개 에피소드까지 끝남; 결과·store 그대로). 다시 걸 때: `batches/1226-s62`에서 같은 명령(`--method mineevolve --store b62_fa --world cw_flint_age --plan`, `--method optimus1_memory --o1m b62_fa …`) — 끝난 에피소드는 건너뜀.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
