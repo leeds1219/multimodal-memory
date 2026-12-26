@@ -339,6 +339,8 @@
 
 - 12-26 09:45 [30분 점검] 오류 없음, 다시 건 것 없음. GPU 4~7 포화로 느림: `s71` 우리 방법은 30분 동안 끝난 에피소드 없음(smelter stone_04 09:01~, dark_wear stone_02 08:55~, flint_age stone_00 08:45~). `b62`: me sm 10/13·dw 7/11·fa 1/8, o1m sm 10/13·dw 8/12·fa 1/10. WALL-E 2.0 조사 끝: Mars(2D Crafter 계열)용 agent 코드는 공개 저장소에 없음(ALFWorld용만) → 논문과 공개 프롬프트를 따라 구현(MineEvolve와 같은 방식); 정한 것 — 성공/실패는 "명령이 노린 item이 들어왔는가", rule이 쓰는 state는 다른 행과 같은 state 줄(height, light, can_see_sky, 손, inventory). 구현은 빈 시간 작업으로 agent에 맡김(commit은 내가 검토 후).
 
+- 12-26 10:15 [30분 점검] 오류 없음, 다시 건 것 없음, 모두 살아 있으나 느림(load 46, GPU 포화). `s71` 우리 방법: flint_age stone_00 실패 14,400 → failure point log 1, e1 "빈손으로 dark oak log" 시작; smelter stone_04는 나무를 찾아 둘러보는 중(692턴, 9,150 step); dark_wear stone_02는 13,000 step째(y 48의 구덩이). 저장된 지식 아직 없음. **WALL-E 2.0 구현 반영**(commit, `memory/walle2_memory.py`, 오프라인 시험 통과; 논문을 따라 작성, knowledge/scene graph 없음) → 짧은 시험 `batch-1226-w2a`: smelter stone_00 + iron_00 학습(GPU 7, store `walle2_w2a_sm`), 22분에 28턴(턴마다 예측 호출이 더해져 느림). `b62`: 30분 동안 끝난 것 없음(여섯 실행 모두 긴 iron/stone task 중).
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
