@@ -311,6 +311,8 @@
 
 - 12-26 02:50 [30분 점검] **방법 개선**: (a) set-up 계획 단계 수정 둘(작업 명령은 가설이 쓴 그대로; 모든 새 가설에 대해 실행), (b) **각각 Refuted된 조건 둘 이상은 다음 실험에서 함께 만든다**(프로그램이 정함, `loop.together`). 시험 `batch-1226-s64`: 작은 방 — "In light above 0, doing smelt iron_ingot leads to gain iron_ingot" 3/3 vs 0/3 Supported, 11분, task도 성공, Generalized 저장. 화로 world seed 1 — 첫 가설이 light; set-up 계획 "save_holds@14607 / search"; e1은 그 save 자리에서 화로 놓을 자리가 없어 NOT TESTED → 다음 방법(up 5)으로 e2 중. `s62` 우리 방법 학습: smelter 돌 5개 끝(4 성공, stone_04는 나무 못 찾음 → 배울 실패 아님), iron task로 넘어감; flint_age stone_00 실패 14,400 step → loop, failure point wooden_pickaxe, e1이 "light ≥ 12 → stick"(기록의 우연한 차이, stick은 이미 9개 보유) — 판정 지켜봄; dark_wear stone_00 실패 14,400 → loop, failure point stone_shovel. `b62` 기록 기반 방법: sm 7/7, dw 6/6(dark_wear stone_00도 성공), fa 1개 끝(실패) — 오류 없음.
 
+- 12-26 03:15 [30분 점검] 실행 오류 없음, 비용 `s62`+`b62` 합계 $13.05. 우리 방법 학습 `s62`: smelter는 iron_00 첫 에피소드 중(02:31~); flint_age e1("light ≥ 12 → stick") 34분째; dark_wear stone_00의 실패는 rule 이전의 것 — T24에 cobblestone 1을 얻고 구덩이 안에서 craft가 "no room to put the crafting_table down", 이어 `up 4`가 그 cobblestone을 발판으로 써 버림; loop e1은 "cobblestone을 들고 앞이 비어 있으면 craft stone_shovel"을 그 직전 save(1879)에서 시험 중. 구조 정리 시험 `s64b`(화로 world seed 1, 별도 항목): light 가설의 두 방법 모두 NOT TESTED(save 자리에 화로 놓을 곳 없음; up 5는 2칸에서 막힘) → 계획한 방법을 다 써서 다음 후보(height)로 넘어감 — set-up 계획이 방법을 둘만 냄(torch를 만드는 길 없음: 석탄 미보유). `b62`: sm 7/7, dw 6/6, fa 1개 끝(실패), 진행 중.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
