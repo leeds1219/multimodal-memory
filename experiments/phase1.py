@@ -222,11 +222,15 @@ class Phase1:
             if not r.get("success") and r.get("status") == "finished":
                 if self._loop(task, off, res.parent, gpu, port):
                     drop_worlds(res.parent, self._loop_dir(task, off))
+            elif r.get("success") and os.environ.get("MM_LEARN_FROM_SUCCESS") == "1":
+                # 12-26: a step that failed before it worked, in an episode that succeeded, is learned from too
+                if self._loop(task, off, res.parent, gpu, port, hard_won=True):
+                    drop_worlds(res.parent, self._loop_dir(task, off))
             else:
                 drop_worlds(res.parent)
         return r
 
-    def _loop(self, task: str, off: int, ep: Path, gpu: int, port: int) -> str | None:
+    def _loop(self, task: str, off: int, ep: Path, gpu: int, port: int, hard_won: bool = False) -> str | None:
         """Ours: the learning-from-failure loop on the failed episode, with this run's World Knowledge store.
         Returns loop.json's `done` (None if the loop did not finish)."""
         order = self._order(task, off)
@@ -242,7 +246,9 @@ class Phase1:
             cmd.append("--plan")
         if self.a.mock:
             cmd.append("--mock")
-        log(f"[gpu {gpu}] {task} s{off} loop start")
+        if hard_won:
+            cmd.append("--hard-won")
+        log(f"[gpu {gpu}] {task} s{off} loop start" + (" (succeeded episode)" if hard_won else ""))
         with open(RUN_DATA / "logs" / f"phase1_{self.a.store}" / f"{order}.loop.log", "w") as f:
             rc = subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT).returncode
         st = self._loop_dir(task, off) / "loop.json"

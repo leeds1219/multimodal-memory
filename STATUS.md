@@ -315,6 +315,8 @@
 
 - 12-26 03:45 [30분 점검] **방법 개선(사용자 지적: 프롬프트가 후보를 좁게 한정)**: 후보의 종류를 한정하지 않음 — (a) 같은 작업 + 조건, (b) 그 item을 얻는 다른 작업, (c) 그 item의 목적에 이르는 다른 길; `<differences>`의 첫 차이를 반드시 넣으라는 강제와 "차이가 보인 다른 item에 대한 가설" 강제를 뺌(이미 충분히 가진 item은 제외). **failure point = 한 번도 못 얻은 첫 milestone**(다음 milestone을 얻었으면 지난 것으로)으로 고침: flint_age 에피소드에서 wooden_pickaxe → log. tag `batch-1226-s65`, flint_age 끝난 첫 에피소드에서 loop만(`wk_s65_fa`, GPU 7): failure point log 1, e1 "With hand air facing a dark oak log, doing attack …"(손에 든 것을 바꿈) 도는 중. 옛 코드의 flint_age 학습(`s62_fa`)과 `s64b`는 멈춤. `s62` dark_wear stone_00: "cobblestone을 들고 앞이 비어 있으면 craft stone_shovel" 3/3 Supported, task 성공, $5.97, store `wk_s62_dw`에 저장 → 다음 task로. `s62` smelter: **iron_00이 기억 없이 성공(12,604 step)** — 이 seed에서는 rule에 안 걸림, loop 없음 → iron_02로. `b62`: sm 7/7, dw me 6/6·o1m 6/7, fa 1/3씩. 오류 없음.
 
+- 12-26 04:25 [30분 점검] 오류 없음. **방법 개선: 성공한 에피소드에서도 배움**(`ours_loop.py --hard-won`, phase1은 `MM_LEARN_FROM_SUCCESS=1`일 때): 같은 작업이 `loop.hard_won_min`(2)번 이상 결과 없이 끝난 뒤에 그 item이 들어온 step이 있으면, 에피소드를 그 gain 직전까지만 읽어 failure point로 삼고 gain은 비교 대상이 됨. 계기: `s62` smelter iron_00이 지하에서 smelt 2번 실패 후 지상에서 성공(12,604 step) — task 성공이라 loop가 안 돌았음. 시험: tag `batch-1226-s66`, 그 에피소드에서 loop만(`wk_s66_sm`, GPU 5). `s65` flint_age loop: e1("빈손으로 log") 45분째 진행. `s62`: smelter iron_02 중, dark_wear stone_02 중. `b62`: me sm 7/8·dw 6/7·fa 1/3, o1m sm 7/7·dw 7/9·fa 1/4.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).

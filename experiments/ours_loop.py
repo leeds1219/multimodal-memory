@@ -95,7 +95,7 @@ class Loop:
         self.st = json.loads(self.state_f.read_text()) if self.state_f.exists() else {
             "source": str(self.src), "task": self.task, "seed": self.seed, "settings": dict(L), "done": None,
             "milestones": None, "milestones_wk": None,
-            "timeline": [{"episode": str(self.src), "until": None, "marker": None, "start_ckpt": "", "start_step": 0}],
+            "timeline": [{"episode": str(self.src), "until": self.hard_won(a), "marker": None, "start_ckpt": "", "start_step": 0}],
             "failure_points": [], "experiments": []}
         self.events = []
 
@@ -1245,9 +1245,39 @@ class Loop:
              "start_ckpt": str(Path(rollout) / "ckpt" / f"s{last:06d}.zip"), "start_step": last}]
 
     # ---------------------------------------------------------------- the attempt
+    def hard_won(self, a) -> int | None:
+        """12-26, --hard-won (an episode that succeeded): the step the episode is read up to, or None. smelter s0 failed
+        the smelt twice underground, then did it at the surface and finished; the loop only read failed episodes, so
+        nothing was learned and the next task meets the rule by chance again. A step whose work gave nothing at least
+        loop.hard_won_min times before it gave the item is a failure like the others: the episode is read up to the
+        turn before that gain (the first such step), and the gain itself is in the pool as the comparison."""
+        self.hard = None
+        if not getattr(a, "hard_won", False):
+            return None
+        failed = Counter()
+        for t in self.dom.turns(self.src):
+            it = self.dom.asks_for(t)
+            if not it:
+                continue
+            if it in self.dom.turn_gains(t):
+                if failed[it] >= L.get("hard_won_min", 2):
+                    self.hard = (it, failed[it], t["t0"])
+                    return t["t0"]
+                failed[it] = 0
+            else:
+                failed[it] += 1
+        self.hard = ()
+        return None
+
     def run(self):
         if self.st["done"]:
             return
+        if getattr(self, "hard", None) == ():
+            self.st["done"] = "no step that failed before it worked: nothing to learn from"
+            self.save()
+            return
+        if getattr(self, "hard", None):
+            log(f"  succeeded episode read up to step {self.hard[2]}: {self.hard[0]} was worked for {self.hard[1]} times without gain before it came")
         while len(self.st["experiments"]) < L["max_experiments"]:
             if not self.ensure_milestones():
                 self.st["done"] = "milestones unparsable"
@@ -1295,6 +1325,7 @@ def main() -> int:
     ap.add_argument("--gpu", type=int, required=True)
     ap.add_argument("--port", type=int, required=True)
     ap.add_argument("--plan", action="store_true", help="loop episodes from the beginning plan first (from a save: its plan)")
+    ap.add_argument("--hard-won", action="store_true", help="the episode succeeded: learn at a step that failed before it worked")
     ap.add_argument("--success-pool", default=None, help="file of episode dirs the <gains> rows come from")
     ap.add_argument("--milestones", choices=["decide", "target"], default="decide",
                     help="decide: the Designer decides them (long tasks); target: the task spec's target only (short tasks)")
