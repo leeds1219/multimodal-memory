@@ -36,6 +36,11 @@ List every way, each of one kind, in this order of kinds:
 1. "save_holds": start from a listed save at which the condition already held where the agent stood (its line shows
    it), with the thing of the work near (the line says where it was next worked on). The do is then only the work.
 2. "held": at the restart point, bring the condition about with something the agent holds there.
+2b. "save_then_thing": start from a listed save at which the condition held where the agent stood but the thing of the
+   work was not near (12-26: a save in light 12 with the pickaxe in hand was passed over because the stone was first
+   worked on much later, and the only way given was a climb that could not be done). The do gets to such a thing
+   from there while the condition keeps holding (the nearest one in that place, uncovered or reached the short way),
+   then does the work.
 3. "save_has": start from a listed save at which the agent held what the set-up needs and does not hold now.
 4. "make": at the restart point, make what is needed from what is held, then bring the condition about.
 5. "search": go where the condition holds, or get something that neither the rows nor a listed save show to be in
@@ -48,7 +53,7 @@ way. The set-up never uses up what the work needs: count it, and get more first 
 condition under test is made different; the work stays as <work>.
 
 Output, JSON only:
-{"ways": [{"kind": "save_holds|held|save_has|make|search", "start_step": <step of the listed save, or null for the
+{"ways": [{"kind": "save_holds|held|save_then_thing|save_has|make|search", "start_step": <step of the listed save, or null for the
 restart point>, "do": "<the commands of the set-up in order, then the work>", "why": "<what in the input shows this way
 is open, a few words>"}]}"""
 
@@ -63,13 +68,13 @@ def plan(hyp: dict, work: str, commands: str, restart: str, steps: set, failed: 
                   commands=commands, restart=restart, first_way=hyp["change"]["do"],
                   failed="\n".join("- " + f for f in failed) or "none")
     out = ask_json(SYSTEM, user, events, "setup_plan", max_tokens=6000)
-    order = {"save_holds": 0, "held": 1, "save_has": 2, "make": 3, "search": 4}
+    order = {"save_holds": 0, "held": 1, "save_then_thing": 2, "save_has": 3, "make": 4, "search": 5}
     ways = []
     for w in (out or {}).get("ways") or []:
         if not (isinstance(w, dict) and isinstance(w.get("do"), str) and w["do"].strip() and w.get("kind") in order):
             continue
         s = w.get("start_step") if isinstance(w.get("start_step"), int) and w.get("start_step") in steps else None
-        if w["kind"] in ("save_holds", "save_has") and s is None:
+        if w["kind"] in ("save_holds", "save_has", "save_then_thing") and s is None:
             continue  # a way that names a save must name a listed one
         ways.append({"kind": w["kind"], "start_step": s, "do": w["do"].strip(), "why": str(w.get("why") or "")[:200]})
     ways.sort(key=lambda w: order[w["kind"]])  # the order of kinds is kept by the program, not by the answer
