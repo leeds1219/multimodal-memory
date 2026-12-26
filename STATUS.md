@@ -335,6 +335,8 @@
 
 - 12-26 08:45 [30분 점검] **짧은 시험 `s70` 통과(dark_wear)**: set-up 계획 "save_then_thing@1080 / search" → light 12에 wooden_pickaxe를 든 save에서 시작; e1 "In light at least 11, mining a gray stone block with a wooden pickaxe leads to gain cobblestone" 3/3(다른 쪽은 실패한 에피소드의 56턴) Supported, 20분, task도 성공; Generalized "Cobblestone is gained follows when an ambient light level of at least 11 holds in the player's immediate surroundings"; store `batches/1226-s70/run_data/memory/wk_s70_dw.json`. 사용자 말(가설에 맞는 시점으로 돌아가기)은 제안이었음 → 넣은 코드(`loop.saves_by_condition`)는 꺼 둠, 필요가 보이면 켬. **세 world 학습을 다시 검**: tag `batch-1226-s71`(오늘의 수정 전부), 같은 7 task, seed 0, `MM_LEARN_FROM_SUCCESS=1`, store `wk_s71_{sm,fa,dw}`. `b62`: me sm 10/12·dw 7/11·fa 1/7, o1m sm 10/13·dw 8/11·fa 1/9, 오류 없음. GPU 4~7 사용률 98~99%.
 
+- 12-26 09:15 [30분 점검] 오류 없음, 다시 건 것 없음. `s71` 우리 방법 학습: smelter stone_00·02 성공(배울 단계 없음), stone_04 중; dark_wear stone_00 성공 2017 step(이번엔 지표의 밝은 stone — rule에 안 걸림), stone_02 중; flint_age stone_00 첫 에피소드 중. 저장된 지식 아직 없음. `b62`: me sm 10/13·dw 7/11·fa 1/7, o1m sm 10/13·dw 8/12·fa 1/10. 빈 시간 작업: WALL-E 2.0 구현 범위 조사(agent).
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
