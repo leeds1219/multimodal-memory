@@ -323,6 +323,8 @@
 
 - 12-26 05:45 [30분 점검] 오류 없음. `s68` 우리 방법 학습: smelter stone_00 성공(배울 단계 없음), stone_02 성공 4324 step → 성공한 에피소드에서 배우기가 stone_axe에서 열림(craft가 "no room to put the crafting_table down", "missing material"로 2번 실패 뒤 성공) — 메시지가 원인을 말하는 실패라 실험할 것이 아님 → **고침(다음 batch부터): 메시지가 원인을 이름하는 실패(`dom.explained`)는 세지 않음**; 지금 실행은 그대로 둠(긴 실행은 무의미해지는 문제가 아니면 다시 걸지 않음). flint_age·dark_wear는 첫 task 중. `b62`: me sm 9/10·dw 6/7·fa 1/5, o1m sm 9/10·dw 8/10·fa 1/6; sm·dw는 iron_00 중.
 
+- 12-26 06:15 [30분 점검] 오류 없음. `s68` 우리 방법 학습 — smelter: 돌 task 4개 끝(stone_00·02·06 성공, stone_04는 나무 못 찾음 960 step → 배울 실패 아님), stone_02의 성공 에피소드에서 "앞 칸이 비어 있으면 craft stone_axe" 3/3 Supported(15분, $1.50) + Generalized "Crafting a tool follows when an unobstructed, open block space holds directly in front of the agent at foot level" 저장(`wk_s68_sm`); stone_08 중, 그 뒤 iron 2개. flint_age·dark_wear: 첫 task(05:16~) 아직 중. `b62`: **Optimus-1 memory가 smelter iron_00에서 24,000 step 실패**($2.78); me sm 9/10(iron_00 중)·dw 6/8·fa 1/5, o1m sm 9/11·dw 8/10·fa 1/6.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
