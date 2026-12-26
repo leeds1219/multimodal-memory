@@ -1050,7 +1050,7 @@ class Loop:
                 # known and a state field carries it, the program reads every save up to the restart point and adds
                 # the ones at which the condition held: the latest two and the one where it was strongest.
                 num_ = lambda line: {k_: float(v_) for k_, v_ in re.findall(r"\b([a-z_]+) (-?\d+(?:\.\d+)?)(?=,|$| )", line.split(", inventory")[0]) if k_ not in ("step", "window", "steps")}  # noqa: E731
-                rd_ = setup_plan.reads(hyp, num_(state.splitlines()[0]), self.events) if state else None
+                rd_ = setup_plan.reads(hyp, num_(state.splitlines()[0]), self.events) if state and L.get("saves_by_condition") else None  # off unless set: no run has shown it is needed yet
                 if rd_:
                     f_, side_, v_ = rd_
                     ep_ = Path(fp["episode"])
