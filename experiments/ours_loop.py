@@ -756,6 +756,11 @@ class Loop:
                     with open(self.a.success_pool, "a") as f:
                         f.write(f"{ep}\n")
                 return ep, res
+        if L.get("crash_as_no_result") and res.get("steps") is None:
+            # 12-26 s74: 18 rollouts in a row died before their first step (CUDA out of memory on a full GPU) and
+            # were counted as rollouts without the result; the loop went on to other hypotheses on no evidence. A
+            # rollout that never played a step is a failure of the machine, not of the hypothesis: the loop stops.
+            raise RuntimeError(f"episode {name} crashed 3 times before its first step (see its server.log)")
         if L.get("crash_as_no_result"):
             # 12-22: a rollout that ends the same way three times (the environment reported the episode over at step
             # 183: the agent died) is a rollout without the result, not a reason to lose the whole experiment
