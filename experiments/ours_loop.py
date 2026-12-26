@@ -1103,6 +1103,17 @@ class Loop:
             hyp["milestone"] = [m.group(1), self.dom.count_at(Path(fp["episode"]), ck, m.group(1)) + 1]
             log(f"  result checked on {hyp['milestone'][0]} {hyp['milestone'][1]}, the item the difference was seen on")
         log(f"  e{k} at {item} {fp['milestone'][1]}: {hyp['statement'][:120]}")
+        # 12-26 s72 (dark_wear): three ways in a row started in light 12 and the rollouts walked into the dark to find
+        # stone: "not tested" three times. The condition the program reads at each turn of work is also given to the
+        # rollout, as something to keep while it works, with the field of the state line that shows it.
+        KEEP = "Keep this while you do the work: "
+        if hyp.get("reads") and KEEP not in hyp["change"]["do"]:
+            f_, side_, v_ = hyp["reads"]
+            f_ = {"height": "y"}.get(f_, f_)
+            hyp["change"]["do"] = hyp["change"]["do"].rstrip() + (
+                f"\n{KEEP}the state line must show {f_} {side_.replace('_', ' ')} {v_:g} at the turn you work on the thing. "
+                f"Read {f_} before each turn of that work. Where it does not hold, do not do the work: bring the condition "
+                f"about there first, or go to another place where the thing is and the condition holds.")
         exp_f = self.dir / f"e{k}_experiment.json"
         exp_f.write_text(json.dumps({"hypothesis": {"change": hyp["change"], "plan": hyp["plan"]},
                                      "knowledge": wk.supported(self.knowledge()),
