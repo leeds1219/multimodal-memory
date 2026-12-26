@@ -153,7 +153,7 @@ def cut_store(a) -> tuple[str, str]:
             shutil.copytree(snap, dst)
             (dst / "store.lock").touch()
     else:  # mineevolve, ours: one file
-        dst = RUN_DATA / "memory" / f"{'wk' if a.method == 'ours' else 'me'}_{name}.json"
+        dst = RUN_DATA / "memory" / f"{'wk' if a.method == 'ours' else 'walle2' if a.method == 'walle2' else 'me'}_{name}.json"
         if not dst.exists():
             shutil.copy2(next(snap.glob("*.json")), dst)
     return name, str(snap)
@@ -182,7 +182,7 @@ def main() -> int:
         a.cut_store, a.memory = cut_store(a)
         a.run = a.cut_store + world_tag + ("_mock" if a.mock else "")
         cond = Condition(a.method, a.world, a.save, a.cut_store if a.method == "ours" else None, a.plan,
-                         a.cut_store if a.method == "mineevolve" else None,
+                         a.cut_store if a.method in ("mineevolve", "walle2") else None,
                          a.cut_store if a.method == "optimus1_memory" else None, a.method != "ours")
     else:
         a.memory, a.run = None, a.method + world_tag + ("_mock" if a.mock else "")

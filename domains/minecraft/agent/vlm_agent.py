@@ -11,6 +11,7 @@ What an experiment adds (environment variables set from the variant tokens by ex
   OPTIMUS_VLM_OREHINT=1       the hidden ore rule in the prompt (GT World Rule)
   OPTIMUS_VLM_PLAN=1          initial planning: sub-goals written before the first turn (agent/planner.py)
   OPTIMUS_VLM_ME              MineEvolve memory (memory/mineevolve_memory.py)
+  OPTIMUS_VLM_W2              WALL-E 2.0 world model + code rules (memory/walle2_memory.py); _FROZEN=1: read only
   OPTIMUS_VLM_O1M             Optimus-1 memory, HDKG + AMEP (memory/optimus1_memory.py); _FROZEN=1: read only
   OPTIMUS_VLM_WK              verified World Knowledge in the prompt (executor/extras.py)
   OPTIMUS_EXPERIMENT          an experiment of experiments/ours_loop.py: the change to try (executor/extras.py)
@@ -42,6 +43,7 @@ import optimus1_memory
 import planner
 import prompts as P
 import save
+import walle2_memory
 import world_knowledge
 from controller import Controller
 from hyperparams import HP
@@ -239,6 +241,11 @@ def run_task(cfg, env, obs, instruction, mon, ep: Path, logger, target: str | No
         ctx = context()
         o1m = opts["o1m"] = optimus1_memory.Optimus1Memory(os.environ["OPTIMUS_VLM_O1M"], instruction, task_id, target,
                                                            ctx.get("seed"), ctx.get("order_id", ""))
+    w2 = None
+    if os.environ.get("OPTIMUS_VLM_W2"):  # WALL-E 2.0: its rules as of now; the store is written at the episode's end only
+        from client import context
+        ctx = context()
+        w2 = walle2_memory.WallE2(os.environ["OPTIMUS_VLM_W2"], instruction, task_id, ctx.get("seed"), ctx.get("order_id", ""))
     client = LLMClient()
     history, n, t0 = [], 0, time.time()
     step0 = int(side["step"]) if side else 0  # episode step of the save this episode starts from
@@ -265,7 +272,14 @@ def run_task(cfg, env, obs, instruction, mon, ep: Path, logger, target: str | No
                     break
                 n += 1
                 s0, t_start, inv0 = dict(agent.prev), agent.t, inv_counts(agent.obs)
+                w2_views = (list(agent.views), agent.last_view) if w2 is not None else None  # what this turn's ask shows
                 cmd, thought, raw = agent.ask(client, history, n)
+                if w2 is not None:  # predict before running; on a predicted failure ask again with the feedback
+                    def w2_reask(note):
+                        agent.views, agent.last_view = list(w2_views[0]), w2_views[1]
+                        return agent.ask(client, history + [note], n)
+                    cmd, thought, raw = w2.decide(cmd, thought, raw, walle2_memory.state_of(agent.prev, agent.obs, inv0),
+                                                  n, w2_reask)
                 if me is not None:
                     frame = jpeg(agent.obs["pov"], (448, 252), 70)
                     me.before_turn(subgoal_of(raw), n, agent.prev, inv0, agent.t)
@@ -286,7 +300,8 @@ def run_task(cfg, env, obs, instruction, mon, ep: Path, logger, target: str | No
                 history.append(f"{n}. {json.dumps(cmd)} -> {outcome}, {agent.t - t_start} steps; {eff}")
                 tf.write(json.dumps({"turn": n, "t0": step0 + t_start, "t1": step0 + agent.t, "cmd": cmd, "thought": thought,
                                      "outcome": outcome, "effect": eff, "raw": raw[:600],
-                                     **({"subgoal": planner.current(opts["plan"], opts["plan_reached"])} if opts["plan"] else {})})
+                                     **({"subgoal": planner.current(opts["plan"], opts["plan_reached"])} if opts["plan"] else {}),
+                                     **({"walle2": w2.turn_note()} if w2 is not None else {})})
                          + "\n")
                 tf.flush()
                 if me is not None:
@@ -297,6 +312,8 @@ def run_task(cfg, env, obs, instruction, mon, ep: Path, logger, target: str | No
                                   agent.prev, inv1, agent.t, any(r.get("died") for r in seg), failed)
                 if o1m is not None:
                     o1m.after_turn(cmd, outcome, inv0, inv1)
+                if w2 is not None:  # the real result against the prediction
+                    w2.after_turn(n, cmd, outcome, inv0, inv1, step0 + t_start, step0 + agent.t)
                 agent.guard_turn(t_start, s0, inv0, inv1)
                 if next_save is not None and step0 + agent.t >= next_save and not agent.over():
                     sv = {"turn": n, "history": history, "start": agent.start, "pos": agent.prev["pos"],
@@ -318,6 +335,11 @@ def run_task(cfg, env, obs, instruction, mon, ep: Path, logger, target: str | No
         with open(out / "mineevolve.jsonl", "w") as f:
             for e in me.events:
                 f.write(json.dumps(e) + "\n")
+    if w2 is not None:  # learning + pruning (not when frozen); a crashed attempt never gets here, so it writes nothing
+        w2.finish()
+        with open(out / "walle2.jsonl", "w") as f:
+            for e in w2.events:
+                f.write(json.dumps(e) + "\n")
     if o1m is not None:  # written after the episode; a crashed attempt never gets here, so it writes nothing
         o1m.finish(agent.result == "success", agent.prev, inv_counts(agent.obs), agent.t)
         with open(out / "optimus1_memory.jsonl", "w") as f:
@@ -338,6 +360,8 @@ def run_task(cfg, env, obs, instruction, mon, ep: Path, logger, target: str | No
                               "accepted": sum(r["accepted"] for e in ev if e["ev"] == "ingest" for r in e["report"]),
                               "rejected": sum(not r["accepted"] for e in ev if e["ev"] == "ingest" for r in e["report"]),
                               "frozen": me.frozen}
+    if w2 is not None:
+        summ["walle2"] = w2.summary()
     if o1m is not None:
         ev = o1m.events
         summ["optimus1_memory"] = {"experiences": sum(e["ev"] == "experience" for e in ev),

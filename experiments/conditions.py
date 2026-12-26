@@ -26,6 +26,7 @@ METHODS = {
     "baseline_qwen": {"switches": VLM, "llm": "qwen"},  # Baseline agent, local Qwen via vLLM (configs/llm_qwen.yaml)
     "mineevolve": {"switches": VLM, "mineevolve": "mineevolve"},  # store run_data/memory/me_mineevolve.json
     "mineevolve_ours": {"switches": VLM, "mineevolve": "mineevolve"},  # MineEvolve skills/remedies + Ours World Knowledge
+    "walle2": {"switches": VLM, "walle2": "walle2"},  # WALL-E 2.0 (memory/walle2_memory.py); store run_data/memory/walle2_<name>.json
     "optimus1_memory": {"switches": VLM},  # + the store run_data/memory/o1m_<name>/, Condition(o1m=..., frozen=...)
     "gt_recipe": {"switches": VLM + [("OPTIMUS_VLM_RECIPES", "fixed")]},
     "gt_world_rule": {"switches": VLM + [("OPTIMUS_VLM_OREHINT", "1")]},  # the rule in short
@@ -83,7 +84,7 @@ class Condition:
             raise ValueError("--plan needs a method run by the Baseline agent")
         if (self.method in ("ours", "mineevolve_ours")) != bool(self.knowledge):
             raise ValueError("methods 'ours' and 'mineevolve_ours' need --knowledge, and only they take one")
-        if self.store and not METHODS[self.method].get("mineevolve"):
+        if self.store and not (METHODS[self.method].get("mineevolve") or METHODS[self.method].get("walle2")):
             raise ValueError("--store is for method 'mineevolve' only")
         if (self.method == "optimus1_memory") != bool(self.o1m) or (self.frozen and not (self.o1m or self.store)):
             raise ValueError("method 'optimus1_memory' needs --o1m, and only it takes --o1m; --frozen needs --o1m or --store")
@@ -95,6 +96,7 @@ class Condition:
                   f"mineevolve_{self.store}_ours_{self.knowledge}" + ("_frozen" if self.frozen else "")
                   if self.method == "mineevolve_ours" else
                   f"optimus1_memory_{self.o1m}" + ("_frozen" if self.frozen else "") if self.o1m else
+                  f"walle2_{self.store}" + ("_frozen" if self.frozen else "") if self.store and self.method == "walle2" else
                   f"mineevolve_{self.store}" + ("_frozen" if self.frozen else "") if self.store else
                   self.method) + ("_plan" if self.plan else "")
         world = self.world + (f"_save{self.save_every}" if self.save_every else "")
@@ -119,6 +121,10 @@ class Condition:
             out["OPTIMUS_VLM_ME"] = str(runs_root / "memory" / f"me_{self.store or a['mineevolve']}.json")
             if self.frozen:
                 out["OPTIMUS_VLM_ME_FROZEN"] = "1"
+        if a.get("walle2"):
+            out["OPTIMUS_VLM_W2"] = str(runs_root / "memory" / f"walle2_{self.store or a['walle2']}.json")
+            if self.frozen:
+                out["OPTIMUS_VLM_W2_FROZEN"] = "1"
         if self.save_every:
             out["OPTIMUS_CKPT_EVERY"] = str(self.save_every)
             out["OPTIMUS_SAVEALL_JAR"] = str(runs_root / "infra" / "mcprec-6.13-saveall.jar")

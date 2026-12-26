@@ -50,6 +50,7 @@ PY = paths.PYTHON
 SPLIT = Path(os.environ.get("PHASE_SPLIT") or REPRO / "configs" / "suites" / "optimus1" / "phase_split.yaml")  # PHASE_SPLIT: another split (custom-world pilots)
 STORES = {"mineevolve": ("--store", "OPTIMUS_VLM_ME"),  # method -> its store option and the variable naming the store
           "optimus1_memory": ("--o1m", "OPTIMUS_VLM_O1M"), "ours": ("--knowledge", "OPTIMUS_VLM_WK"),
+          "walle2": ("--store", "OPTIMUS_VLM_W2"),  # WALL-E 2.0: run_data/memory/walle2_<name>.json
           "mineevolve_ours": ("--store", "OPTIMUS_VLM_ME")}  # + its World Knowledge store (--knowledge)
 LOOP = ("ours", "mineevolve_ours")  # methods whose failed episodes get the learning-from-failure loop
 DONE = {"finished", "anomaly", "crashed_final"}
@@ -326,7 +327,7 @@ def main() -> int:
         ap.error("mineevolve_ours needs --store (MineEvolve) and --knowledge (World Knowledge)")
     a.store = a.store or a.o1m or a.knowledge  # the run's store name, also used for the orders and the state file
     cond = Condition(a.method, a.world, a.save, a.knowledge, a.plan,
-                     a.store if a.method in ("mineevolve", "mineevolve_ours") else None, a.o1m)
+                     a.store if a.method in ("mineevolve", "mineevolve_ours", "walle2") else None, a.o1m)
     if a.report:
         print(json.dumps(Phase1(a, cond).measures(), indent=1))
         return 0
