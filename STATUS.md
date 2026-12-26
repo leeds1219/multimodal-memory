@@ -365,6 +365,8 @@
 
 - 12-26 15:15 [30분 점검] 오류 없음, 다시 건 것 없음. 짧은 시험 둘 다 아직 결론 없음: `s74`(smelter, 해 본 조합의 표) e1 "coal" Unclear(NOT TESTED: rollout이 coal로 smelt하는 데까지 못 감) → e2 같은 가설 다시; `s73`(dark_wear) e3 "height at least 53" Refuted 0/3(틀린 원인이 rule로 적히지 않음) → e4 "height + 윗면"(빛으로 가지 않음). `s71` smelter iron_02 100분째(진행 중). WALL-E 2.0: `w2f_sm` 5/5, `w2f_dw` 5/5(wooden 끝, stone 시작). `b62`: me sm 10/17·dw 7/13, o1m sm 11/16·dw 8/14.
 
+- 12-26 15:50 [30분 점검] **죽은 실행 찾음**: 짧은 시험 `s74`(GPU 6)의 e1·e2 rollout 18번이 모두 `CUDA out of memory`로 죽음(GPU 6 메모리 88/98 GiB — 다른 사용자 + 내 `w2f_sm`); loop는 이를 "NOT TESTED"로 세고 넘어가 e3 "fuel wooden_pickaxe"까지 감 → 시험으로 쓸 수 없음, 멈춤(결과 보존). `s73`(dark_wear, GPU 5)은 e4 "height + 윗면"으로 빛에 가지 않아 멈추고 그 자리(GPU 5, 18 GiB 여유)에 `s74b`로 같은 시험을 다시 검(`wk_s74b_sm`). 남길 것: rollout이 모두 crash하면 가설을 넘기지 말고 loop가 멈춰 알려야 함. `s71` smelter iron_02 130분째. WALL-E 2.0: `w2f_sm` 6/6, `w2f_dw` 6/6. `b62`: me sm 10/17·dw 7/14, o1m sm 11/16·dw 8/14.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
