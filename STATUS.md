@@ -377,6 +377,8 @@
 
 - 12-26 18:15 [30분 점검] 오류 없음. `s75` 우리 방법(새 코드): smelter stone_00·stone_02 성공(배울 단계 없음), stone_04 중; dark_wear stone_00 30분째. `b62`: me sm 10/18·dw 7/15, o1m sm 12/18·dw 8/16. 방법 변경(아직 실행에 안 들어감, dev에 commit): 가설이 ground "nothing"으로 골라졌는데 weighed 목록에 근거 있는 후보가 있으면 프로그램이 한 번 다시 물어 근거 있는 후보를 먼저 시험하게 함(`designer/hypothesis.py`; `s73` dark_wear에서 "light 0" 후보를 네 번 지나친 문제).
 
+- 12-26 18:45 [30분 점검] 오류 없음, 다시 건 것 없음. 짧은 시험 `s76`(dark_wear stone_02 실패 에피소드, 근거 있는 후보 먼저): 첫 가설이 "In light at least 12 at a stone block, doing keys attack on a stone block leads to gain cobblestone"(프로그램이 light ≥12를 읽음), 계획 "save_then_thing@1824", e1 중(rollout 1개는 crash 뒤 재시도). `s75` 우리 방법: smelter stone_04 40분째, dark_wear stone_00 58분째. `b62`: 30분 동안 끝난 것 없음(me sm 10/18·dw 7/15, o1m sm 12/18·dw 8/16).
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
