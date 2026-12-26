@@ -345,6 +345,8 @@
 
 - 12-26 10:30 [확인 필요, 내 실수] `b62`에서 MineEvolve와 Optimus-1 memory에 **같은 store 이름**(`b62_sm`/`b62_fa`/`b62_dw`)을 줌 → 두 방법이 `run_data/state/phase1_<store>.json`(measures, ledger)과 `logs/phase1_<store>/<order>.log`를 함께 씀(서로 덮어씀). 에피소드 결과(`results/<condition>/…`)와 memory store(`me_*.json`, `o1m_*/`)는 condition별로 따로라 온전함. 영향: 그 state 파일의 집계·ledger는 믿을 수 없음(집계는 results에서 다시 셈), phase2의 `--cut N`(중간 snapshot)은 이 실행들에 쓰지 않음. 앞으로 방법마다 store 이름을 다르게 줌.
 
+- 12-26 10:50 [30분 점검] 부하 조금 내림(load 41). `s71` 우리 방법: dark_wear stone_02 실패 14,400 → failure point cobblestone 3, set-up 계획 "save_then_thing@1824 / @2019 / @2224 / search"(light 12이던 save들), e1 진행 중; smelter stone_04는 12,015 step에 실패(나무 못 찾음, 배울 실패 아님, $3.85) → stone_06; flint_age는 e1 "빈손" 뒤 e2 "옆에 poppy를 놓음" Refuted, e3 그 둘을 함께(근거 없는 조합이 또 나옴 — 가설이 스스로 ground를 적어 내 거름이 안 됨). **WALL-E 2.0 짧은 시험 `w2a`에서 문제**: world model(LLM)이 명령의 뜻을 몰라 `craft wooden_pickaxe`를 "작업대를 먼저 놓아야 함"으로 66턴 중 39번 막음(craft 명령은 작업대를 스스로 놓음) → world model과 rule 추출 프롬프트에 agent가 받는 명령 설명을 넣음; `w2a` 멈추고 `batch-1226-w2b`로 다시(GPU 6, store `walle2_w2b_sm`). `b62`(sm·dw 네 실행): 30분 동안 끝난 것 없음, 긴 iron task 중.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
