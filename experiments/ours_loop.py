@@ -1079,6 +1079,35 @@ class Loop:
                     f"together: one situation in which up to {L.get('together_max', 3)} of them hold at once (those the rows and "
                     "frames ground best, and that can hold at the same time), the same work. Do not propose another candidate.")
                 log(f"  together: {len(sits)} conditions that were Refuted alone")
+        # 12-26 (user): "if it ever worked, even by chance, start from there; if it never did, change the failure — people
+        # do the same". s77 smelter: the smelt failed 17 times in the episode and worked in 5 of 6 rollouts whatever the
+        # experiment set up; "what to add to the failure" had no answer, "what to take away from the success" has.
+        # When a rollout at this failure point gave the item, the next experiment starts from that rollout's save
+        # just before the turn that gave it: first side the same work again (nothing changed), other side one thing
+        # that held there taken away, then the same work.
+        succ = self.success_at(fp) if not hyp and L.get("from_success", True) and fp.get("from_success_n", 0) < L.get("from_success_max", 3) else None
+        if succ:
+            fp["from_success_n"] = fp.get("from_success_n", 0) + 1
+            fp["restart_default"] = [fp["checkpoint"], fp["checkpoint_step"]]
+            fp["checkpoint"], fp["checkpoint_step"] = succ["ckpt"], succ["step"]
+            ck = succ["step"]
+            window = min(L["window_steps"], max(1, self.horizon - ck)) if self.horizon else L["window_steps"]
+            two = bool(L.get("other_side"))
+            diff_txt = (diff_txt + "\n" if diff_txt else "") + succ["diff"]
+            avoid = (avoid + "\n\n" if avoid else "") + (
+                f"The next experiment is set, and it starts from a success, not from the failure. In rollout {succ['name']} the "
+                f"work gave {item} at T{succ['turn']}. The experiment starts from that rollout's save at step {succ['step']}, just "
+                f"before that turn (NOT from the restart point above), with everything as it was there:\n{succ['rows']}\n"
+                "Values the program read at the turn that gave the item, and at the turns of the failed attempt that did the "
+                f"same work and gave nothing:\n{succ['diff']}\n"
+                "Write the hypothesis for ONE thing that held at the turn that gave the item and did not hold at the failed "
+                "turns (a value above, what the frames or rows show of the place, what the command was given): 'where <that "
+                "one thing> holds, <the work> leads to gain " + item + "'. change.do: only the commands of the rows above that "
+                "did the work, unchanged, so that the item comes in again. other_side.change.do: from the same save, the "
+                "fewest commands that take that one thing away and leave the rest as it is (block it, cover it, move the one "
+                "step that loses it, give the command the other value), then the same work commands; there the item must not "
+                "come in. Things already taken away in <record> without losing the item are not proposed again.")
+            log(f"  from a success: {succ['name']} T{succ['turn']}, save at step {succ['step']}; one thing is taken away on the other side")
         for _try in range(0 if hyp else 3 if (banned or (len(run_) >= 2 and earlier and not L.get("setup_plan"))) else 1):
             hyp = self._propose(fp, state + ("\n\n" + avoid if avoid else ""), log_text, gains_txt, diff_txt, two)
             if hyp:
@@ -1092,7 +1121,7 @@ class Loop:
             return False
         if "other_ways" in hyp:  # a new proposal: its other ways wait for an experiment that tests nothing
             fp["ways_left"], fp["ways_of"] = list(hyp.pop("other_ways") or []), json.loads(json.dumps(hyp))
-            if L.get("setup_plan"):
+            if L.get("setup_plan") and not succ:  # from a success: the start and the commands are set, no plan of ways
                 # 12-26: what is tested and how it is brought about are two steps (designer/setup_plan.py). The ways
                 # come in a fixed order of kinds, the loop runs the first and walks down when one tests nothing.
                 import setup_plan
@@ -1146,7 +1175,7 @@ class Loop:
                     hyp["change"]["do"], hyp["start_step"] = ways_[0]["do"], ways_[0]["start_step"]
                     hyp["way_kind"] = ways_[0]["kind"]
                     fp["ways_left"], fp["ways_of"] = ways_[1:], json.loads(json.dumps(hyp))
-        if hyp.get("start_step") in earlier:
+        if not succ and hyp.get("start_step") in earlier:
             s_ = hyp["start_step"]
             fp["restart_default"] = [fp["checkpoint"], fp["checkpoint_step"]]
             fp["checkpoint"], fp["checkpoint_step"] = str(Path(fp["episode"]) / "ckpt" / f"s{s_:06d}.zip"), s_
@@ -1342,6 +1371,46 @@ class Loop:
             success = bool(res.get("success"))
             self.extend_timeline(fp, r["episode"], last, cont, hyp)
         return success
+
+    def success_at(self, fp: dict) -> dict | None:
+        """A rollout of an experiment at this failure point in which the work gave the item: its save just before the
+        gain turn, the rows from that save to the gain, and the values at the gain turn against those of the failed
+        attempt's turns of the same work. The latest such rollout; None when the item never came in."""
+        item = fp["milestone"][0]
+        ks = [e["k"] for e in self.st["experiments"] if e["failure_point"]["milestone"] == fp["milestone"]]
+        for k in reversed(ks):
+            for ep in sorted(self.dir.glob(f"e{k}_[ro][0-9]*"), reverse=True):
+                if not ep.is_dir() or ".crash" in ep.name or not (ep / "vlm" / "turns.jsonl").exists():
+                    continue
+                g = self.outcome_reading(str(ep), item)["gain_turns"]
+                if not g:
+                    continue
+                turn = min((y[0] if isinstance(y, (list, tuple)) else y) for y in g)
+                sv = self.dom.save_before(ep, turn)
+                if not sv or not sv[0] or not Path(sv[0]).exists():
+                    continue
+                vals = self.dom.row_values(ep)
+                ts = [t for t in self.dom.turns(ep) if t["t0"] >= sv[1] and t["turn"] <= turn]
+                rows = "\n".join(f"T{t['turn']} {json.dumps(t['cmd'])} -> {str(t.get('outcome'))[:80]} | "
+                                 + ", ".join(f"{a} {b}" for a, b in sorted((vals.get(t['turn']) or {}).items())) for t in ts[-10:])
+                num = lambda v: {a: b for a, b in v.items() if isinstance(b, (int, float)) and not isinstance(b, bool)}  # noqa: E731
+                gv, fails = vals.get(turn) or {}, []
+                bep = Path(fp["episode"])
+                bvals = self.dom.row_values(bep)
+                for t in self.dom.turns(bep):
+                    if self.dom.asks_for(t) == item and item not in self.dom.turn_gains(t):
+                        fails.append(bvals.get(t["turn"]) or {})
+                lines = [f"- at the turn that gave {item}: " + ", ".join(f"{a} {b}" for a, b in sorted(gv.items()))]
+                for f in sorted(num(gv)):
+                    xs = [v[f] for v in fails if isinstance(v.get(f), (int, float))]
+                    if xs:
+                        lines.append(f"- {f}: {gv[f]:g} at the gain; {min(xs):g} to {max(xs):g} over the {len(xs)} failed turns"
+                                     + (" (the gain lies outside that range)" if not min(xs) <= gv[f] <= max(xs) else ""))
+                held = sorted({str(v.get("held")) for v in fails if v.get("held")})
+                if held:
+                    lines.append(f"- held in the hand at the failed turns: {', '.join(held)}")
+                return {"name": ep.name, "turn": turn, "ckpt": str(sv[0]), "step": int(sv[1]), "rows": rows, "diff": "\n".join(lines)}
+        return None
 
     def _held(self, hyp: dict, turns: list, ep: Path, until) -> tuple[set, list]:
         """Turns of `turns` at which the condition under test held, and the reasons for the others: read from the state
