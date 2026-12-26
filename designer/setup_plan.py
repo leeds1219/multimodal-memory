@@ -40,7 +40,10 @@ List every way, each of one kind, in this order of kinds:
 4. "make": at the restart point, make what is needed from what is held, then bring the condition about.
 5. "search": go where the condition holds, or get something that neither the rows nor a listed save show to be in
    reach.
-Within a kind, fewer commands first, and a later save before an earlier one. Leave a kind out when there is no such
+Within a kind, fewer commands first, and a later save before an earlier one. When the condition is a quantity
+(how bright, how high, how worn, how many), a way that brings it further along comes before one that brings it less
+far, whatever its kind's place among the saves: the save where the quantity was strongest, the means that makes it
+strongest. The do of each way says the value it reaches. Leave a kind out when there is no such
 way. The set-up never uses up what the work needs: count it, and get more first when it would be short. Only the
 condition under test is made different; the work stays as <work>.
 

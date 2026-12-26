@@ -286,6 +286,14 @@ STEPS = """
   Refuted though it was the rule). A verdict that was reached with the work done differently than in the failed
   attempt (<knowledge> and <record> give the action it was tested with) says nothing about the condition with the
   original work: that pair is still open and stands as high as the condition did before.
+- Graded conditions. When the condition is a quantity (how bright, how high or deep, how worn, how many, how far),
+  the hypothesis does not know where the line lies. The experiment therefore brings the quantity to the strongest
+  value in reach (the brightest the agent can make or a listed save shows, a new tool and not a less worn one), and
+  the situation says that value ("light at least 11", the value the set-up reaches), not "above" the value of the
+  failed work. If the result does not follow at the strongest value in reach, it would not at a weaker one. A Refuted
+  verdict of <record> or <knowledge> reached at a weak value (12-26: "light above 2" was tested where light was 3
+  and Refuted; the rule was light 10) says nothing about stronger values: the condition is still open at the
+  strongest value in reach and stands as high as it did before, and it is tested there before it is left.
 - Being listed in <untried> is not something the observations show: such a candidate stands low unless rows or
   frames speak for it.
 - So that the order is weighed and not taken from where a line stands, the JSON starts with one more field, before
