@@ -399,6 +399,8 @@
 
 - 12-26 23:15 [30분 점검] 오류 없음, 남은 server 없음. 짧은 시험 `s77`: **smelter**(coal로 17번 실패한 iron_00) 첫 가설 "In light at least 12, doing smelt iron_ingot fuel coal leads to gain iron_ingot"(프로그램이 light ≥12를 읽음; 비교 단계가 "천장이 막힌 지하 굴 → 하늘이 트인 곳"도 후보로 냄), e1 20분째. **dark_wear**(맨손으로 돌을 친 stone_02): failure point가 "wooden_pickaxe 1"로 잡히고 "no turn worked on a source of wooden_pickaxe: not a failure to learn from"로 끝남 — 옳은 판단(곡괭이를 안 만든 것이지 world의 rule에 걸린 것이 아님). 도구가 문장에 남는지는 이 에피소드로 볼 수 없어, `s75`의 stone_00 실패 에피소드(곡괭이로 어두운 곳의 돌을 친 것)로 다시 검(`wk_s77_dw2`, GPU 6). WALL-E 2.0: `w2f_sm` 9개(8 성공), `w2f_dw` 9개(8 성공; iron_00 2.5시간째). `b62`: 변화 없음(me sm 11/19·dw 7/16, o1m sm 12/18·dw 8/18).
 
+- 12-26 23:45 [30분 점검] 오류 없음, 남은 server 없음. 짧은 시험 `s77` smelter(coal로 17번 실패한 iron_00): e1 "light at least 12 + coal" — 조건 쪽 3/3, **조건 없는 쪽도 2/3에서 얻음 → Unclear**(빛이 차이가 아님을 프로그램이 가려 틀린 rule을 저장하지 않음; 두 쪽 모두 restart 뒤 다른 자리에서 smelt함), e2 "옆으로 두 칸 이상 트인 동굴 공간" NOT TESTED(준비 안 됨; 이번에도 state line의 field로 적히지 않음). `s77` dark_wear(stone_00 실패 에피소드): 첫 가설 "In light at least 10, mining a smooth grey stone block **with a wooden pickaxe** leads to gain cobblestone", e1 중. WALL-E 2.0: sm 9(8 성공)·dw 9(8 성공; iron_00 3시간째). `b62`: me sm 11/19·dw 7/17, o1m sm 12/19·dw 8/18.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
