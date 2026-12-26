@@ -303,6 +303,8 @@
 
 - 12-26 01:45 [30분 점검] `s62` 학습(우리 방법, 세 world) 도는 중, 새 문제 없음: smelter stone_00 성공 1461 step, stone_02 성공 3435; flint_age·dark_wear는 첫 task 중. **기록 기반 방법의 학습 단계도 같은 tag로 시작**(smelter, 같은 7 task, seed 0, 2×): MineEvolve(GPU 5, store `me_s62_sm`), Optimus-1 memory(GPU 7, `o1m_s62_sm`) — 새 world에서 동작하는지 확인을 겸함. `s60b`(한 행동에 조건 둘, 별도 항목): light 가설 Unclear 다섯 번째, 그대로 둠.
 
+- 12-26 02:00 [사용자 지시] 기록 기반 방법은 더 건드리지 않으니 일부 task가 아니라 **전체 train task에서 돌려 memory를 뽑아 둠**. 7-task로 걸었던 MineEvolve·Optimus-1 memory(smelter) 두 실행을 멈추고(내가 건 것, session id로), 같은 tag `batch-1226-s62`에서 **세 world × 두 방법 = 6개 실행**을 전체 35 train task(wooden 5, stone 5, iron 8, gold 3, redstone 3, diamond 4, armor 7)로 검(01:56): store `me_b62_{sm,fa,dw}`, `o1m_b62_{sm,fa,dw}`, seed 0, 2×, GPU 4~7에 나눔, 로그 `run_data/logs/learn_b62_*.log`. WALL-E 2.0은 코드가 없어 아직 못 돎. 우리 방법 학습 3개(`s62`)는 그대로 도는 중.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
