@@ -347,6 +347,8 @@
 
 - 12-26 10:50 [30분 점검] 부하 조금 내림(load 41). `s71` 우리 방법: dark_wear stone_02 실패 14,400 → failure point cobblestone 3, set-up 계획 "save_then_thing@1824 / @2019 / @2224 / search"(light 12이던 save들), e1 진행 중; smelter stone_04는 12,015 step에 실패(나무 못 찾음, 배울 실패 아님, $3.85) → stone_06; flint_age는 e1 "빈손" 뒤 e2 "옆에 poppy를 놓음" Refuted, e3 그 둘을 함께(근거 없는 조합이 또 나옴 — 가설이 스스로 ground를 적어 내 거름이 안 됨). **WALL-E 2.0 짧은 시험 `w2a`에서 문제**: world model(LLM)이 명령의 뜻을 몰라 `craft wooden_pickaxe`를 "작업대를 먼저 놓아야 함"으로 66턴 중 39번 막음(craft 명령은 작업대를 스스로 놓음) → world model과 rule 추출 프롬프트에 agent가 받는 명령 설명을 넣음; `w2a` 멈추고 `batch-1226-w2b`로 다시(GPU 6, store `walle2_w2b_sm`). `b62`(sm·dw 네 실행): 30분 동안 끝난 것 없음, 긴 iron task 중.
 
+- 12-26 11:15 [30분 점검] 오류 없음, 다시 건 것 없음. `s71` 우리 방법: **smelter가 iron_00에 들어감**(10:54~; 돌 task 5개 중 4 성공, 배울 단계 없음); dark_wear stone_02의 e1(light 12 save에서 시작) 39분째 진행; flint_age e5까지(근거 없는 조합 반복: poppy, 빈손, stick). WALL-E 2.0 `w2b`: stone_00 성공 2036 step, $0.83(다른 방법 ~$0.15), 41턴 중 14턴에서 예측 모델이 막음(수정 전 66턴 중 39), rule 0개(정확 9, 틀린 예측 7) → iron_00 중. `b62`: me sm 10/14·dw 7/11(iron_02 21,000 step째), o1m sm 10/14·dw 8/13.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
