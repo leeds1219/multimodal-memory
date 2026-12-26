@@ -772,6 +772,16 @@ class Loop:
                               and str(t.get("outcome", "")).startswith("failed")]
                     if len(failed) >= n_:
                         return {"stopped": f"{len(failed)} failed commands for {item_} from the occurrence on", **occ}
+                # 12-26 s65 (flint_age): work that no command names (attack on a log) never counted here; three
+                # rollouts of "empty hand, attack the log" played their whole 6000-step window, 77 minutes for one
+                # experiment. The same end for such work: loop.stop_after_worked_turns turns that worked on the world
+                # from the occurrence on without the item.
+                k_ = int(L.get("stop_after_worked_turns", 0) or 0)
+                if k_:
+                    worked = [t for t in self.dom.turns(ep) if t["turn"] >= occ["turn"] and self.dom.worked(t)
+                              and item_ not in self.dom.turn_gains(t)]
+                    if len(worked) >= k_:
+                        return {"stopped": f"{len(worked)} turns of work from the occurrence on without {item_}", **occ}
                 return None
             if not occ and hyp.get("milestone") and L.get("stop_after_failed_work"):
                 item_ = hyp["milestone"][0]  # the work was done again and again and the situation never held

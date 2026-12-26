@@ -134,7 +134,11 @@ For each listed turn, read the rows up to it: what the agent held, made, placed 
 with those since. The situation held at that turn only if every part of it that the experiment had to bring about was
 true at that moment. Something set up earlier that was used, used up, worn by use, left behind, removed or changed
 before the turn no longer holds; count from the rows how much it was used since it was set up when the situation is
-about its state. A part of the situation that no row shows being brought about did not hold.
+about its state. A part of the situation that no row shows being brought about did not hold. The listed turns are
+already known to be work on the thing: a part of the situation that only names that thing, or says the agent faces
+it or is at it, held at these turns and is not checked (12-26: "with an empty hand, facing a dark oak log" was read
+as "dark oak log not brought about" and three good rollouts counted as not tested). What is checked is what the
+experiment made different: the state of the agent, of what it holds, of the place, of what is at the thing.
 
 Output, JSON only:
 {"held": [<turn numbers>], "not_held": [{"turn": <n>, "why": "<a few words>"}]}"""
