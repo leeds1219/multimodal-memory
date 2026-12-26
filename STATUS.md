@@ -327,6 +327,8 @@
 
 - 12-26 06:45 [30분 점검] 오류 없음. `s68` 우리 방법 학습 — smelter: 돌 5개 끝, **iron_00이 기억 없이 6,826 step에 성공**(smelt가 한 번에 됨 — rule에 안 걸림); 성공 에피소드에서 배우기는 stone_pickaxe의 craft 실패 2번에서 열림(이 batch는 `dom.explained` 수정 전). flint_age: stone_00 실패 14,400 → failure point log; e1 "빈손으로 log" **Refuted 0/3, 9분**(05:15의 두 수정이 동작: 시험으로 세어짐, 일찍 끝남); e2 "In hand dirt, … attack on dark oak log"(실패한 에피소드와 같은 조건 — 지켜봄). dark_wear: stone_00 실패 14,400 → failure point cobblestone 1(restart 11,200), 가설 전. `b62`: me sm 9/11·dw 6/8·fa 1/6, o1m sm 9/11·dw 8/10·fa 1/7; o1m dw iron_00 2시간째.
 
+- 12-26 07:20 [30분 점검] **문제 찾아 고침: 수치 조건이 약한 값에서 Refuted** — `s68` dark_wear e1 "In an area with light above 2, mining a gray stone block … leads to gain cobblestone"가 light 3이던 save(10405)에서 시험되어 0/3 Refuted(rule은 light 10 이상). 고침(`hypothesis.STEPS` "Graded conditions", `setup_plan`): 조건이 양(밝기, 높이, 닳은 정도, 개수)이면 닿을 수 있는 가장 강한 값에서 시험하고 그 값을 situation에 씀; 약한 값에서의 Refuted는 더 강한 값에 대해 아무것도 말하지 않음(조건은 열린 채). 짧은 시험: tag `batch-1226-s69`, `s68` dark_wear 첫 에피소드에서 loop만(`wk_s69_dw`, GPU 5). 긴 실행 `s68`은 그대로. 그 밖: flint_age e1 "빈손" Refuted 9분, e2 "흙을 들고" Refuted, e3·e4 "빈손 + 옆에 흙을 놓음"(함께 시험하기가 발동했으나 근거 없는 조합) — 이 에피소드 기록에는 flint/gravel이 없어 길이 안 보임; smelter iron_00 성공 에피소드에서는 stone_pickaxe craft 실패(메시지가 원인을 말함)에 실험 3개째(이 batch는 수정 전). `b62`: me sm 9/11·dw 6/8·fa 1/6, o1m sm 9/11·dw 8/11·fa 1/8.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
