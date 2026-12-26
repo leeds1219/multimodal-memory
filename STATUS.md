@@ -375,6 +375,8 @@
 
 - 12-26 17:50 [30분 점검] **짧은 시험 `s74b` 통과**(smelter iron_00의 실패 에피소드, 해 본 조합의 표 + rollout에게 조건을 줌): e1 "coal" Refuted → e2 "light at least 11 + coal" **Supported 3/3 대 0/3**, Generalized "Gaining a refined metal ingot follows when high-density mineral fuel is supplied under an ambient light level of at least 11…"; 실험 2번(오전 5번), store `batches/1226-s74/run_data/memory/wk_s74b_sm.json`. **죽은 실행**: `s71` smelter(옛 코드, GPU 7) iron_02 loop의 e2 rollout 3개가 모두 3번씩 crash(GPU 메모리)하고 "결과 없음"으로 세어짐 → 멈춤. GPU 자리를 위해 WALL-E 2.0 `w2f_sm`·`w2f_dw`도 멈춤(둘 다 stone_02에서 140분째였음; 끝난 6개씩은 남고 이어 돌릴 수 있음). **새 코드로 다시 검**: tag `batch-1226-s75`, 우리 방법 7 task — smelter(`wk_s75_sm`, GPU 7), dark_wear(`wk_s75_dw`, GPU 6). `b62`: me sm 10/18·dw 7/15, o1m sm 12/18·dw 8/15.
 
+- 12-26 18:15 [30분 점검] 오류 없음. `s75` 우리 방법(새 코드): smelter stone_00·stone_02 성공(배울 단계 없음), stone_04 중; dark_wear stone_00 30분째. `b62`: me sm 10/18·dw 7/15, o1m sm 12/18·dw 8/16. 방법 변경(아직 실행에 안 들어감, dev에 commit): 가설이 ground "nothing"으로 골라졌는데 weighed 목록에 근거 있는 후보가 있으면 프로그램이 한 번 다시 물어 근거 있는 후보를 먼저 시험하게 함(`designer/hypothesis.py`; `s73` dark_wear에서 "light 0" 후보를 네 번 지나친 문제).
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).

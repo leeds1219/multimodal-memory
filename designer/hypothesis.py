@@ -132,9 +132,30 @@ def propose(task: str, commands: str, milestones: str, fp: dict, restart: str, l
             if f1 is not None:
                 content += [{"type": "text", "text": f"{label} end"}, _img(f1)]
         user = content
-    for _ in range(attempts):
+    asked_order = False
+    for _ in range(attempts + 1):
         out = ask_json(system, user, events, "propose")
         if valid(out) and (not (other_side and differences) or valid_other(out.get("other_side"))):
+            # 12-26 s73 (dark_wear): the weighed list held "light 0 at every turn that fell short" and the proposal
+            # chose "the top face of the stone under the feet", four times in a row. The order is the program's: a
+            # chosen hypothesis with no ground is not taken while a weighed candidate has one; the proposal is asked
+            # once more for the candidate whose ground the observations show.
+            none = lambda x: str(x or "nothing").strip().lower().rstrip(".") in ("nothing", "none", "")  # noqa: E731
+            better = [w for w in (out.get("weighed") or []) if isinstance(w, dict) and not none(w.get("shown"))]
+            if none(out.get("ground")) and better and not asked_order:
+                asked_order = True
+                note = ("\n\nYour last answer chose a hypothesis whose ground is \"nothing\" while these candidates of your own "
+                        "weighed list have a ground in the observations:\n" + "\n".join(
+                            f"- {w.get('condition')}: {w.get('shown')}" for w in better[:6]) +
+                        "\nA candidate with a ground is tested before one without. Answer again with the hypothesis for the "
+                        "one of these whose ground covers the most turns that fell short and that <record> and <tried> do "
+                        "not already show as tested.")
+                if isinstance(user, list):
+                    user = user + [{"type": "text", "text": note}]
+                else:
+                    user = user + note
+                events.append({"ev": "proposal_without_ground_asked_again", "chosen": str(out.get("hypothesis"))[:200]})
+                continue
             return {"hypothesis": {k: out[k].strip() for k in ("situation", "action", "result")},
                     "statement": out["hypothesis"].strip(),
                     "change": {k: out["change"][k].strip() for k in ("start", "do", "stop")},
