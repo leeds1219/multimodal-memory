@@ -341,7 +341,14 @@ TRIED = """
   it was done) was therefore tried each way without the result, and no way is shown to be unneeded: the step may
   need one of them together with a condition that held in none of the groups. A hypothesis that tests a new
   condition says which way of <tried> the work is done with it, and when it gives nothing with one way, the same
-  condition with another way of <tried> has not been tested yet."""
+  condition with another way of <tried> has not been tested yet.
+  Lines that start with "experiment N" are the same turns from the rollouts of the experiments already run at this
+  failure point, those that gave nothing and those that gave the item. All lines together are the table of what
+  has been done: each line one combination of the way the work was done and the values where it was done. Before
+  you choose, find the combinations of grounded candidates that no line covers (a way of the work that was only
+  done at some values, a value that was only met with some ways). Such a combination comes before any candidate
+  with no ground, and a combination a line already covers without the item is not proposed again. Among
+  candidates, the one whose ground covers the most turns that fell short is tested first."""
 
 
 UNTRIED = """

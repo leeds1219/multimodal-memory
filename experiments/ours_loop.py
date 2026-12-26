@@ -278,14 +278,37 @@ class Loop:
                 if self.dom.asks_for(t) == item and item not in self.dom.turn_gains(t):
                     key = json.dumps({k: v for k, v in t["cmd"].items() if k != "n"}, sort_keys=True)
                     out.setdefault(key, []).append(vals.get(t["turn"]) or {})
-        lines = []
-        for key, vs in out.items():
-            rng = []
-            for f in sorted({f for v in vs for f in v}):
-                xs = [v[f] for v in vs if isinstance(v.get(f), (int, float)) and not isinstance(v.get(f), bool)]
-                if xs:
-                    rng.append(f"{f} {min(xs)}" + (f" to {max(xs)}" if max(xs) != min(xs) else ""))
-            lines.append(f"{key} x{len(vs)}" + (": " + ", ".join(rng) if rng else ""))
+        def rows(groups, head=""):
+            ls = []
+            for key, vs in groups.items():
+                rng = []
+                for f in sorted({f for v in vs for f in v}):
+                    xs = [v[f] for v in vs if isinstance(v.get(f), (int, float)) and not isinstance(v.get(f), bool)]
+                    if xs:
+                        rng.append(f"{f} {min(xs)}" + (f" to {max(xs)}" if max(xs) != min(xs) else ""))
+                ls.append(f"{head}{key} x{len(vs)}" + (": " + ", ".join(rng) if rng else ""))
+            return ls
+
+        lines = rows(out)
+        # 12-26 s71 smelter: after "coal" was Refuted (done in the dark) the next two experiments did the smelt with
+        # planks and with a log again, which the failed attempt had done 15 times. The rollouts of the experiments at
+        # this failure point are the same kind of evidence as the failed attempt's turns: they go into the same
+        # table, with the values at the turn, so that the proposal sees which combination was never done.
+        if L.get("tried_experiments", True):
+            for e in self.st["experiments"]:
+                if e["failure_point"]["milestone"] != fp["milestone"]:
+                    continue
+                no, yes = {}, {}
+                for r in e.get("rollouts") or []:
+                    ep = Path(r["episode"])
+                    if not (ep / "vlm" / "turns.jsonl").exists():
+                        continue
+                    vals = self.dom.row_values(ep)
+                    for t in self.dom.turns(ep):
+                        if self.dom.asks_for(t) == item:
+                            key = json.dumps({k: v for k, v in t["cmd"].items() if k != "n"}, sort_keys=True)
+                            (yes if item in self.dom.turn_gains(t) else no).setdefault(key, []).append(vals.get(t["turn"]) or {})
+                lines += rows(no, f"experiment {e['k']}, gave nothing: ") + rows(yes, f"experiment {e['k']}, GAVE {item}: ")
         return "\n".join(lines)
 
     def propose_frames(self, fp: dict) -> list:
@@ -978,7 +1001,7 @@ class Loop:
         # (<tried>), and the next proposal went on to "dirt next to the furnace". A verdict reached with the work
         # done one way says nothing about the other ways the failed attempt did it: the loop names the pair that
         # is still open and the proposal writes its experiment.
-        if not hyp and last_ and last_.get("verdict") == "Refuted" and not (last_.get("outcome") or {}).get("untested"):
+        if not hyp and L.get("open_pair", True) and last_ and last_.get("verdict") == "Refuted" and not (last_.get("outcome") or {}).get("untested"):
             sig = lambda c: json.dumps({k_: v_ for k_, v_ in c.items() if k_ != "n"}, sort_keys=True)  # noqa: E731
             done_ = Counter(sig(t["cmd"]) for r in last_["rollouts"] if (Path(r["episode"]) / "vlm" / "turns.jsonl").exists()
                             for t in self.dom.turns(Path(r["episode"])) if self.dom.asks_for(t) == item and item not in self.dom.turn_gains(t))
