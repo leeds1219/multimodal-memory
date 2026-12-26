@@ -301,6 +301,8 @@
 
 - 12-26 01:25 [30분 점검] 문제 하나 찾아 고침: dark_wear `s59`가 "light above 0"을 Supported로 저장한 뒤 **task를 이어 가지 않고** 같은 milestone(cobblestone 3)에 가설을 또 냄 — 이어 가기 조건이 "rollout 안에서 milestone이 채워짐"(3개)이었는데 rollout은 1~2개만 얻었음. 고침: Supported이고 item을 얻은 rollout이 있으면 거기서 새 지식을 들고 task를 이어 감(`experiment` 5., `best_rollout`). `s61` 중간 결과(옛 코드): smelter에서 stone_00 성공 1521 step, stone_02 성공 2325, stone_04 실패 1379 step(나무를 못 찾고 제자리에서 30턴 → `stall_turns` 종료; rule과 무관, loop도 "not a failure to learn from"). 세 world를 **같은 tag `batch-1226-s62`**로 다시 검: smelter(GPU 4, `wk_s62_sm`), flint_age(GPU 7, `wk_s62_fa`), dark_wear(GPU 6, `wk_s62_dw`), stone 5 + iron 2 train task, seed 0, 2×. `s61`·`s59`는 멈춤(결과 폴더 둠). `s60b`(GPU 5)는 그대로.
 
+- 12-26 01:45 [30분 점검] `s62` 학습(우리 방법, 세 world) 도는 중, 새 문제 없음: smelter stone_00 성공 1461 step, stone_02 성공 3435; flint_age·dark_wear는 첫 task 중. **기록 기반 방법의 학습 단계도 같은 tag로 시작**(smelter, 같은 7 task, seed 0, 2×): MineEvolve(GPU 5, store `me_s62_sm`), Optimus-1 memory(GPU 7, `o1m_s62_sm`) — 새 world에서 동작하는지 확인을 겸함. `s60b`(한 행동에 조건 둘, 별도 항목): light 가설 Unclear 다섯 번째, 그대로 둠.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
