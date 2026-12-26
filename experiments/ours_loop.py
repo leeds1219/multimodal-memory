@@ -1005,9 +1005,14 @@ class Loop:
             fp.setdefault("together_at", [])
             alone = [x for j, x in enumerate(self.st["experiments"]) if x["failure_point"]["milestone"] == fp["milestone"]
                      and x.get("verdict") == "Refuted" and not (x.get("outcome") or {}).get("untested")
-                     and j not in fp["together_at"]]
+                     and j not in fp["together_at"]
+                     # 12-26 s68 flint_age: "hand air", "hand dirt", "dirt next to the log" were put together again and
+                     # again; none had a ground. Only a condition the observations spoke for is "not enough alone".
+                     and str(x.get("ground") or "nothing").strip().lower().rstrip(".") != "nothing"]
             sits = list(dict.fromkeys((x.get("hypothesis") or {}).get("situation", "") for x in alone if x.get("hypothesis")))
-            if len(sits) >= 2:
+            fp.setdefault("together_sets", [])
+            if len(sits) >= 2 and sorted(sits) not in fp["together_sets"]:
+                fp["together_sets"].append(sorted(sits))
                 fp["together_at"].append(len(self.st["experiments"]))
                 avoid = (avoid + "\n\n" if avoid else "") + (
                     "The next hypothesis is set: each of these conditions was brought about alone and the result did not "

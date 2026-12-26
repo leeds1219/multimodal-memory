@@ -141,7 +141,8 @@ def propose(task: str, commands: str, milestones: str, fp: dict, restart: str, l
                     "plan": out["plan"], "prediction": {k: out["prediction"][k].strip() for k in ("when", "what")},
                     "differs_from": out.get("differs_from", ""), **other(out), "weighed": out.get("weighed"),
                     "other_ways": [w for w in (out.get("other_ways") or []) if isinstance(w, dict) and isinstance(w.get("do"), str) and w["do"].strip()][:4],
-                    "start_step": out.get("start_step") if isinstance(out.get("start_step"), int) else None}
+                    "start_step": out.get("start_step") if isinstance(out.get("start_step"), int) else None,
+                    "ground": str(out.get("ground") or "nothing")[:300]}
     return None
 
 
@@ -301,6 +302,10 @@ STEPS = """
   "stands": "high|medium|low", "commands": <number of commands of its set-up>}, ...], one entry for each open
   candidate (the lines of <differences> without a verdict, what <tried> and the frames suggest, sets to hold
   together). The hypothesis is the entry the Order rule puts first.
+- The JSON also carries "ground": what in the rows, the frames, <tried> or a failure message speaks for the
+  condition of the chosen hypothesis (the "shown" of its weighed entry), or the one word "nothing" when it is only
+  something that could be changed. A condition with no ground that is Refuted is left; only conditions with a
+  ground are kept as "not enough alone" and brought about together later.
 - <restart> may list earlier saves of the same episode under its first line, each with its step, the state where
   the agent stood (height, light, ...) and what it held. The experiment starts at the restart point unless one of
   those saves is nearer to the set-up: the agent held there what the set-up needs and does not hold now, or stood
