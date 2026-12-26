@@ -79,3 +79,25 @@ def plan(hyp: dict, work: str, commands: str, restart: str, steps: set, failed: 
         ways.append({"kind": w["kind"], "start_step": s, "do": w["do"].strip(), "why": str(w.get("why") or "")[:200]})
     ways.sort(key=lambda w: order[w["kind"]])  # the order of kinds is kept by the program, not by the answer
     return ways
+
+
+READS = """A hypothesis names a condition. The agent's state is reported at every save as fields with numbers. Say whether the
+condition under test can be read from one of these fields, and how.
+
+Input:
+- <situation>: the condition under test
+- <fields>: the fields and their values at one save
+
+Output, JSON only: {"field": "<one of the fields, or null when none carries the condition>", "side": "at_least|at_most",
+"value": <number>}"""
+
+
+def reads(hyp: dict, fields: dict, events: list) -> tuple | None:
+    """12-26 (user: go back to the point that fits the hypothesis): (field, side, value) when the condition under test
+    is carried by a state field, so that the program can pick, from all saves, the ones at which it held."""
+    out = ask_json(READS, tagged(situation=hyp["hypothesis"]["situation"],
+                                 fields=", ".join(f"{k} {v}" for k, v in fields.items())), events, "setup_reads", max_tokens=300)
+    if (isinstance(out, dict) and out.get("field") in fields and out.get("side") in ("at_least", "at_most")
+            and isinstance(out.get("value"), (int, float))):
+        return out["field"], out["side"], float(out["value"])
+    return None

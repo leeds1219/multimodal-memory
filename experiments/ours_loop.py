@@ -1045,6 +1045,32 @@ class Loop:
                 work_ = last_[-1].strip() if last_ else work_
                 failed_ = [e_["change"]["do"][:300] for e_ in self.st["experiments"]
                            if e_["failure_point"]["milestone"] == fp["milestone"] and (e_.get("outcome") or {}).get("untested")]
+                # 12-26 (user): go back to the point that fits the hypothesis. The saves listed so far were picked
+                # before the hypothesis was known (12 of them, by what was held and where). Once the condition is
+                # known and a state field carries it, the program reads every save up to the restart point and adds
+                # the ones at which the condition held: the latest two and the one where it was strongest.
+                num_ = lambda line: {k_: float(v_) for k_, v_ in re.findall(r"\b([a-z_]+) (-?\d+(?:\.\d+)?)(?=,|$| )", line.split(", inventory")[0])}  # noqa: E731
+                rd_ = setup_plan.reads(hyp, num_(state.splitlines()[0]), self.events) if state else None
+                if rd_:
+                    f_, side_, v_ = rd_
+                    ep_ = Path(fp["episode"])
+                    fit_ = []
+                    for s_ in self.dom.checkpoints(ep_):
+                        if s_ >= fp.get("restart_default", [None, fp["checkpoint_step"]])[1] or (p["until"] and s_ > p["until"]):
+                            continue
+                        line_ = self.dom.state_line(ep_, s_, window)
+                        x_ = num_(line_).get(f_)
+                        if x_ is not None and (x_ >= v_ if side_ == "at_least" else x_ <= v_):
+                            fit_.append((s_, x_, line_))
+                    pick_ = fit_[-2:] + ([max(fit_, key=lambda z: z[1] if side_ == "at_least" else -z[1])] if fit_ else [])
+                    new_ = [z for z in dict.fromkeys(pick_) if z[0] not in earlier]
+                    for s_, x_, line_ in new_:
+                        earlier[s_] = line_ + f"; the condition under test held here ({f_} {x_:g})"
+                    if new_:
+                        head_ = state.split("\nearlier saves the experiment may start from instead:\n")[0]
+                        state = head_ + "\nearlier saves the experiment may start from instead:\n" + "\n".join(
+                            earlier[x] for x in sorted(earlier, reverse=True))
+                    log(f"  condition read from the saves: {f_} {side_} {v_:g}: held at {len(fit_)} saves" + (f", added {[z[0] for z in new_]}" if new_ else ""))
                 ways_ = setup_plan.plan(hyp, work_, self.dom.commands(), state, set(earlier), failed_, self.events)
                 if ways_:
                     log("  set-up plan: " + " / ".join(f"{w['kind']}" + (f"@{w['start_step']}" if w['start_step'] else "") for w in ways_))
