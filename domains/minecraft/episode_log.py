@@ -303,16 +303,24 @@ def progress(parts: list, milestones: list) -> dict | None:
     for i, (ep, until, _) in enumerate(parts):
         ts = turns_of(Path(ep), until)
         rows += [(i, t, inv) for t, inv in zip(ts, _held(Path(ep), ts))]
-    n = max((j + 1 for _, _, inv in rows for j, m in enumerate(milestones) if _has(inv, m)), default=0)
+    # 12-26 flint_age: sticks came from leaves while log, planks and crafting_table were never held; "the furthest
+    # milestone held + 1" put the failure point at wooden_pickaxe and the loop passed over the work that had failed all
+    # episode (breaking logs). The failure point is the first milestone never held; one never held counts as passed
+    # only when the milestone right after it was held (the agent got that one another way, so this one was not needed
+    # for it).
+    was = [any(_has(inv, m) for _, _, inv in rows) for m in milestones]
+    n = next((j for j in range(len(milestones)) if not was[j] and not (j + 1 < len(milestones) and was[j + 1])),
+             len(milestones))
     if n >= len(milestones):
         return None
     item = milestones[n][0]
     segs = segments([t for _, t, _ in rows], [inv for _, _, inv in rows], milestones)
     tail = segs[-1][0] if segs and segs[-1][1] is None else []
     before = None
-    if n:
-        i, t, _ = next(r for r in rows if _has(r[2], milestones[n - 1]))
-        h = held_from(parts[i][0], milestones[n - 1], t["t0"])
+    prev = next((j for j in range(n - 1, -1, -1) if was[j]), None)  # the last milestone before it that was held
+    if prev is not None:
+        i, t, _ = next(r for r in rows if _has(r[2], milestones[prev]))
+        h = held_from(parts[i][0], milestones[prev], t["t0"])
         before = (i, t["t1"] if h is None else h)
     return {"milestone": milestones[n], "held": _count(rows[-1][2], item) if rows else 0,
             "segment": (len(segs) if tail else len(segs) + 1, tail[0]["turn"] if tail else None,

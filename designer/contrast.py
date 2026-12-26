@@ -70,6 +70,9 @@ same over these turns, as the rows or the frames show it:
 - in the place where it acts (what is above, around and under it, how open or closed, how bright),
 - in what stands or lies next to the thing it acts on, or in that nothing does,
 - in the thing it acts on,
+- in the work itself: what else the rows or frames show the agent could act on, hold or give the command for the
+  same end (another kind of thing in view, another thing it carries, something that came in from other work in these
+  rows that the task has not used),
 - in what the command itself used: when the row shows that the command was given, or used up, the same thing of the
   agent's in all turns, one entry for it, changed by giving it another thing the agent has or can get.
 Something that is absent in all these turns counts too: for each kind of thing the agent carries that can be put

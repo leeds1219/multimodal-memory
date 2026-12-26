@@ -156,15 +156,16 @@ DIFFERENCES = """
   showed; no field of a turn row carries these. When the item was never gained, the gains are the turns
   of the segment where the same kind of command brought another item in. A difference in the place where
   the agent acts, in the thing it acts on or in what it holds may be the condition the result depends
-  on. The situation must include, as a condition, the first difference that no experiment of <record>
-  tested, in words the agent can act on (for a number, the side of the gap the gains lay on); the change
+  on. Each difference that no experiment of <record> tested is a candidate (12-26: it is no longer the
+  one the hypothesis must take; the Order rule below weighs it with the others), put in words the agent
+  can act on (for a number, the side of the gap the gains lay on); a change that tests it
   first brings it about with <commands> (go where it holds, or make it hold where the agent is with what
   it holds or can make), then does the action. Lines that name the same field and the same side are one
   difference seen on several items. When the difference was seen on other items than the failure
-  point's item (that item was never gained), make the hypothesis about one of those items, the one the
-  agent meets soonest from the restart point: the action is the kind of command its gains came from and
-  the result is "gain <that item>", not the failure point's item. Whether the failure point's item
-  depends on the same condition is a later hypothesis. A line that starts with "nothing to compare
+  point's item (that item was never gained), the hypothesis may be about one of those items (the action is
+  the kind of command its gains came from, the result "gain <that item>"), but only an item the agent
+  still lacks for the milestones: a condition for something it already holds enough of does not get it past
+  the failure point (12-26: "light at least 12 gives stick" was tested with 9 sticks held). A line that starts with "nothing to compare
   with" does not come from a comparison: the work never gave the item, and the line names something that
   was the same in the turns that fell short and that the agent could make different. It is a candidate
   like the other lines, taken in the order the Order rule below gives: the hypothesis is that with it changed the same work gives the
@@ -248,6 +249,18 @@ STEPS = """
   the work. Situations whose only ground is that they were the same in all turns that fell short, and that this
   kind of work has no reason to depend on, are not put together with each other. A set already held together in an
   experiment is not tested again.
+- What a candidate may be. The failed step can be wrong in its conditions or in its work, and nothing here limits
+  the hypothesis to one of them. (a) The same work under a condition that did not hold (the place, the light, what
+  is at or around the thing, the state of the tool). (b) Other work for the same item: another thing to act on,
+  another tool in the hand, another command, other inputs than the ones the failed work used. (c) Another way to
+  what the item is for: when the world does not give the item this way, what it is needed for may be reachable
+  through something else the world does give. Grounds for (b) and (c) are what the log shows the world doing that
+  the usual course does not expect: an item that came in from work that usually gives something else or nothing,
+  work that usually gives its item and gave nothing every time, a failure message that names what is missing or
+  refused, something held or seen that the task has not used. The "weighed" list below carries candidates of every
+  kind the inputs give ground for, not only the lines of <differences>; when the same work gave nothing at every
+  try under conditions that varied (<tried>, the ranges of the fields), kinds (b) and (c) stand higher than one more
+  condition around the same work.
 - Order. Each experiment is costly, so the next hypothesis is the one most worth its cost. The rules looked for are
   ones this world has and the usual knowledge of such worlds does not: "work of this kind does not usually depend
   on it" is therefore no ground to put a candidate low (12-25: light was weighed "no reason, low" and passed over;
@@ -264,8 +277,9 @@ STEPS = """
   check of each rollout asks whether every part of the situation held at the work, and a part that is not under
   test only makes a good rollout count as not tested (12-25: "light above 0, holding a stone pickaxe": three
   rollouts gained the item with a torch placed, and none counted, because the hand held the torch).
-- One change at a time. The work of the experiment is the work of the failed attempt, done the same way (the same
-  command, given the same things); only the condition under test is different. The set-up must leave what that
+- One change at a time. When a condition is under test, the work of the experiment is the work of the failed
+  attempt, done the same way (the same command, given the same things); only the condition is different. When
+  other work is under test (kind b or c), the work is what differs and the conditions stay as they were. The set-up must leave what that
   work needs: count what the set-up uses up against what the work uses, and when the agent would be short, the
   set-up first gets more of it (or is done another way). The work is not changed to fit the set-up (12-25: the
   only coal went into the torch and the smelt was given planks instead: two changes at once, and "light" was
