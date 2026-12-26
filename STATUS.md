@@ -331,6 +331,8 @@
 
 - 12-26 07:45 [30분 점검] 오류 없음. 짧은 시험 `s69`(dark_wear, 수치 조건 수정): 첫 가설이 "In light at least 10, attacking a gray stone block with a wooden pickaxe leads to gain cobblestone"(전: "light above 2"), set-up 계획 "search", e1 진행 중(07:24~). **고침: 함께 시험하기는 근거가 있던 조건만, 같은 묶음은 한 번만**(가설 JSON에 `ground` 추가) — `s68` flint_age에서 근거 없는 조합("빈손/흙을 들고 + 옆에 흙")이 e3~e6으로 되풀이됨. `s68` 상태: smelter는 iron_00 성공 에피소드의 stone_pickaxe craft 실패에 실험 4개째(수정 전 코드), dark_wear는 light가 약한 값에서 Refuted된 뒤 e2 "hand_damage at most 3", flint_age는 위와 같음 → 세 실행 모두 고친 문제에 걸려 있어 `s69` 결과를 보고 한 번에 다시 검. `b62`: me sm 10/12·dw 7/10·fa 1/6, o1m sm 9/11·dw 8/11·fa 1/8.
 
+- 12-26 08:25 [30분 점검] GPU 4~7이 사용률 98%, 메모리 거의 참(GPU 6: 97/98 GB; 내 실행 10개 + 다른 사용자) → 실험이 느려지고 MineRL crash가 남. **우리 방법 `s68` 학습 셋을 멈춤**(셋 다 이미 고친 문제에 걸려 무의미: dark_wear는 light가 약한 값에서 Refuted, flint_age는 근거 없는 조합 반복 e8까지, smelter는 설명되는 craft 실패에 e4). 짧은 시험 `s69`(dark_wear): 가설 "light at least 10"은 옳았으나 set-up이 `up 8`(어두운 곳의 stone이 안 부서져 0칸) → 49분에 시험 못 함; light 12에 wooden_pickaxe를 든 save(1080)가 목록에 있었는데 "stone을 그 뒤 한참 뒤에야 침"이라 계획이 건너뜀 → **고침: 조건이 성립하던 save에서 시작해 거기서 대상을 찾아가는 방법(`save_then_thing`)을 따로 둠**; placeholder 문구 버그도 고침. 다시 시험: tag `batch-1226-s70`, 같은 에피소드에서 loop만(`wk_s70_dw`, GPU 6). 세 world 학습은 이 시험이 통과하면 한 번에 다시 검. `b62` 계속: me sm 10/12·dw 7/10·fa 1/7, o1m sm 9/12·dw 8/11·fa 1/9.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
