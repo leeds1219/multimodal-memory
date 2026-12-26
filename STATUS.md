@@ -369,6 +369,8 @@
 
 - 12-26 16:15 [30분 점검] **짧은 시험 `s74b`(smelter, 해 본 조합의 표; GPU 5) 의도대로**: e1 "coal"(어두운 곳) Refuted 0/3 → e2 곧바로 "light at least 11 and the inventory holds coal …"(프로그램이 light ≥11을 읽음) — planks·log 재시험 없음; e2 판정 대기(crash 7번은 재시도로 넘어감). `s71` smelter **iron_02 실패 24,000 step($5.24)**: rule 때문이 아님 — 812턴 중 806턴이 keys, andesite 지대에서 cobblestone을 못 구함(1.16.5에서 andesite는 돌 도구 재료가 아님; 실제 게임 그대로) → 제련까지 못 가 저장한 rule을 쓸 기회가 없었음; loop 시작(cobblestone에서 가설을 낼 것 — 지켜봄). WALL-E 2.0: `w2f_sm` 6/6, `w2f_dw` 6/6(stone_02 50분째). `b62`: me sm 10/18·dw 7/14, o1m sm 11/16·dw 8/15.
 
+- 12-26 16:45 [30분 점검] 오류 없음, 다시 건 것 없음. 짧은 시험 `s74b`(smelter): e2 "light at least 11 + coal"의 rollout **3개 모두 task 성공**(4,883 / 4,915 / 4,935 step), 다른 쪽(조건 없이) 도는 중 — 판정 대기; OOM crash 12번은 재시도로 넘어감. `s71` smelter iron_02(andesite 지대에서 실패): failure point cobblestone 3, 가설을 내는 데 25분, set-up 계획 "save_holds@19415 / held", e1 "dirt를 갖고 up 3을 하면 cobblestone을 얻는다"(근거 약함 — 지켜봄). WALL-E 2.0: 두 world 모두 stone_02에서 80분째(sm 60턴 2,363 step, dw 116턴 6,822 step; 턴마다 예측과 다시 묻기로 느림, 죽지 않음). `b62`: me sm 10/18·dw 7/14, o1m sm 11/17·dw 8/15. GPU 4–7 메모리 89–92/98 GiB.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
