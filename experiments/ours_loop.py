@@ -321,7 +321,7 @@ class Loop:
                         for side, ts_ in ((yes, x.get("gain_turns") or []), (no, x.get("work_turns_without") or [])):
                             for t_ in ts_:
                                 v_ = vals.get(t_) or {}
-                                side.setdefault(f"work on the thing, hand {v_.get('hand', '?')}", []).append(v_)
+                                side.setdefault(f"work on the thing, hand {v_.get('held', '?')}", []).append(v_)
                 lines += rows(no, f"experiment {e['k']}, gave nothing: ") + rows(yes, f"experiment {e['k']}, GAVE {item}: ")
         return "\n".join(lines)
 
@@ -1255,7 +1255,22 @@ class Loop:
             verdict, kk, n = ov["verdict"], ov["k"], len(rollouts) + len(other or [])
             observed = ov["observed"] + ". Set-up as the Designer read it: " + observed
             if verdict == "Supported":
-                hyp = {**hyp, "statement": f"{hyp['statement']} {hyp['other_side']['statement']} (Experiment: {ov['observed']}.)"}
+                # 12-26 s75 dark_wear: "in light at least 10 … attack stone leads to cobblestone" was stored without the
+                # pickaxe every gaining rollout held; with that knowledge the next episode punched stone by hand for
+                # 12,000 steps in good light. What the program reads at every turn that gave the item and that the
+                # statement does not say (what the hand held) is stored with it, as part of the work.
+                with_ = ""
+                try:
+                    hands = set()
+                    for r_, x_ in zip(rollouts, ov.get("first") or []):
+                        vals_ = self.dom.row_values(Path(r_["episode"]))
+                        hands |= {str((vals_.get(t_) or {}).get("held") or "") for t_ in (x_.get("gain_turns_held") or x_.get("gain_turns") or [])}
+                    hands.discard("")
+                    if len(hands) == 1 and next(iter(hands)).lower() not in hyp["statement"].lower():
+                        with_ = f" In every turn that gave the item the agent held {next(iter(hands))}; the work without it was not tested."
+                except Exception as ex:  # the reading of the rows must not lose a verdict
+                    log(f"  hand at the gain turns not read: {ex}")
+                hyp = {**hyp, "statement": f"{hyp['statement']}{with_} {hyp['other_side']['statement']} (Experiment: {ov['observed']}.)"}
             fp["differences_of"] = None  # the rollouts joined the pool
             log(f"  e{k} " + ov["observed"])
         e = {"k": k, "failure_point": {x: fp[x] for x in ("milestone", "held", "segment", "episode", "checkpoint_step")},

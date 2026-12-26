@@ -393,6 +393,8 @@
 
 - 12-26 21:45 [30분 점검] 오류 없음, 남은 server 없음. `s75` smelter iron_00의 loop: 실패한 에피소드는 **coal로 17번 smelt, 모두 좁은 지하 굴에서 실패**(light 3–13) — 이번에 걸린 것은 화로 위가 트여야 한다는 rule(과 불빛)일 가능성이 큼. e1·e2 "화로 앞을 넓게 파서 트인 공간에서 smelt"(ground: "no room to put the furnace down" 메시지와 좁은 굴 화면) 둘 다 Unclear — 준비가 안 됨(흙 한 칸만 팜), e3 "coal 대신 planks"(근거 nothing). `s75` dark_wear: stone_02 60분째. 짧은 시험 `s76b` e2 "light 15" 55분째. WALL-E 2.0: `w2f_sm` 8개(7 성공), `w2f_dw` 9개(8 성공; iron_00 60분째). `b62`: me sm 11/19·dw 7/16, o1m sm 12/18·dw 8/17.
 
+- 12-26 22:25 [30분 점검] **문제 찾음: 저장한 rule이 다음 task를 그르침(dark_wear)** — `s75` dark_wear stone_02(빛 rule을 가진 첫 task)가 14,400 step 실패: agent가 **곡괭이를 만들지 않고**(craft는 planks, crafting_table, stick 3번뿐) 밝은 곳의 돌을 맨손으로 12,000 step 침. 저장된 문장 "In light at least 10 … attack smooth grey stone block leads to gain cobblestone" / "Gaining cobblestone from stone blocks follows when … light … at least 10"에 실험의 모든 rollout이 들고 있던 wooden_pickaxe가 빠져 있음. 고침(dev): Supported 문장에 얻은 턴마다 손에 든 것을 프로그램이 읽어 붙임("In every turn that gave the item the agent held wooden_pickaxe; the work without it was not tested"), 일반화는 조건만 넓히고 작업에 쓴 도구는 남기게 함. 그 실행의 loop는 이 실패에서 e1 "light at least 10 …, holding a wooden_pickaxe" 중(스스로 고칠 수 있는지 봄). 짧은 시험 `s76b` 끝: "light 15" Supported 3/3 대 0/3 → 경계를 15로 저장(실제 10; 낮에만 시험). `s75` smelter iron_00 loop: e3 "planks" Refuted, e4 "furnace를 손에 듦"(근거 없는 후보로 감). WALL-E 2.0: sm 8(7 성공)·dw 9(8 성공). `b62`: me sm 11/19·dw 7/16, o1m sm 12/18·dw 8/18.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).

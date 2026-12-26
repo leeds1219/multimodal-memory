@@ -17,7 +17,9 @@ Write:
    when <a property, not a named object> holds <where>. Pick the property that the Supported and Refuted items
    together support best; say which items support it. When <failures> is given, the rule must also explain it:
    a property that held in a failure turn where the action was done and the result did not follow cannot be
-   what the result depends on.
+   what the result depends on. The rule widens the condition, not the work: what a Supported line says the work was
+   done with (the tool in the hand, what the command was given) stays in the rule as a requirement of the work ("…
+   with a pickaxe in hand follows when …"), since doing the work without it was not tested.
 4. tests: three short experiments, each changing one property only: a different object with the same property,
    the same object without it, the property at another place; each with what the rule predicts.
 
