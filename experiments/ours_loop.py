@@ -950,6 +950,10 @@ class Loop:
                         "\nThe next experiment brings its condition about another way (another thing the agent holds or can make, "
                         "another place), or tests another candidate.")
                      + (f" Its \"do\" does not use: {', '.join(banned)}." if banned else ""))
+            if L.get("setup_plan"):  # the ways were planned and run in order (setup_plan): none is left for that condition
+                banned, earlier_req = [], False
+                avoid = ("These set-ups did not come about:\n" + "\n".join("- " + e_["change"]["do"][:300] for e_ in run_[:3])
+                         + "\nEvery planned way to bring that condition about was run. It stays open in <record>; test another candidate now.")
             log(f"  two set-ups in a row did not come about: another way asked for" + (f" (not: {', '.join(banned)})" if banned else ""))
         # 12-25 s55: told to take another way, the proposal dropped the condition instead (light, the best-grounded
         # candidate) and went on to cheap ones. The condition stays and the way changes: an experiment that tested
@@ -982,10 +986,10 @@ class Loop:
                     f"done as {open_[0]}: same condition, the work as that command, everything it needs in hand (a listed save "
                     f"where the agent held it, if not held now). Do not propose another candidate.")
                 log(f"  open pair: the last condition with the work as {open_[0]}")
-        for _try in range(0 if hyp else 3 if (banned or (len(run_) >= 2 and earlier)) else 1):
+        for _try in range(0 if hyp else 3 if (banned or (len(run_) >= 2 and earlier and not L.get("setup_plan"))) else 1):
             hyp = self._propose(fp, state + ("\n\n" + avoid if avoid else ""), log_text, gains_txt, diff_txt, two)
             if not hyp or not (any(re.search(rf"\b{re.escape(c)}\b", hyp["change"]["do"]) for c in banned)
-                               or (len(run_) >= 2 and earlier and hyp.get("start_step") not in earlier)):
+                               or (len(run_) >= 2 and earlier and not L.get("setup_plan") and hyp.get("start_step") not in earlier)):
                 break
             self.events.append({"ev": "proposal_used_failed_setup_command", "do": hyp["change"]["do"][:300]})
         if not hyp:
@@ -993,6 +997,20 @@ class Loop:
             return False
         if "other_ways" in hyp:  # a new proposal: its other ways wait for an experiment that tests nothing
             fp["ways_left"], fp["ways_of"] = list(hyp.pop("other_ways") or []), json.loads(json.dumps(hyp))
+            if L.get("setup_plan"):
+                # 12-26: what is tested and how it is brought about are two steps (designer/setup_plan.py). The ways
+                # come in a fixed order of kinds, the loop runs the first and walks down when one tests nothing.
+                import setup_plan
+                work_ = next((json.dumps(t["cmd"]) for t in reversed(self.dom.turns(Path(fp["episode"]), p["until"]))
+                              if self.dom.asks_for(t) == item), "")
+                failed_ = [e_["change"]["do"][:300] for e_ in self.st["experiments"]
+                           if e_["failure_point"]["milestone"] == fp["milestone"] and (e_.get("outcome") or {}).get("untested")]
+                ways_ = setup_plan.plan(hyp, work_, self.dom.commands(), state, set(earlier), failed_, self.events)
+                if ways_:
+                    log("  set-up plan: " + " / ".join(f"{w['kind']}" + (f"@{w['start_step']}" if w['start_step'] else "") for w in ways_))
+                    hyp["change"]["do"], hyp["start_step"] = ways_[0]["do"], ways_[0]["start_step"]
+                    hyp["way_kind"] = ways_[0]["kind"]
+                    fp["ways_left"], fp["ways_of"] = ways_[1:], json.loads(json.dumps(hyp))
         if hyp.get("start_step") in earlier:
             s_ = hyp["start_step"]
             fp["restart_default"] = [fp["checkpoint"], fp["checkpoint_step"]]
