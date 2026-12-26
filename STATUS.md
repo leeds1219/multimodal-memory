@@ -319,6 +319,8 @@
 
 - 12-26 04:45 [30분 점검] 오류 없음. **성공한 에피소드에서 배우기 시험 통과**(`s66`, smelter iron_00 성공 에피소드): "iron_ingot was worked for 2 times without gain before it came" → failure point iron_ingot → e1 "a torch is placed … at the furnace → smelt gives iron_ingot" 2/3 vs 0/3(15턴) Supported, 23분; Generalized "Smelting an item in a furnace follows when sufficient illumination holds directly at the furnace location"; store `batches/1226-s66/run_data/memory/wk_s66_sm.json`. `s65` flint_age: e1("빈손으로 log") rollout 3개 끝, 판정 읽는 중. → 우리 방법 학습을 새 코드로 다시 검: tag `batch-1226-s67`, 세 world, 같은 7 task, seed 0, `MM_LEARN_FROM_SUCCESS=1`(store `wk_s67_{sm,fa,dw}`); 옛 코드의 `s62` 우리 방법 실행 둘(sm, dw)은 멈춤(결과 둠). `b62`: me sm 9/10·dw 6/7·fa 1/4, o1m sm 7/7·dw 8/10·fa 1/5.
 
+- 12-26 05:20 [30분 점검] 문제 둘 찾아 고침(`s65` flint_age loop에서): (1) e1 "빈손으로 dark oak log를 침"의 rollout 3개가 실제로 시험을 했는데(빈손, log를 여러 턴 침, gain 없음) set-up 점검이 "dark oak log not brought about"로 읽어 NOT TESTED → set-up 점검은 작업 대상을 가리키는 부분을 묻지 않고 실험이 바꾼 것만 봄(`judge.SETUP_HELD`); (2) 그 rollout들이 6000 step window를 끝까지 돌아 실험 하나에 77분 → 명령이 item을 이름하지 않는 작업도 occurrence 뒤 `stop_after_worked_turns`(8)턴 동안 item이 없으면 끝냄. 세 world 학습을 tag `batch-1226-s68`로 다시 검(같은 7 task, seed 0, `MM_LEARN_FROM_SUCCESS=1`, store `wk_s68_{sm,fa,dw}`); `s67` 셋과 `s65`는 멈춤(결과 둠; `s67`은 sm·dw 돌 task 1개씩 성공, 배울 단계 없음까지). `b62`: me sm 9/10·dw 6/7·fa 1/4, o1m sm 9/10·dw 8/10·fa 1/5, 오류 없음.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
