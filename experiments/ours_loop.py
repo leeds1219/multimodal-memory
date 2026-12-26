@@ -1007,6 +1007,8 @@ class Loop:
                 log(f"  together: {len(sits)} conditions that were Refuted alone")
         for _try in range(0 if hyp else 3 if (banned or (len(run_) >= 2 and earlier and not L.get("setup_plan"))) else 1):
             hyp = self._propose(fp, state + ("\n\n" + avoid if avoid else ""), log_text, gains_txt, diff_txt, two)
+            if hyp:
+                hyp.setdefault("other_ways", [])  # 12-26 s64 mx: a proposal without the field skipped the set-up plan
             if not hyp or not (any(re.search(rf"\b{re.escape(c)}\b", hyp["change"]["do"]) for c in banned)
                                or (len(run_) >= 2 and earlier and not L.get("setup_plan") and hyp.get("start_step") not in earlier)):
                 break
