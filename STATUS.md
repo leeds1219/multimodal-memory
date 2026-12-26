@@ -367,6 +367,8 @@
 
 - 12-26 15:50 [30분 점검] **죽은 실행 찾음**: 짧은 시험 `s74`(GPU 6)의 e1·e2 rollout 18번이 모두 `CUDA out of memory`로 죽음(GPU 6 메모리 88/98 GiB — 다른 사용자 + 내 `w2f_sm`); loop는 이를 "NOT TESTED"로 세고 넘어가 e3 "fuel wooden_pickaxe"까지 감 → 시험으로 쓸 수 없음, 멈춤(결과 보존). `s73`(dark_wear, GPU 5)은 e4 "height + 윗면"으로 빛에 가지 않아 멈추고 그 자리(GPU 5, 18 GiB 여유)에 `s74b`로 같은 시험을 다시 검(`wk_s74b_sm`). 남길 것: rollout이 모두 crash하면 가설을 넘기지 말고 loop가 멈춰 알려야 함. `s71` smelter iron_02 130분째. WALL-E 2.0: `w2f_sm` 6/6, `w2f_dw` 6/6. `b62`: me sm 10/17·dw 7/14, o1m sm 11/16·dw 8/14.
 
+- 12-26 16:15 [30분 점검] **짧은 시험 `s74b`(smelter, 해 본 조합의 표; GPU 5) 의도대로**: e1 "coal"(어두운 곳) Refuted 0/3 → e2 곧바로 "light at least 11 and the inventory holds coal …"(프로그램이 light ≥11을 읽음) — planks·log 재시험 없음; e2 판정 대기(crash 7번은 재시도로 넘어감). `s71` smelter **iron_02 실패 24,000 step($5.24)**: rule 때문이 아님 — 812턴 중 806턴이 keys, andesite 지대에서 cobblestone을 못 구함(1.16.5에서 andesite는 돌 도구 재료가 아님; 실제 게임 그대로) → 제련까지 못 가 저장한 rule을 쓸 기회가 없었음; loop 시작(cobblestone에서 가설을 낼 것 — 지켜봄). WALL-E 2.0: `w2f_sm` 6/6, `w2f_dw` 6/6(stone_02 50분째). `b62`: me sm 10/18·dw 7/14, o1m sm 11/16·dw 8/15.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
