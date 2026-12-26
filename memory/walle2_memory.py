@@ -87,6 +87,18 @@ If you predict a failure, say why (feedback) and what the agent should do first 
 Answer with JSON only: {"success": true | false, "feedback": "<one sentence, empty if success>", "suggestion":
 "<one sentence, empty if success>"}"""
 
+def _commands() -> str:
+    """12-26 trial w2a: the world model, knowing only the normal game, predicted "craft wooden_pickaxe fails: needs a
+    placed crafting table" 39 times in 66 turns; the craft command places the table itself. The world model is told
+    what each command of the agent does, in the words the agent is given (the paper's world-model prompt describes
+    the actions too)."""
+    try:
+        import prompts
+        return "\n\nThe agent's commands and what each one does by itself:\n" + prompts.command_list()
+    except Exception:  # offline test without the agent's modules
+        return ""
+
+
 RULE_SYSTEM = """You learn the rules of a Minecraft world from an agent's real transitions. The world's rules may differ
 from the normal game. Each transition has the state before the action, the action, the real result (success or
 fail), what the command reported and the inventory change; "predicted" is what the world model had predicted.
@@ -419,7 +431,7 @@ class WallE2:
                 break
         llm = None
         if not (self.frozen and rule_hit):
-            ans = self._ask(PREDICT_SYSTEM, json.dumps({"state": state, "action": action}, ensure_ascii=False), 300, True, "predict")
+            ans = self._ask(PREDICT_SYSTEM + _commands(), json.dumps({"state": state, "action": action}, ensure_ascii=False), 300, True, "predict")
             ans = _json_of(ans) if ans else None
             if ans is not None and isinstance(ans.get("success"), bool):
                 llm = {"success": ans["success"], "feedback": str(ans.get("feedback") or ""),
@@ -523,7 +535,7 @@ class WallE2:
             {"state": t["state"], "action": t["action"], "result": "success" if t["real"] else "fail",
              "reported": t["outcome"], "inventory_change": t["inventory_change"],
              "predicted": "success" if t["pred_llm"] else "fail"} for t in ts]}, ensure_ascii=False, indent=1)
-        ans = _json_of(self._ask(RULE_SYSTEM.replace("{max_rules}", str(MAX_NEW_RULES)), user, 1500, True, "induce") or "")
+        ans = _json_of(self._ask(RULE_SYSTEM.replace("{max_rules}", str(MAX_NEW_RULES)) + _commands(), user, 1500, True, "induce") or "")
         rules = [str(x).strip() for x in (ans or {}).get("rules") or [] if str(x).strip()]
         return [x for x in dict.fromkeys(rules) if x not in existing][:MAX_NEW_RULES]
 
