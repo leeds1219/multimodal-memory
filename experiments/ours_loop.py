@@ -1003,6 +1003,10 @@ class Loop:
                 import setup_plan
                 work_ = next((json.dumps(t["cmd"]) for t in reversed(self.dom.turns(Path(fp["episode"]), p["until"]))
                               if self.dom.asks_for(t) == item), "")
+                # 12-26 s63b: the failed attempt's last command smelted with coal while the hypothesis kept planks, and
+                # the plan took the command: two things changed at once. The work is the one the proposal itself ends with.
+                last_ = [x for x in hyp["change"]["do"].strip().splitlines() if x.strip().startswith("{")]
+                work_ = last_[-1].strip() if last_ else work_
                 failed_ = [e_["change"]["do"][:300] for e_ in self.st["experiments"]
                            if e_["failure_point"]["milestone"] == fp["milestone"] and (e_.get("outcome") or {}).get("untested")]
                 ways_ = setup_plan.plan(hyp, work_, self.dom.commands(), state, set(earlier), failed_, self.events)
