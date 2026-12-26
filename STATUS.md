@@ -317,6 +317,8 @@
 
 - 12-26 04:25 [30분 점검] 오류 없음. **방법 개선: 성공한 에피소드에서도 배움**(`ours_loop.py --hard-won`, phase1은 `MM_LEARN_FROM_SUCCESS=1`일 때): 같은 작업이 `loop.hard_won_min`(2)번 이상 결과 없이 끝난 뒤에 그 item이 들어온 step이 있으면, 에피소드를 그 gain 직전까지만 읽어 failure point로 삼고 gain은 비교 대상이 됨. 계기: `s62` smelter iron_00이 지하에서 smelt 2번 실패 후 지상에서 성공(12,604 step) — task 성공이라 loop가 안 돌았음. 시험: tag `batch-1226-s66`, 그 에피소드에서 loop만(`wk_s66_sm`, GPU 5). `s65` flint_age loop: e1("빈손으로 log") 45분째 진행. `s62`: smelter iron_02 중, dark_wear stone_02 중. `b62`: me sm 7/8·dw 6/7·fa 1/3, o1m sm 7/7·dw 7/9·fa 1/4.
 
+- 12-26 04:45 [30분 점검] 오류 없음. **성공한 에피소드에서 배우기 시험 통과**(`s66`, smelter iron_00 성공 에피소드): "iron_ingot was worked for 2 times without gain before it came" → failure point iron_ingot → e1 "a torch is placed … at the furnace → smelt gives iron_ingot" 2/3 vs 0/3(15턴) Supported, 23분; Generalized "Smelting an item in a furnace follows when sufficient illumination holds directly at the furnace location"; store `batches/1226-s66/run_data/memory/wk_s66_sm.json`. `s65` flint_age: e1("빈손으로 log") rollout 3개 끝, 판정 읽는 중. → 우리 방법 학습을 새 코드로 다시 검: tag `batch-1226-s67`, 세 world, 같은 7 task, seed 0, `MM_LEARN_FROM_SUCCESS=1`(store `wk_s67_{sm,fa,dw}`); 옛 코드의 `s62` 우리 방법 실행 둘(sm, dw)은 멈춤(결과 둠). `b62`: me sm 9/10·dw 6/7·fa 1/4, o1m sm 7/7·dw 8/10·fa 1/5.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
