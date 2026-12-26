@@ -383,6 +383,8 @@
 
 - 12-26 19:25 남길 것: 이어서 건 WALL-E 2.0 두 실행이 멈출 때 돌던 `o1_stone_02`를 건너뛰고 `o1_stone_04`부터 시작함("3 episodes to play") — 중간에 끊긴 task가 다시 돌지 않는 것으로 보임. 두 world의 stone_02는 따로 다시 돌려야 하고, 멈춰 둔 flint_age의 기록 기반 두 실행도 이어 걸 때 같은 것을 확인할 것.
 
+- 12-26 19:45 [30분 점검] 오류 없음, 남은 server 없음(13개 모두 살아 있는 실행의 port). **`s75` dark_wear(실제 학습 실행): stone_00 실패 14,476 step($3.06) → failure point cobblestone 1 → 첫 가설 "In light at least 10, facing a smooth grey stone block, doing attack … leads to gain cobblestone"**(프로그램이 light ≥10을 읽음; 계획 "save_then_thing@245 / @420 / search"), e1 중. `s75` smelter: stone 5개 끝(4 성공, 배울 단계 없음) → iron_00 중. 짧은 시험 `s76b`(dark_wear stone_02): 첫 가설 "In light at least 14 …", e1 중. WALL-E 2.0: `w2f_dw` stone_04 실패(7개 중 6 성공) → stone_06, `w2f_sm` stone_04 중. `b62`: me sm 10/18·dw 7/16, o1m sm 12/18·dw 8/16. GPU 4–7 메모리 35–59 GiB, 사용률 93–99%, load 44.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
