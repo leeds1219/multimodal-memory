@@ -128,6 +128,12 @@ class Minecraft(Domain):
         c = turn["cmd"]
         return c.get("item") if c.get("type") in ("smelt", "craft") else None
 
+    def explained(self, turn):
+        """The command failed and its own message names the cause (what is missing, no room to put the block down):
+        such a failure needs no experiment. "nothing came out of the furnace" names no cause."""
+        o = str(turn.get("outcome", ""))
+        return o.startswith("failed: missing material") or o.startswith("failed: no room")
+
     def works_on(self, turn):
         return {"smelt": "the furnace that the smelt command puts down in front of the agent",
                 "craft": "the crafting table that the craft command puts down in front of the agent"}.get(turn["cmd"].get("type"), "")

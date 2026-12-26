@@ -1274,7 +1274,9 @@ class Loop:
                     self.hard = (it, failed[it], t["t0"])
                     return t["t0"]
                 failed[it] = 0
-            else:
+            elif not (hasattr(self.dom, "explained") and self.dom.explained(t)):
+                # 12-26 s68 smelter stone_02: "no room to put the crafting_table down" and "missing material" were
+                # counted and the loop opened on stone_axe; a failure whose message names its cause is not one to test
                 failed[it] += 1
         self.hard = ()
         return None
