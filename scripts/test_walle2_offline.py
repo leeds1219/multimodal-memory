@@ -47,7 +47,7 @@ calls = []
 def fake_llm(system, user, max_tokens, want_json):
     """The LLM's answers, hand-written. As a world model it knows the normal game only: smelt always succeeds, craft
     fails without planks."""
-    if system == W.PREDICT_SYSTEM:
+    if system.startswith(W.PREDICT_SYSTEM):
         calls.append("predict")
         d = json.loads(user)
         if d["action"]["action"] == "craft" and not d["state"]["inventory"].get("oak_planks"):
@@ -150,7 +150,7 @@ def main() -> int:
 
         # ---- a second learning episode sees the rule: step 5 blocks the smelt in the dark, the re-ask's command runs
         calls.clear()
-        w2 = W.WallE2(str(store), "smelt an iron ingot", "test_task2", 2, "test", llm=lambda *a: fake_llm(*a) if a[0] == W.PREDICT_SYSTEM else "{}")
+        w2 = W.WallE2(str(store), "smelt an iron ingot", "test_task2", 2, "test", llm=lambda *a: fake_llm(*a) if a[0].startswith(W.PREDICT_SYSTEM) else "{}")
         ran, notes = play(w2, smelt, state(0, **ore), "done", ore, 1)
         assert ran == {"type": "equip", "item": "torch"} and len(notes) == 1
         assert "NOT EXECUTED" in notes[0] and "Smelting fails in the dark (light 0)" in notes[0] and "place a torch" in notes[0]
