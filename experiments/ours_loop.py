@@ -986,6 +986,25 @@ class Loop:
                     f"done as {open_[0]}: same condition, the work as that command, everything it needs in hand (a listed save "
                     f"where the agent held it, if not held now). Do not propose another candidate.")
                 log(f"  open pair: the last condition with the work as {open_[0]}")
+        # 12-26: a result that needs two conditions at once is not found by changing one at a time: each alone is
+        # Refuted. The verdicts say only "not enough alone". So when two or more conditions stand Refuted at this
+        # failure point, the next experiment brings them about together (the program sets this, the proposal writes
+        # it). If the result follows, the conjunction is what is stored.
+        if (not hyp and L.get("together", True) and last_ and last_.get("verdict") == "Refuted"
+                and not (last_.get("outcome") or {}).get("untested") and "The next hypothesis is set" not in (avoid or "")):
+            fp.setdefault("together_at", [])
+            alone = [x for j, x in enumerate(self.st["experiments"]) if x["failure_point"]["milestone"] == fp["milestone"]
+                     and x.get("verdict") == "Refuted" and not (x.get("outcome") or {}).get("untested")
+                     and j not in fp["together_at"]]
+            sits = list(dict.fromkeys((x.get("hypothesis") or {}).get("situation", "") for x in alone if x.get("hypothesis")))
+            if len(sits) >= 2:
+                fp["together_at"].append(len(self.st["experiments"]))
+                avoid = (avoid + "\n\n" if avoid else "") + (
+                    "The next hypothesis is set: each of these conditions was brought about alone and the result did not "
+                    "follow:\n" + "\n".join("- " + x for x in sits) + "\nThat shows only that none is enough alone. Test them "
+                    f"together: one situation in which up to {L.get('together_max', 3)} of them hold at once (those the rows and "
+                    "frames ground best, and that can hold at the same time), the same work. Do not propose another candidate.")
+                log(f"  together: {len(sits)} conditions that were Refuted alone")
         for _try in range(0 if hyp else 3 if (banned or (len(run_) >= 2 and earlier and not L.get("setup_plan"))) else 1):
             hyp = self._propose(fp, state + ("\n\n" + avoid if avoid else ""), log_text, gains_txt, diff_txt, two)
             if not hyp or not (any(re.search(rf"\b{re.escape(c)}\b", hyp["change"]["do"]) for c in banned)
