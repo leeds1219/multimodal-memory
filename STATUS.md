@@ -363,6 +363,8 @@
 
 - 12-26 14:50 [30분 점검] 오류 없음. WALL-E 2.0 전체: `w2f_sm` 2/2 성공(wooden), `w2f_dw` 4/4 성공(wooden). `s71` smelter iron_02 70분째. `b62`: 30분 동안 끝난 것 없음. 짧은 시험 `s73`(dark_wear): e1·e2 "발밑 돌의 윗면" Unclear, Refuted → e3 "height at least 53"(프로그램이 height를 읽음) 중 — 높이와 빛이 같이 움직이는 경우(지상 가까이 = 밝음)라 판정을 볼 것. **방법 변경**: `<tried>` 표에 이 failure point에서 돈 실험들의 rollout(작업 방식 × 그 턴의 값, 얻음/못 얻음)을 넣고, 가설 단계가 표에 없는 조합을 먼저, 근거가 가장 많은 후보를 먼저 고르게 함; 프로그램이 정하던 "together"와 "open pair"는 끔(`hyperparams_q25.yaml`). 시험: tag `batch-1226-s74`, `s71`의 smelter iron_00 실패 에피소드에서 loop만(`wk_s74_sm`) — 기준: coal(어두운 곳) 뒤 planks/log 재시험 없이 "coal + 밝은 곳"으로 가는가.
 
+- 12-26 15:15 [30분 점검] 오류 없음, 다시 건 것 없음. 짧은 시험 둘 다 아직 결론 없음: `s74`(smelter, 해 본 조합의 표) e1 "coal" Unclear(NOT TESTED: rollout이 coal로 smelt하는 데까지 못 감) → e2 같은 가설 다시; `s73`(dark_wear) e3 "height at least 53" Refuted 0/3(틀린 원인이 rule로 적히지 않음) → e4 "height + 윗면"(빛으로 가지 않음). `s71` smelter iron_02 100분째(진행 중). WALL-E 2.0: `w2f_sm` 5/5, `w2f_dw` 5/5(wooden 끝, stone 시작). `b62`: me sm 10/17·dw 7/13, o1m sm 11/16·dw 8/14.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
