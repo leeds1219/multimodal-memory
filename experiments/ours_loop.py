@@ -1098,6 +1098,8 @@ class Loop:
                 with ThreadPoolExecutor(L["parallel_rollouts"]) as pool:
                     other = list(pool.map(lambda i: one(i, c_f, "o", True), range(L["rollouts"])))
             ov = self.outcome_verdict(it, rollouts, other or [], hyp, (Path(fp["episode"]), p["until"]))
+            for r_, x_ in zip(rollouts, ov["first"]):  # 12-26: a rollout that gained the item, for the continuation below
+                r_["gained"] = bool(x_["gain_turns"])
             for r in rollouts:  # 12-23: as on the number path, so that the timeline goes on from a rollout where the item came in
                 g = self.outcome_reading(r["episode"], it)["gain_turns"]
                 if g and not r["occurrence"]:
@@ -1135,8 +1137,12 @@ class Loop:
             if rule:
                 wk.set_generalized(self.store, rule, f"{self.task}_{self.seed}/e{k}")
                 log(f"  generalized: {rule['rule'][:120]}")
+        # 12-26 s59 (dark_wear): "light above 0" was Supported with cobblestone gained in 2 of 3 rollouts, but the
+        # milestone is 3 cobblestone and no rollout held 3 inside its window, so the task was not continued and the
+        # loop proposed for the same milestone again. A rollout that gained the item is where the task goes on from,
+        # with the new knowledge.
         if verdict == "Supported" and not success and any(
-                r["occurrence"] and r["occurrence"]["result_followed"] for r in rollouts):  # 5.
+                (r["occurrence"] and r["occurrence"]["result_followed"]) or r.get("gained") for r in rollouts):  # 5.
             r, last = self.best_rollout(fp, rollouts)
             e["continued_from"] = r["episode"]
             cont_ckpt = str(Path(r["episode"]) / "ckpt" / f"s{last:06d}.zip") if last is not None else fp["checkpoint"]
@@ -1167,7 +1173,7 @@ class Loop:
         head = [(Path(p["episode"]), p["until"], p["marker"]) for p in self.head(fp)]
         best = None
         for r in rollouts:
-            if not (r["occurrence"] and r["occurrence"]["result_followed"]):
+            if not ((r["occurrence"] and r["occurrence"]["result_followed"]) or r.get("gained")):
                 continue
             saves = self.dom.checkpoints(Path(r["episode"]))
             last = saves[-1] if saves else None

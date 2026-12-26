@@ -299,6 +299,8 @@
 
 - 12-26 00:45 [30분 점검] **사용자 정정(12-26)**: "several rules"는 world에 숨은 rule이 여러 개라는 뜻이지 한 행동에 조건 둘이 아님 → 한 행동에 조건 둘인 경우는 본 실험을 막지 않는 별도 항목. **우리 방법 학습을 본 실험 방식으로 검**(tag `batch-1226-s61`, 00:44): `smelter`(GPU 4, store `wk_s61_sm`)와 `flint_age`(GPU 7, `wk_s61_fa`)에서 stone 5 + iron 2 train task를 순서대로, seed 0, 2×, `MM_KEEP_SAVES=1`. **dark_wear `s59`: 우리 방법이 빛 rule을 찾음** — "In light above 0 facing a gray stone block, doing keys attack … leads to gain cobblestone": 빛 11이던 save에서 시작한 쪽 2/3, 어둠 쪽 0/3(15턴), Supported; Generalized "Gaining cobblestone from stone blocks follows when an ambient light level greater than zero holds at the targeted block"; store `batches/1225-s59/run_data/memory/wk_s59_dw.json`; loop는 이어서 진행 중. `s60b`(화로 world seed 1): light 가설 e1 Unclear(49분), 다음 방법 중.
 
+- 12-26 01:25 [30분 점검] 문제 하나 찾아 고침: dark_wear `s59`가 "light above 0"을 Supported로 저장한 뒤 **task를 이어 가지 않고** 같은 milestone(cobblestone 3)에 가설을 또 냄 — 이어 가기 조건이 "rollout 안에서 milestone이 채워짐"(3개)이었는데 rollout은 1~2개만 얻었음. 고침: Supported이고 item을 얻은 rollout이 있으면 거기서 새 지식을 들고 task를 이어 감(`experiment` 5., `best_rollout`). `s61` 중간 결과(옛 코드): smelter에서 stone_00 성공 1521 step, stone_02 성공 2325, stone_04 실패 1379 step(나무를 못 찾고 제자리에서 30턴 → `stall_turns` 종료; rule과 무관, loop도 "not a failure to learn from"). 세 world를 **같은 tag `batch-1226-s62`**로 다시 검: smelter(GPU 4, `wk_s62_sm`), flint_age(GPU 7, `wk_s62_fa`), dark_wear(GPU 6, `wk_s62_dw`), stone 5 + iron 2 train task, seed 0, 2×. `s61`·`s59`는 멈춤(결과 폴더 둠). `s60b`(GPU 5)는 그대로.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
