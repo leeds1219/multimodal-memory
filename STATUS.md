@@ -297,6 +297,8 @@
 
 - 12-26 00:15 [30분 점검] 새 문제 없음, 판정 없음. 화로 world 실제 겹친 경우 `s60b`(23:48 시작): e1 "When the light level is above 0, doing smelt iron_ingot …"(발치의 coal ore를 캐 torch를 만들어 놓고 birch_planks로 smelt) 25분째. dark_wear `s59`: e2(빛 11이던 save에서 돌을 캠) set-up 쪽이 끝나고 반대쪽(어둠에서 캠) rollout 중, 65분째.
 
+- 12-26 00:45 [30분 점검] **사용자 정정(12-26)**: "several rules"는 world에 숨은 rule이 여러 개라는 뜻이지 한 행동에 조건 둘이 아님 → 한 행동에 조건 둘인 경우는 본 실험을 막지 않는 별도 항목. **우리 방법 학습을 본 실험 방식으로 검**(tag `batch-1226-s61`, 00:44): `smelter`(GPU 4, store `wk_s61_sm`)와 `flint_age`(GPU 7, `wk_s61_fa`)에서 stone 5 + iron 2 train task를 순서대로, seed 0, 2×, `MM_KEEP_SAVES=1`. **dark_wear `s59`: 우리 방법이 빛 rule을 찾음** — "In light above 0 facing a gray stone block, doing keys attack … leads to gain cobblestone": 빛 11이던 save에서 시작한 쪽 2/3, 어둠 쪽 0/3(15턴), Supported; Generalized "Gaining cobblestone from stone blocks follows when an ambient light level greater than zero holds at the targeted block"; store `batches/1225-s59/run_data/memory/wk_s59_dw.json`; loop는 이어서 진행 중. `s60b`(화로 world seed 1): light 가설 e1 Unclear(49분), 다음 방법 중.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
