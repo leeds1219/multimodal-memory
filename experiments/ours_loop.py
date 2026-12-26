@@ -701,7 +701,7 @@ class Loop:
             why_lost = ("; why: " + "; ".join(k for k, _ in reasons) if reasons else "") + \
                 ("; commands that failed in these rollouts: " + "; ".join(f"{k} (x{n})" for k, n in fails.most_common(3)) if fails else "")
         base_none = []
-        if check and base is not None and a >= mk and other and b_gain == 0 and b_work < mk and L.get("other_from_failed_episode"):
+        if check and base is not None and a >= mk and b_gain == 0 and b_work < mk and L.get("other_from_failed_episode"):
             # 12-22: no rollout of the other side got to the thing. The failed episode the experiment started from
             # already holds the other side's observation: turns of work on the thing, without the set-up, that gave
             # nothing. Only its turns at which the set-up did not hold count (judge.setup_held). Weaker than a
@@ -732,6 +732,24 @@ class Loop:
             verdict = "Refuted"
         else:
             verdict = "Unclear"
+        # 12-26 s75 smelter: in all three rollouts the smelt failed with the furnace in the hand (T244) and gave the ingot
+        # two turns later, after the agent had turned round into an open place; "furnace in the hand" was Supported.
+        # A rollout in which the work gave nothing while the set-up held and gave the item later shows that the set-up
+        # did not make the difference there: when every gaining rollout is such a one the verdict is Unclear, and
+        # the record names the two turns, between which what made the difference lies.
+        first_t = lambda g: min((y[0] if isinstance(y, (list, tuple)) else y) for y in g)  # noqa: E731
+        mixed = []
+        for r_, x in zip(first, fr):
+            if x["gain_turns"]:
+                before = [t for t in (x.get("work_turns_without_held") if check else x["work_turns_without"]) or [] if t < first_t(x["gain_turns"])]
+                if before:
+                    mixed.append(f"{Path(r_['episode']).name}: nothing in T{before[-1]} with the set-up holding, the item in T{first_t(x['gain_turns'])}")
+        mixed_note = ""
+        if verdict == "Supported" and mixed and len(mixed) >= a_raw:
+            verdict, untested = "Unclear", False
+            mixed_note = ("; NOT THE SET-UP: in every rollout that gained the item the same work first gave nothing with the set-up "
+                          "holding and gave the item later (" + "; ".join(mixed[:3]) + "): what changed between those two turns "
+                          "is what made the difference, and it is the next candidate")
         if by_sides:
             a = a_raw
         observed = (f"read from the turns: with the set-up, {item} came in {a} of {len(first)} rollouts"
@@ -743,7 +761,7 @@ class Loop:
                        f"work ({', '.join(sorted(kinds or []))} with {', '.join(sorted(held or [])) or 'anything'} in hand)" if other else "; the other side was not run")
                     + (f"; no rollout of the other side got to the thing: the other side's evidence is the failed episode "
                        f"itself, {len(base_none)} turns of work on the thing without the set-up that gave nothing "
-                       f"(T{', T'.join(map(str, base_none[:12]))})" if base_none else ""))
+                       f"(T{', T'.join(map(str, base_none[:12]))})" if base_none else "") + mixed_note)
         return {"verdict": verdict, "k": a, "observed": observed, "first": fr, "other": orr, "untested": untested, "failed_setup_commands": failed_types,
                 "other_from_failed_episode": base_none}
 
@@ -1165,7 +1183,10 @@ class Loop:
             slots.put(j)
 
         fe = self.field_condition(diff_txt, hyp, fp)
-        oc = bool(two and not fe and hyp.get("other_side") and L.get("outcome_by_code"))  # no reported number: both sides by the result item
+        # 12-26 s75 smelter: a proposal with no other side went past the program's reading of the turns; "a furnace held in
+        # the hand" was Supported 2/3 on the Designer's reading of an occurrence alone and stored. The turns are read
+        # by the program whenever the result is an item; the other side is run when the proposal has one.
+        oc = bool(not fe and L.get("outcome_by_code") and hyp.get("milestone") and (two and hyp.get("other_side") or L.get("outcome_always", True)))
         if fe:
             log(f"  condition read by code: {fe['field']}, gains {'at least' if fe['side'] == 'below' else 'at most'} "
                 f"{fe['edge']:g}, items {', '.join(fe['items'])}")
@@ -1235,7 +1256,7 @@ class Loop:
         ov = None
         if oc:  # both sides read from the turns: the gain of the result item
             it = hyp["milestone"][0]
-            if sum(1 for r in rollouts if self.outcome_reading(r["episode"], it)["gain_turns"]) >= L.get("support_min_k", 1):
+            if hyp.get("other_side") and two and sum(1 for r in rollouts if self.outcome_reading(r["episode"], it)["gain_turns"]) >= L.get("support_min_k", 1):
                 c = hyp["other_side"]
                 c_f = self.dir / f"e{k}_other_experiment.json"
                 c_f.write_text(json.dumps({"hypothesis": {"change": c["change"], "plan": c["plan"]},
@@ -1270,7 +1291,7 @@ class Loop:
                         with_ = f" In every turn that gave the item the agent held {next(iter(hands))}; the work without it was not tested."
                 except Exception as ex:  # the reading of the rows must not lose a verdict
                     log(f"  hand at the gain turns not read: {ex}")
-                hyp = {**hyp, "statement": f"{hyp['statement']}{with_} {hyp['other_side']['statement']} (Experiment: {ov['observed']}.)"}
+                hyp = {**hyp, "statement": f"{hyp['statement']}{with_} {(hyp.get('other_side') or {}).get('statement', '')} (Experiment: {ov['observed']}.)"}
             fp["differences_of"] = None  # the rollouts joined the pool
             log(f"  e{k} " + ov["observed"])
         e = {"k": k, "failure_point": {x: fp[x] for x in ("milestone", "held", "segment", "episode", "checkpoint_step")},
