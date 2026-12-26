@@ -316,6 +316,13 @@ STEPS = """
   verdict of <record> or <knowledge> reached at a weak value (12-26: "light above 2" was tested where light was 3
   and Refuted; the rule was light 10) says nothing about stronger values: the condition is still open at the
   strongest value in reach and stands as high as it did before, and it is tested there before it is left.
+- Conditions in the words of the state line. When a field of the state line or of the turn rows carries the
+  condition or goes with it (light, can_see_sky, sky light, sun brightness, height, what the hand holds), the
+  situation names that field and the value the set-up reaches ("can_see_sky 1", "light at least 12", "hand
+  wooden_pickaxe"), not only a description of the place ("a wider open space", "clearly visible"): the program
+  then reads at each turn of work whether the condition held, and the rollout is told the value to keep (12-26
+  smelter: "a wider open space in front of the furnace" was set up by digging one block, twice, and was never
+  tested). A condition no field carries is written as before.
 - Being listed in <untried> is not something the observations show: such a candidate stands low unless rows or
   frames speak for it.
 - So that the order is weighed and not taken from where a line stands, the JSON starts with one more field, before
