@@ -179,9 +179,20 @@ class Loop:
                 # 12-23: the same milestone fails again on a new timeline (after a continuation that used the stored
                 # World Knowledge): the failed work may be another one now (first the mining, then the smelting), so
                 # what was read from the old timeline's turns is read again. The experiment record is kept.
-                for key in ("changeable", "changeable_first", "retested", "differences", "differences_of"):
+                # 12-27 s99: where the work fell short is read again too (after "a new pickaxe makes the block give
+                # way" was Supported, the old reading "still there in 7 of 8" stayed and the same hypothesis was tested
+                # a second time, though the blocks now gave way and left nothing).
+                for key in ("changeable", "changeable_first", "retested", "differences", "differences_of", "stage",
+                            "ways_left", "ways_of", "compared"):
                     fp.pop(key, None)
             i, (ck, step) = self.restart(pr["before"])
+            if len(self.st["timeline"]) > 1 and L.get("restart_at_latest_part", True) and not L.get("restart_from_start"):
+                # 12-27 s99: on a timeline that goes on after a Supported experiment the failure to explain is the one
+                # of its latest part, played with the new knowledge. The restart point is that part's start (below:
+                # its last save before the failed work), not a save of the first episode (seen: restart at step 813,
+                # before the pickaxe had worn, where every rollout got the item at once and nothing was tested).
+                i = len(self.st["timeline"]) - 1
+                ck, step = self.st["timeline"][i]["start_ckpt"], self.st["timeline"][i]["start_step"]
             if L.get("restart_from_start"):
                 # 12-23 (comparison setting): no return to a save right before the failure; every experiment episode
                 # and every continuation plays the task again from its beginning
@@ -1022,19 +1033,26 @@ class Loop:
         # worked on was mostly still there, the result under test is that it gives way, not the item.
         if L.get("stage_reading", True) and L.get("object_turns") and L.get("object_frames") and "stage" not in fp \
                 and fp["segment"][1] is not None:
-            ep_ = Path(fp["episode"])
-            fr_, rows_ = self.dom.turn_frames(ep_), self.dom.action_rows(ep_)
-            obj_ = self.object_turns(ep_, item, p["until"])
-            w_ = [t["turn"] for t in self.dom.turns(ep_, p["until"]) if fp["segment"][1] <= t["turn"] <= fp["segment"][2]
-                  and t["turn"] in obj_ and t["turn"] in fr_ and not self.dom.turn_gains(t)
-                  and t["cmd"].get("type") in ("keys", "steve")][-L.get("stage_turns", 8):]
-            f2_ = ep_ / "vlm" / f"acted_on_frames_{item}_latest.json"
-            th_ = json.loads(f2_.read_text()).get("thing", "") if f2_.exists() else ""
-            brk_ = self.dom.broke(ep_)
-            if brk_ is not None:
-                got_ = {n: ("gone" if brk_.get(n, 0) > 0 else "there") for n in w_}
-            else:
-                got_ = judge.stage_frames(item, th_, [(n, rows_.get(n, ""), *fr_[n]) for n in w_], self.events) if w_ else {}
+            # the failed turns of the timeline's parts from the failure point's part on (after a continuation: the
+            # parts played with the new knowledge), the latest loop.stage_turns of them
+            w_, got_, th_, left_ = [], {}, "", L.get("stage_turns", 8)
+            for q_ in reversed(self.st["timeline"][fp["part"]:]):
+                if left_ <= 0:
+                    break
+                ep_ = Path(q_["episode"])
+                fr_, rows_ = self.dom.turn_frames(ep_), self.dom.action_rows(ep_)
+                obj_ = self.object_turns(ep_, item, q_["until"])
+                wq_ = [t["turn"] for t in self.dom.turns(ep_, q_["until"]) if fp["segment"][1] <= t["turn"] <= fp["segment"][2]
+                       and t["turn"] in obj_ and t["turn"] in fr_ and not self.dom.turn_gains(t)
+                       and t["cmd"].get("type") in ("keys", "steve")][-left_:]
+                f2_ = ep_ / "vlm" / f"acted_on_frames_{item}_latest.json"
+                th_ = th_ or (json.loads(f2_.read_text()).get("thing", "") if f2_.exists() else "")
+                brk_ = self.dom.broke(ep_)
+                if brk_ is not None:
+                    got_.update({n: ("gone" if brk_.get(n, 0) > 0 else "there") for n in wq_})
+                elif wq_:
+                    got_.update(judge.stage_frames(item, th_, [(n, rows_.get(n, ""), *fr_[n]) for n in wq_], self.events))
+                w_, left_ = wq_ + w_, left_ - len(wq_)
             fp["stage"] = {"there": sum(v == "there" for v in got_.values()), "gone": sum(v == "gone" for v in got_.values()),
                            "turns": len(w_), "thing": th_}
             log(f"  where the work fell short, from the frames of {len(w_)} failed turns: the thing was still there in "
@@ -1244,6 +1262,13 @@ class Loop:
                     fails_ = [x for x in fails_ if isinstance(x, (int, float)) and not isinstance(x, bool)]
                     if fails_:
                         b_ = max(fails_) + 1 if rr_[1] == "at_least" else min(fails_) - 1
+                        # 12-27 s99 (smelter_b): "under the open sky" got the bound can_see_sky at least 2, a value the
+                        # field never takes, and the same hypothesis was "not tested" three times. The bound does not go
+                        # past the values the field was ever recorded at, in any part of the timeline.
+                        seen_ = [x for q_ in self.st["timeline"] for r_ in self.dom.row_values(Path(q_["episode"])).values()
+                                 for x in [r_.get(f_)] if isinstance(x, (int, float)) and not isinstance(x, bool)]
+                        if seen_:
+                            b_ = min(b_, max(seen_)) if rr_[1] == "at_least" else max(b_, min(seen_))
                         if (b_ > rr_[2]) if rr_[1] == "at_least" else (b_ < rr_[2]):
                             hyp["reads"][2] = float(b_)
                         hyp["fail_range"] = [f_, min(fails_), max(fails_), len(fails_)]
@@ -1400,12 +1425,28 @@ class Loop:
         # read as every other one (both sides from the turns). (2) Otherwise a Supported first side is followed by the
         # other side (the same work from the same save without the set-up), judged by the same result; where the
         # result follows there as often, or no other side was proposed, the candidate stays open.
+        counted = {}  # side -> [(rollout episode, its counted turns of work)]
+
+        def values_of(side):
+            """The recorded fields that the statement names, as they stood at the counted turns of work of one side:
+            "hand_damage 1 to 10". 12-27 s99: "hand_damage lower than at the failed turns" was stored without a
+            number, and the continuation that was given it could not tell how low."""
+            vs = {}
+            for ep_, w_ in counted.get(side, []):
+                rv_ = self.dom.row_values(ep_)
+                for n_ in w_:
+                    for f_, v_ in (rv_.get(n_) or {}).items():
+                        if isinstance(v_, (int, float)) and not isinstance(v_, bool) and re.search(rf"\b{re.escape(f_)}\b", hyp["statement"]):
+                            vs.setdefault(f_, []).append(v_)
+            return ", ".join(f"{f_} {min(v_):g} to {max(v_):g}" for f_, v_ in sorted(vs.items()))
+
         def by_frames(rs, from_start=False):
             """12-27 (s92): "with a newly crafted pickaxe the stone block gives way" was Refuted 0/3 while the block
             broke 7 to 15 times in each rollout: the rows show no change when a block breaks and leaves nothing, and
             the result was read from the rows. Whether the thing gave way is read from the frames of the turns of
             work from the occurrence on (judge.stage_frames), as it was read at the failed turns."""
             tot = [0, 0]  # turns where the thing was gone, turns of work looked at
+            side_ = counted.setdefault("other" if from_start else "set-up", [])
             for r in rs:
                 o = r.get("occurrence")
                 ep_ = Path(r["episode"])
@@ -1433,6 +1474,7 @@ class Loop:
                     got_ = judge.stage_frames(hyp["milestone"][0], (fp.get("stage") or {}).get("thing", ""),
                                               [(n_, rows_.get(n_, ""), *fr_[n_]) for n_ in w_], self.events) if w_ else {}
                 gone_ = sorted(n_ for n_, v_ in got_.items() if v_ == "gone")
+                side_.append((ep_, w_))
                 o["result_followed"] = bool(gone_)
                 o["evidence"] = (f"{'the count of broken blocks' if brk_ is not None else 'frames'} of {len(w_)} turns of work from T{o['turn']}: the thing was gone at the end of "
                                  f"{len(gone_)} ({', '.join('T%d' % x for x in gone_[:4])})")
@@ -1482,7 +1524,9 @@ class Loop:
                     verdict = "Unclear"
                     observed += "; the result comes about as often without the set-up: not shown as a condition"
                 else:
-                    hyp["statement"] = f"{hyp['statement']} (Measured: gone at the end of {g1_} of {t1_} turns of work with it, {g0_} of {t0_} without it.)"
+                    v1_, v0_ = values_of("set-up"), values_of("other")
+                    hyp["statement"] = (f"{hyp['statement']} (Measured: gone at the end of {g1_} of {t1_} turns of work with it"
+                                        f"{', at ' + v1_ if v1_ else ''}; {g0_} of {t0_} without it{', at ' + v0_ if v0_ else ''}.)")
             else:
                 verdict = "Unclear"
                 observed += " | no other side was run; NOT TESTED as a condition: nothing shows that the result stays away without the set-up"
