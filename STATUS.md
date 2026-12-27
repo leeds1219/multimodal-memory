@@ -411,6 +411,8 @@
 
 - 12-27 01:20 [30분 점검] 건 지 5~10분이라 결과 없음. 새로 건 것(`batch-1227-s81`): `smelter_b`에서 기억 없음 3개(o1_iron_01/03/05, `test_nomem_smb.log`)와 사람이 쓴 world knowledge 3개(`hand_smb.json`, table_runs) — "기존 방식으로는 못 풀고 rule을 알면 푼다"의 확인(사용자 12-27: 기존에는 못 푸는 문제여야 함). 우리 방법 학습: `smelter_b` stone_00은 바로 성공(배울 실패 없음) → stone_06으로; `dark_wear` 돌 3개 진행 중. 바로잡음: 병렬 worker들은 같은 world knowledge 파일을 쓰고 agent는 매 턴 다시 읽음(`executor/extras.py refresh`, 쓰기는 flock + os.replace) — "서로의 rule을 못 받는다"는 앞의 말은 틀림. `check_world.py smelter_b` 도는 중. `b62`: me sm 11/20·dw 7/18, o1m sm 12/19·dw 8/18; WALL-E 2.0 sm 8/9·dw 8/10. server는 모두 살아 있는 실행의 것. 사용자 지시: 실험을 걸 때마다 무엇을 걸었는지 브리핑.
 
+- 12-27 01:25 사용자: "불필요한 실험 돌리느라 필요한 게 오래 걸리게 하지 마" → 옛 `smelter`의 기록 기반 실행 셋을 멈춤(내가 건 것; 결과는 그대로): MineEvolve `b62_sm`(20개 끝), Optimus-1 memory `b62_sm`(19개 끝), WALL-E 2.0 `w2f_sm`(9개 끝), 그 STEVE-1 server 3개(port 30000, 30400, 39200). 옛 `smelter`는 본 실험 수치에 쓰지 않음. 남긴 것: `dark_wear`의 기록 기반 셋(본 실험 행), 우리 방법 학습 둘, `smelter_b` 확인(기억 없음 3, 사람이 쓴 world knowledge 3, 스크립트 시험).
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
