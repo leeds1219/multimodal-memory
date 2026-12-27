@@ -43,7 +43,16 @@ def cleanup_loaded() -> None:
     """Remove the unzipped copy of the loaded world (one per load, left in /tmp by MCP-Reborn)."""
     name = os.environ.get("OPTIMUS_CKPT_WORLD")
     for h in glob.glob(os.path.join(JAVA_TMP, "*", "saves", name)) if name else []:
-        shutil.rmtree(Path(h).parent.parent, ignore_errors=True)
+        # 12-27: two instances can unzip their worlds into one /tmp/<id>/saves (seen: two ck_ folders in one). Removing
+        # /tmp/<id> took the other instance's world with it, and that episode died at its next save ("loaded world
+        # ck_...: 0 folders found"; 4 rollouts of 12 on 12-27, each replayed from its start). Only this world goes;
+        # the folders above it go when nothing else is left in them.
+        shutil.rmtree(h, ignore_errors=True)
+        for d in (Path(h).parent, Path(h).parent.parent):
+            try:
+                d.rmdir()
+            except OSError:
+                break
 
 
 def patch_env_spec(zip_file: str) -> None:
