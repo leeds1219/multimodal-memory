@@ -409,6 +409,8 @@
 
 - 12-27 01:15 **사용자 결정(12-27): 과한 조건의 rule은 빼는 쪽을 고민 → 거기서 우리 방법이 찾는지 확인하고 본 실험 수치도 뽑을 것; 우리 수치 먼저; 병렬로 더 빠르게.** 새 world `smelter_b`(config `configs/worlds/smelter_b.yaml`): smelter에서 "화로 위가 비어야 한다"(F3)를 끄고 불꽃 rule을 4칸(화로 옆 block light 10 이상; 전에는 12 = 2칸)으로 넓힘; 연료 rule과 도구 마모는 그대로. 사람이 쓴 world knowledge `wk_handwritten_smelter_b.json`(4항목). 옛 `smelter`와 그 결과는 그대로 둠. tag `batch-1227-s81`. **우리 방법 학습 7 task를 world마다 worker 3개로 병렬**: `smelter_b`(`wk_s81_smb`, GPU 7·5·4, port 45000~), `dark_wear`(`wk_s80b_dw`, `batch-1227-s80`, GPU 6·4·5, port 46000~). 병렬이라 같은 level의 task들은 서로의 rule을 받지 못하고 시작함(순서가 달라짐 — 수치에 적을 것). 멈춤(내가 건 것): 짧은 시험 `s79`(옛 smelter), worker 1개짜리 `s80_dw`. 스크립트 시험 `check_world.py smelter_b` 도는 중.
 
+- 12-27 01:20 [30분 점검] 건 지 5~10분이라 결과 없음. 새로 건 것(`batch-1227-s81`): `smelter_b`에서 기억 없음 3개(o1_iron_01/03/05, `test_nomem_smb.log`)와 사람이 쓴 world knowledge 3개(`hand_smb.json`, table_runs) — "기존 방식으로는 못 풀고 rule을 알면 푼다"의 확인(사용자 12-27: 기존에는 못 푸는 문제여야 함). 우리 방법 학습: `smelter_b` stone_00은 바로 성공(배울 실패 없음) → stone_06으로; `dark_wear` 돌 3개 진행 중. 바로잡음: 병렬 worker들은 같은 world knowledge 파일을 쓰고 agent는 매 턴 다시 읽음(`executor/extras.py refresh`, 쓰기는 flock + os.replace) — "서로의 rule을 못 받는다"는 앞의 말은 틀림. `check_world.py smelter_b` 도는 중. `b62`: me sm 11/20·dw 7/18, o1m sm 12/19·dw 8/18; WALL-E 2.0 sm 8/9·dw 8/10. server는 모두 살아 있는 실행의 것. 사용자 지시: 실험을 걸 때마다 무엇을 걸었는지 브리핑.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
