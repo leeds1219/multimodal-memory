@@ -467,6 +467,8 @@
 
 - 12-27 15:15 [30분 점검] **성과**: 없음(`s99`를 건 지 26분, 첫 실험들 진행 중). loop 6개 살아 있음. 첫 가설: dw stone_00 "새 곡괭이(hand_damage 낮음)"; dw stone_02 "빛이 더 높은 낮 하늘 아래"; dwl iron_02 "더 높은 곳, 놓은 dirt 위"; dwl stone_06 "아래쪽 돌을 내려다보며 치면"; smb iron_06 **"화로를 횃불 옆 더 밝은 곳에 두고 제련"(불꽃 rule 쪽 가설이 처음 나옴)**; smb iron_04 e1 "석탄이 충분하면" Refuted 0/3(맞는 기각). 저장된 Supported 0.
 
+- 12-27 15:50 [30분 점검] **성과**: 없음(새 Supported 0). `s99` loop 6개 살아 있음, 느림: 단계 실험의 rollout이 window 끝까지 돎(대조 쪽 87턴; 읽는 것은 처음 8턴뿐), GPU 97~98%. 판정: dw stone_02 e1 빛 Unclear 1/3 → e2 같은 가설; dwl iron_02 e1 "더 높은 곳" Not reached 0/0 → e2 "새 곡괭이"; smb iron_04 e1 "석탄 충분" Refuted, e2 "wooden_pickaxe를 연료로" Refuted(맞는 기각), e3 "낮 하늘 아래 더 밝은 곳의 화로" Unclear 0/3; dw stone_00 e1 "새 곡괭이" 대조 쪽 진행(52분째); smb iron_06 e1 "횃불 옆 화로" 진행. 수정(dev에만, commit "A stage experiment's rollout ends once its turns of work are in"): 단계 실험은 작업 턴 8개가 차면 끝냄 — 지금 도는 실험의 판정이 나온 뒤 다음 batch부터 적용.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
