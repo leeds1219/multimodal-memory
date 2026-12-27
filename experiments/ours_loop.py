@@ -962,7 +962,7 @@ class Loop:
                     seen_ |= set(sig_(line_)[1:])
                     earlier[sv_[1]] = line_
             for s_ in list(earlier):
-                nxt = next((n_ for n_ in obj_ if tt_[n_]["t0"] >= s_), None)
+                nxt = next((n_ for n_ in obj_ if n_ in tt_ and tt_[n_]["t0"] >= s_), None)  # 12-27 s98: KeyError 265, a turn of the frames reading that the episode's turns up to the failure do not hold
                 if nxt is not None:
                     at_ = self.dom.state_line(ep_, tt_[nxt]["t0"], window).split(", inventory:")[0].split("steps, ")[-1]
                     earlier[s_] += f"; the thing was next worked on at step {tt_[nxt]['t0']} (T{nxt}; {at_})"
@@ -1407,8 +1407,13 @@ class Loop:
                 if not o:
                     continue
                 fr_, rows_ = self.dom.turn_frames(ep_), self.dom.action_rows(ep_)
+                # 12-27 s98: "higher up the block gives way" was Supported 20 of 23 against 2 of 24 — higher up the
+                # rollouts dug gravel and sand, the other side andesite. A turn whose work brought in another item
+                # than the one the experiment is about was work on another thing and is not counted, on either side.
+                it_ = hyp["milestone"][0]
                 w_ = [t["turn"] for t in self.dom.turns(ep_) if t["turn"] >= o["turn"] and t["turn"] in fr_
-                      and self.dom.worked(t) and t["cmd"].get("type") in ("keys", "steve")][:L.get("stage_turns", 8)]
+                      and self.dom.worked(t) and t["cmd"].get("type") in ("keys", "steve")
+                      and not [x for x in self.dom.turn_gains(t) if x != it_]][:L.get("stage_turns", 8)]
                 brk_ = self.dom.broke(ep_)
                 if brk_ is not None:  # 12-27: the game's own count of broken blocks, where the episode has it (s94: the frames were wrong in 4 of 24 turns)
                     got_ = {n_: ("gone" if brk_.get(n_, 0) > 0 else "there") for n_ in w_}
