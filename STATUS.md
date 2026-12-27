@@ -405,6 +405,8 @@
 
 - 12-27 00:25 [30분 점검] 짧은 시험 `s78`(성공에서 시작)에서 문제: e3의 한쪽(성공을 그대로 다시 하기)이 0/3 — 가설 단계가 그 쪽의 명령을 smelt 하나로만 적었고, save는 smelt 한 턴 앞(걷고 파는 100 step)이라 rollout들이 다른 자리에서 smelt함 → "Refuted"(잘못). 고침: 한쪽의 명령은 프로그램이 정함(성공한 rollout의 save부터 얻은 턴까지의 명령 그대로), 다른 쪽은 그 앞부분 + 가설이 빼는 것 + 작업. `s78` 멈춤(내가 건 것), tag `batch-1226-s79`로 같은 상태에서 다시(`wk_s79_sm`, GPU 7). `s77` dark_wear e1 "light at least 10 … with a wooden pickaxe" 65분째. WALL-E 2.0: sm 9(8 성공; iron_00 100분째)·dw 9(8 성공; iron_00 3.7시간째). `b62`: me sm 11/19·dw 7/17, o1m sm 12/19·dw 8/18. 남은 server 없음.
 
+- 12-27 00:50 [30분 점검] **짧은 시험 `s77` dark_wear 통과**(stone_00 실패 에피소드): e1 "In light at least 10, mining a smooth grey stone block with a wooden pickaxe leads to gain cobblestone" **Supported 3/3 대 0/3**, Generalized "Gaining cobblestone from stone blocks **with a wooden pickaxe in hand** follows when an ambient illumination of at least 10 …" — 도구가 문장에 남음; 실험 1번, 58분. → **dark_wear 7 task 학습을 새 코드로 다시 검**: tag `batch-1227-s80`, `wk_s80_dw`, GPU 6. 짧은 시험 `s79` smelter(성공에서 시작): e3 성공을 그대로 다시 하기가 1/3(명령은 그대로 따랐는데 같은 save에서 smelt가 실패한 rollout이 있음 — 다시 하기가 결정적이지 않음), Unclear; e4는 새 성공 `e3_r1`에서 시작, 진행 중. 확인: 이 world의 불빛 rule은 "화로에서 2칸 안에 불꽃(횃불 등)"이고 내가 "빛 12 이상"이라 불러 온 것은 그 근사였음(`configs/worlds/smelter.yaml`). WALL-E 2.0·`b62`: 30분 동안 끝난 것 없음. 남은 server 없음.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
