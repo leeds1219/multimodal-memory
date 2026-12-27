@@ -491,6 +491,8 @@
 
 - 12-27 21:25 [30분 점검] **성과**: 없음(새 Supported 0). **문제**: dw stone_00 e4 "하늘 아래 더 밝은 곳"(`s103`)에서 조건 쪽 rollout이 cobblestone을 얻었는데(빛 10, 8에서) "set-up did not hold: light was 10, not at least 15"로 NOT TESTED; 대조 쪽은 어두운 곳의 같은 작업 21턴에서 0 — 실제로는 양쪽이 갈린 실험. 원인: 판정 기준의 수(15)가 가설 제안의 추측 그대로였음 — "기준은 실패한 턴에서 온다"(bound_from_turns)가 명령 이름이 없는 작업(attack)에서는 실패 턴을 하나도 못 찾아 적용되지 않았음. 수정(commit "The test boundary comes from the failed work turns alone…", **`batch-1227-s104`**): 실패 턴 = 그 대상을 쳤고 아무것도 안 나온 턴(깬 블록 수가 있으면 깨지고 안 나온 턴)으로 넓히고, 기준은 언제나 그 값들 바로 너머(제안의 수는 안 씀); Supported된 item rule에도 측정값("the item came at light a to b; nothing at c to d")을 붙임. **멈춤(내 것)**: `s103` 2개, `s101` 2개. **다시 건 것(21:20)**: `s104` dark_wear loop 4개, 모두 지금 상태에서 이어서(`wk_s104_dw` = `wk_s103_dw` 복사). 그 밖: dwl iron_02 e6 빛 가설 진행 중이었음; dw stone_02 e3 Unclear 1/1; dwl stone_06 e5 3/3·3/3, e6 "비 올 때" Unclear.
 
+- 12-27 21:45 [30분 점검] **성과**: 없음(`s104`를 건 지 28분, 판정 전). loop 4개 살아 있음(dark_wear). 기준이 이제 실패 턴에서 잡힘: dwl iron_02 e6 빛 가설 "light at least 1 (the work gave nothing at 0 to 0, 5 turns)"; dw stone_00 e6 "더 높은 곳, 지상으로" "height at least 57 (nothing at 56, 7 turns)" — 빛이 아니라 같이 변하는 높이로 감; dw stone_02 e4 "새 곡괭이, 수평으로"; dwl stone_06 e7 "비 올 때". smelter_b loop는 멈춘 그대로.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
