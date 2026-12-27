@@ -250,6 +250,16 @@ class EpisodeMonitor:
                         env[f"hand_{k}"] = round(float(np.asarray(v)), 2)
                     except (TypeError, ValueError):
                         continue
+            # 12-27: how many blocks the agent has broken so far, as the game counts them (its statistics, the
+            # mine_block observation), recorded like the fields above. A block that breaks and leaves nothing changes
+            # nothing in the inventory, so the rows could not tell "the block did not break" from "it broke and
+            # gave nothing"; reading it from the frames was wrong in about one turn of six (s94).
+            mb_ = obs.get("mine_block") if isinstance(obs, Mapping) else None
+            if isinstance(mb_, Mapping):
+                try:
+                    env["blocks_mined"] = float(sum(float(np.asarray(v)) for v in mb_.values()))
+                except (TypeError, ValueError):
+                    pass
             new_env = {k: v for k, v in env.items() if self.last_env.get(k) != v}
             if new_env:
                 rec["env"] = new_env
