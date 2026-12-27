@@ -33,6 +33,8 @@ loop:  # the learning-from-failure loop (experiments/ours_loop.py)
   open_pair: false
   from_success: true           # 12-26 (user): if the work ever gave the item in a rollout, the next experiment starts from that success and takes one thing away; otherwise it changes the failure
   from_success_max: 3
+  look_back: true              # 12-27 (user): the save before the gain and the save before the failed work are opened again, the agent only looks around, the two looks are compared (designer/lookback.py)
+  look_steps: 240
   setup_plan: true            # 12-26: the ways to bring the condition about are planned in a call of their own, in a fixed order of kinds (designer/setup_plan.py)
   propose_frames: 24           # 12-24 (user): frames of the failure segment go to the proposal itself; 24 turns, the failed work with both frames
   object_turns: true             # 12-22: which turns worked on a source of the item, read by the Designer (judge.acted_on): candidates, the restart point and the verdict use only those

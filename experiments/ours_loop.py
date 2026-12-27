@@ -1086,6 +1086,10 @@ class Loop:
         # just before the turn that gave it: first side the same work again (nothing changed), other side one thing
         # that held there taken away, then the same work.
         succ = self.success_at(fp) if not hyp and L.get("from_success", True) and fp.get("from_success_n", 0) < L.get("from_success_max", 3) else None
+        if succ and L.get("look_back", True):
+            seen_ = self.look_back(k, fp, succ)
+            if seen_:
+                succ["diff"] += "\nSeen when both saved moments were opened again and the agent only looked around (not in the records of the turns):\n" + seen_
         if succ:
             fp["from_success_n"] = fp.get("from_success_n", 0) + 1
             fp["restart_default"] = [fp["checkpoint"], fp["checkpoint_step"]]
@@ -1428,6 +1432,45 @@ class Loop:
                 return {"name": ep.name, "turn": turn, "ckpt": str(sv[0]), "step": int(sv[1]), "rows": rows, "diff": "\n".join(lines),
                         "cmds": [json.dumps(t["cmd"]) for t in ts]}
         return None
+
+    def look_back(self, k: int, fp: dict, succ: dict) -> str:
+        """designer/lookback.py: the save before the gain (succ) and the save before the last failed turn of the same
+        work in the failed episode are opened again; in both the agent only looks around; the two looks are compared.
+        Returns the differences as lines ("" when a look could not be made)."""
+        from concurrent.futures import ThreadPoolExecutor
+        import lookback
+        item, bep = fp["milestone"][0], Path(fp["episode"])
+        failed = [t["turn"] for t in self.dom.turns(bep) if self.dom.asks_for(t) == item and item not in self.dom.turn_gains(t)]
+        sv = self.dom.save_before(bep, failed[-1]) if failed else None
+        if not sv or not sv[0] or not Path(sv[0]).exists():
+            sv = (fp["checkpoint"], fp["checkpoint_step"]) if fp.get("checkpoint") else None
+        if not sv:
+            return ""
+        work = f"the work for {item}"
+        f = self.dir / f"e{k}_look_experiment.json"
+        f.write_text(json.dumps({"hypothesis": {"change": {**lookback.LOOK, "do": lookback.LOOK["do"].format(work=work)}, "plan": lookback.PLAN},
+                                 "knowledge": [], "from_start": False}, indent=1, ensure_ascii=False))
+        steps = L.get("look_steps", 240)
+        try:
+            with ThreadPoolExecutor(2) as pool:
+                (ea, _), (eb, _) = pool.map(lambda x: self.run_episode(f"e{k}_look{x[0]}", x[1], f, steps, slot=x[2]),
+                                            [("A", succ["ckpt"], 0), ("B", str(sv[0]), 1)])
+        except Exception as e:  # a look that could not be made is no reason to lose the experiment
+            log(f"  look back: not made ({repr(e)[:160]})")
+            return ""
+
+        def shots(ep):
+            fr, vals, rows = self.dom.turn_frames(ep), self.dom.row_values(ep), self.dom.action_rows(ep)
+            ts = [t for t in sorted(fr) if fr[t][1] and Path(fr[t][1]).exists()][:8]
+            return [(rows.get(t, f"T{t}") + " | " + ", ".join(f"{a} {b}" for a, b in sorted((vals.get(t) or {}).items())), fr[t][1]) for t in ts]
+        a, b = shots(ea), shots(eb)
+        if not a or not b:
+            return ""
+        diffs = lookback.compare(f"{work}; A is rollout {succ['name']} before T{succ['turn']}, B is the failed attempt before T{failed[-1] if failed else '?'}",
+                                 a, b, self.events)
+        log(f"  look back: {len(a)} and {len(b)} frames from the saves at steps {succ['step']} and {sv[1]}; {len(diffs)} differences"
+            + (": " + " / ".join(f"{d.get('in_A', '')} <> {d.get('in_B', '')}" for d in diffs)[:700] if diffs else ""))
+        return "\n".join(f"- at the gain: {d.get('in_A') or '(not there)'}; at the failed work: {d.get('in_B') or '(not there)'}" for d in diffs)
 
     def _held(self, hyp: dict, turns: list, ep: Path, until) -> tuple[set, list]:
         """Turns of `turns` at which the condition under test held, and the reasons for the others: read from the state
