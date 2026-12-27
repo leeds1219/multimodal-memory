@@ -469,6 +469,8 @@
 
 - 12-27 15:50 [30분 점검] **성과**: 없음(새 Supported 0). `s99` loop 6개 살아 있음, 느림: 단계 실험의 rollout이 window 끝까지 돎(대조 쪽 87턴; 읽는 것은 처음 8턴뿐), GPU 97~98%. 판정: dw stone_02 e1 빛 Unclear 1/3 → e2 같은 가설; dwl iron_02 e1 "더 높은 곳" Not reached 0/0 → e2 "새 곡괭이"; smb iron_04 e1 "석탄 충분" Refuted, e2 "wooden_pickaxe를 연료로" Refuted(맞는 기각), e3 "낮 하늘 아래 더 밝은 곳의 화로" Unclear 0/3; dw stone_00 e1 "새 곡괭이" 대조 쪽 진행(52분째); smb iron_06 e1 "횃불 옆 화로" 진행. 수정(dev에만, commit "A stage experiment's rollout ends once its turns of work are in"): 단계 실험은 작업 턴 8개가 차면 끝냄 — 지금 도는 실험의 판정이 나온 뒤 다음 batch부터 적용.
 
+- 12-27 16:15 [30분 점검] **성과: 도구 마모 rule이 `s99`에서 다시 맞게 저장됨(두 에피소드, 틀린 rule 없이)** — dw stone_00 e1 Supported 3/3, 조건 쪽 작업 턴 23개 중 10개에서 깨짐 vs 대조 쪽 24개 중 0개; dwl iron_02 e2 Supported 3/3, 24개 중 18 vs 24개 중 3. 일반화 문장 "A stone block giving way when attacked with a wooden pickaxe in hand follows when low accumulated damage holds on the held tool". `s98`에서 틀리게 저장됐던 "더 높은 곳"은 이번에 Not reached 0/0(저장 안 됨). Supported 뒤 loop가 죽지 않고 다음 실패 지점으로 넘어감(둘 다 다시 cobblestone; 빛으로 가는지가 다음 확인). dw stone_02 e2 빛 가설 진행; dwl stone_06 e1·smb iron_06 e1은 80분째(시작 때 죽은 rollout 재시도 + window 끝까지 돎). smb iron_04 e3·e4 "낮 하늘 아래 밝은 곳의 화로" Unclear 0/3 둘, e5 "crafting table 옆" 진행. loop 6개 살아 있음.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
