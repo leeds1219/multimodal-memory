@@ -1384,16 +1384,24 @@ class Loop:
         # read as every other one (both sides from the turns). (2) Otherwise a Supported first side is followed by the
         # other side (the same work from the same save without the set-up), judged by the same result; where the
         # result follows there as often, or no other side was proposed, the candidate stays open.
-        def by_frames(rs):
+        def by_frames(rs, from_start=False):
             """12-27 (s92): "with a newly crafted pickaxe the stone block gives way" was Refuted 0/3 while the block
             broke 7 to 15 times in each rollout: the rows show no change when a block breaks and leaves nothing, and
             the result was read from the rows. Whether the thing gave way is read from the frames of the turns of
             work from the occurrence on (judge.stage_frames), as it was read at the failed turns."""
+            tot = [0, 0]  # turns where the thing was gone, turns of work looked at
             for r in rs:
                 o = r.get("occurrence")
+                ep_ = Path(r["episode"])
+                if not o and from_start and (ep_ / "vlm" / "turns.jsonl").exists():
+                    # the other side has no set-up to look for: its turns of work count from the start of the rollout
+                    # (s93: three rollouts with the worn pickaxe were "0 of 0 that did the work" and the candidate stayed open)
+                    w0_ = [t["turn"] for t in self.dom.turns(ep_) if self.dom.worked(t) and t["cmd"].get("type") in ("keys", "steve")]
+                    if w0_:
+                        o = r["occurrence"] = {"turn": w0_[0], "situation_shown_by": "the work without the set-up, from the start of the rollout",
+                                               "result_followed": False, "evidence": ""}
                 if not o:
                     continue
-                ep_ = Path(r["episode"])
                 fr_, rows_ = self.dom.turn_frames(ep_), self.dom.action_rows(ep_)
                 w_ = [t["turn"] for t in self.dom.turns(ep_) if t["turn"] >= o["turn"] and t["turn"] in fr_
                       and self.dom.worked(t) and t["cmd"].get("type") in ("keys", "steve")][:L.get("stage_turns", 8)]
@@ -1403,8 +1411,12 @@ class Loop:
                 o["result_followed"] = bool(gone_)
                 o["evidence"] = (f"frames of {len(w_)} turns of work from T{o['turn']}: the thing was gone at the end of "
                                  f"{len(gone_)} ({', '.join('T%d' % x for x in gone_[:4])})")
+                tot[0] += len(gone_)
+                tot[1] += len(w_)
+            return tot
+        g1_ = t1_ = 0
         if stage:
-            by_frames(rollouts)
+            g1_, t1_ = by_frames(rollouts)
             verdict, kk, n = judge.verdict([r["occurrence"] for r in rollouts], L.get("support_min_k", 1), L.get("support_min_frac", 0.0))
             observed = seen(rollouts)
             log(f"  e{k} the result read from the frames: {observed[:400]}")
@@ -1433,13 +1445,19 @@ class Loop:
                     return {"episode": str(ep_), "occurrence": occ_, "success": bool(res_.get("success")), "steps": res_.get("steps")}
                 with ThreadPoolExecutor(L["parallel_rollouts"]) as pool:
                     other = list(pool.map(one_o, range(L["rollouts"])))
-                by_frames(other)
-                ko = sum(1 for r in other if r["occurrence"] and r["occurrence"]["result_followed"])
-                no = sum(1 for r in other if r["occurrence"])
-                observed += f" | other side (without the set-up): the result followed in {ko} of {no} rollouts that did the work"
-                if no == 0 or ko * n >= kk * no:  # not tested there, or it follows there as often
+                g0_, t0_ = by_frames(other, from_start=True)
+                # per turn of work, not per rollout: a worn tool still gets through a block now and then over a long
+                # rollout, so "ever in the rollout" is the same on both sides where the rate differs fivefold
+                observed += (f" | measured from the frames: with the set-up the thing was gone at the end of {g1_} of {t1_} "
+                             f"turns of work; without it (other side, same save) of {g0_} of {t0_}")
+                if t0_ == 0 or t1_ == 0:
                     verdict = "Unclear"
-                    observed += "; NOT TESTED as a condition: the result does not depend on the set-up as far as this shows"
+                    observed += "; NOT TESTED: one side did no work"
+                elif not (g1_ * t0_ >= L.get("stage_rate_ratio", 2) * g0_ * t1_ and g1_ > 0):
+                    verdict = "Unclear"
+                    observed += "; the result comes about as often without the set-up: not shown as a condition"
+                else:
+                    hyp["statement"] = f"{hyp['statement']} (Measured: gone at the end of {g1_} of {t1_} turns of work with it, {g0_} of {t0_} without it.)"
             else:
                 verdict = "Unclear"
                 observed += " | no other side was run; NOT TESTED as a condition: nothing shows that the result stays away without the set-up"
