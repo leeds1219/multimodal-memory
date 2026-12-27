@@ -475,6 +475,8 @@
 
 - 12-27 17:25 [30분 점검] **성과**: 없음(새 Supported 0). `s100`에서 본 문제: 마모 rule 뒤의 빛 가설이 네 번 모두 NOT TESTED(dw stone_00 e2·e3, dwl iron_02 e3·e4) — 다시 시작하는 시점이 task 시간의 끝(14000/14400, 23221/24000)이라 rollout에 남은 step이 없었음(`up`이 "Timeout!"으로 실패 = horizon 소진). 수정(commit "An experiment's rollout plays its whole window also near the end of the task's time", **`batch-1227-s101`**): 실험 rollout은 task 시간 제한과 무관하게 window(6000 step)를 다 씀(이어서 하는 실행은 그대로 task 시간 안). **멈춤(내 것)**: `s100` loop 6개. **다시 건 것(17:20)**: `s101` loop 6개, 같은 구성(dw stone_00·dwl iron_02는 `s99`의 마모 rule 저장 직후 상태에서 이어서, `wk_s101_dw` = `wk_s99_dw` 복사). 스크립트 시험: 명령·rule 코드는 안 바뀜(실험 실행의 시간 한도만) → 다시 돌리지 않음.
 
+- 12-27 17:55 [30분 점검] **성과**: 없음(새 Supported 0). `s101` dark_wear loop 4개: 모두 빛 쪽 가설을 시험 중(stone_00 e2 light at least 15, iron_02 e3 light at least 15 — 마모 rule 뒤의 둘째 가설; stone_02 e1 "빛+새 곡괭이" light at least 14; stone_06 e1 "새 곡괭이+빛"), 판정 전. **문제(smelter_b)**: smb iron_06 e1 "횃불 옆의 화로, light at least 14"가 Refuted 0/3 — 틀린 기각: rollout 둘은 smelt가 "no room to put the furnace down"(명령이 실행 안 됨), 하나는 연료 oak_planks로 연료 rule(F2 15회)에 걸림. 수정(commit "A command that could not be carried out … is not work that tests a condition", **`batch-1227-s102`**): 스스로 이유를 말한 실패(no room, missing material)는 조건을 시험한 작업으로 세지 않음. **멈춤(내 것)**: `s101`의 smelter_b loop 2개(`wk_s101_smb`는 안 씀). **다시 건 것(17:50)**: `s102` smelter_b loop 2개(iron_04·06, `wk_s102_smb`, port 53600·54000). dark_wear loop 4개는 그대로.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
