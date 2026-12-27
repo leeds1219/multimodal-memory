@@ -777,6 +777,22 @@ class Loop:
                           "is what made the difference, and it is the next candidate")
         if by_sides:
             a = a_raw
+        # 12-27 s101: from a success in daylight the other side was to block the daylight (dirt overhead); the light
+        # stayed 15, the item came in 3 of 3, and the record only said "Unclear 3/6". When a recorded field carries the
+        # condition, the program reads it at the other side's gaining turns: if the condition still held there, the
+        # thing was not taken away, and the record says so with the values.
+        kept_note = ""
+        if other and b_gain and hyp and hyp.get("reads"):
+            f_, side_, v_ = hyp["reads"]
+            still = []
+            for r_, x in zip(other, orr):
+                rv_ = self.dom.row_values(Path(r_["episode"])) if x["gain_turns"] else {}
+                still += [(rv_.get(n_) or {}).get(f_) for n_ in x["gain_turns"]]
+            still = [z for z in still if isinstance(z, (int, float)) and not isinstance(z, bool) and (z >= v_ if side_ == "at_least" else z <= v_)]
+            if still:
+                kept_note = (f"; THE OTHER SIDE DID NOT TAKE IT AWAY: at {len(still)} of its gaining turns {f_} was still "
+                             f"{min(still):g} to {max(still):g} ({side_.replace('_', ' ')} {v_:g}), so both sides did the work with "
+                             f"the condition holding; the other side needs a way that changes {f_} for real, checked on the state line before the work")
         observed = (f"read from the turns: with the set-up, {item} came in {a} of {len(first)} rollouts"
                     + (f" (set-up {'holding at the work' if check else 'shown'} and work done without it in {a_none})" if a_none else "")
                     + (f"; in {failed} rollouts the work was done but the set-up did not hold at that moment" if failed and not by_sides else "")
@@ -786,7 +802,7 @@ class Loop:
                        f"work ({', '.join(sorted(kinds or []))} with {', '.join(sorted(held or [])) or 'anything'} in hand)" if other else "; the other side was not run")
                     + (f"; no rollout of the other side got to the thing: the other side's evidence is the failed episode "
                        f"itself, {len(base_none)} turns of work on the thing without the set-up that gave nothing "
-                       f"(T{', T'.join(map(str, base_none[:12]))})" if base_none else "") + mixed_note)
+                       f"(T{', T'.join(map(str, base_none[:12]))})" if base_none else "") + mixed_note + kept_note)
         return {"verdict": verdict, "k": a, "observed": observed, "first": fr, "other": orr, "untested": untested, "failed_setup_commands": failed_types,
                 "other_from_failed_episode": base_none}
 
