@@ -133,6 +133,19 @@ def _env_at(series, t):
     return vs[max(bisect.bisect_right(ts, t) - 1, 0)]
 
 
+def _mined(env: dict, t0: int, t1: int):
+    """How many blocks the agent broke in the turn, as the game counts them (blocks_mined); None for an episode
+    recorded before the count was."""
+    if "blocks_mined" not in env:
+        return None
+    return int(round(_env_at(env["blocks_mined"], t1) - _env_at(env["blocks_mined"], t0)))
+
+
+def _mined_txt(env: dict, t0: int, t1: int) -> str:
+    m = _mined(env, t0, t1)
+    return f"blocks broken +{m}" if m else ""
+
+
 def _light(env: dict, t0: int, t1: int) -> str:
     """'light <level>' where the agent stood (0-15, as the game reports it), 'light <first>-><last>' when the turn
     ended at another level than it began; '' without records."""
@@ -169,7 +182,8 @@ def _rows(ep: Path, turns: list, with_seen: bool = True) -> list:
     for t in turns:
         p0, p1 = _pos_at(ts, ps, t["t0"]), _pos_at(ts, ps, t["t1"])
         d = [f"T{t['turn']}", f"{t['t0']}-{t['t1']}", f"y {p0[1]:.0f}->{p1[1]:.0f}",
-             "; ".join(x for x in (_hand(hs, t["t0"], t["t1"]), _light(env, t["t0"], t["t1"])) if x),
+             "; ".join(x for x in (_hand(hs, t["t0"], t["t1"]), _light(env, t["t0"], t["t1"]),
+                                   _mined_txt(env, t["t0"], t["t1"])) if x),
              _cmd_short(t["cmd"]), str(t.get("outcome"))]
         ch = _effect_short(t.get("effect", ""))
         mv = ((p1[0] - p0[0]) ** 2 + (p1[2] - p0[2]) ** 2) ** 0.5

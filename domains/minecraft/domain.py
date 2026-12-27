@@ -124,6 +124,13 @@ class Minecraft(Domain):
         ts = self.turns(Path(ep))
         return {t["turn"]: episode_log._line(d[:-1]) for t, d in episode_log._rows(Path(ep), ts, with_seen=False)}
 
+    def broke(self, ep):
+        """{turn: blocks the agent broke in it}, as the game counts them; None for an episode without the count."""
+        env = episode_log._env(Path(ep))
+        if "blocks_mined" not in env:
+            return None
+        return {t["turn"]: episode_log._mined(env, t["t0"], t["t1"]) for t in self.turns(Path(ep))}
+
     def asks_for(self, turn):
         c = turn["cmd"]
         return c.get("item") if c.get("type") in ("smelt", "craft") else None

@@ -1019,7 +1019,11 @@ class Loop:
                   and t["cmd"].get("type") in ("keys", "steve")][-L.get("stage_turns", 8):]
             f2_ = ep_ / "vlm" / f"acted_on_frames_{item}_latest.json"
             th_ = json.loads(f2_.read_text()).get("thing", "") if f2_.exists() else ""
-            got_ = judge.stage_frames(item, th_, [(n, rows_.get(n, ""), *fr_[n]) for n in w_], self.events) if w_ else {}
+            brk_ = self.dom.broke(ep_)
+            if brk_ is not None:
+                got_ = {n: ("gone" if brk_.get(n, 0) > 0 else "there") for n in w_}
+            else:
+                got_ = judge.stage_frames(item, th_, [(n, rows_.get(n, ""), *fr_[n]) for n in w_], self.events) if w_ else {}
             fp["stage"] = {"there": sum(v == "there" for v in got_.values()), "gone": sum(v == "gone" for v in got_.values()),
                            "turns": len(w_), "thing": th_}
             log(f"  where the work fell short, from the frames of {len(w_)} failed turns: the thing was still there in "
@@ -1405,11 +1409,15 @@ class Loop:
                 fr_, rows_ = self.dom.turn_frames(ep_), self.dom.action_rows(ep_)
                 w_ = [t["turn"] for t in self.dom.turns(ep_) if t["turn"] >= o["turn"] and t["turn"] in fr_
                       and self.dom.worked(t) and t["cmd"].get("type") in ("keys", "steve")][:L.get("stage_turns", 8)]
-                got_ = judge.stage_frames(hyp["milestone"][0], (fp.get("stage") or {}).get("thing", ""),
-                                          [(n_, rows_.get(n_, ""), *fr_[n_]) for n_ in w_], self.events) if w_ else {}
+                brk_ = self.dom.broke(ep_)
+                if brk_ is not None:  # 12-27: the game's own count of broken blocks, where the episode has it (s94: the frames were wrong in 4 of 24 turns)
+                    got_ = {n_: ("gone" if brk_.get(n_, 0) > 0 else "there") for n_ in w_}
+                else:
+                    got_ = judge.stage_frames(hyp["milestone"][0], (fp.get("stage") or {}).get("thing", ""),
+                                              [(n_, rows_.get(n_, ""), *fr_[n_]) for n_ in w_], self.events) if w_ else {}
                 gone_ = sorted(n_ for n_, v_ in got_.items() if v_ == "gone")
                 o["result_followed"] = bool(gone_)
-                o["evidence"] = (f"frames of {len(w_)} turns of work from T{o['turn']}: the thing was gone at the end of "
+                o["evidence"] = (f"{'the count of broken blocks' if brk_ is not None else 'frames'} of {len(w_)} turns of work from T{o['turn']}: the thing was gone at the end of "
                                  f"{len(gone_)} ({', '.join('T%d' % x for x in gone_[:4])})")
                 tot[0] += len(gone_)
                 tot[1] += len(w_)
