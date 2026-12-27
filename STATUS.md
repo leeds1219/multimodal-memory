@@ -459,6 +459,8 @@
 
 - 12-27 13:40 [30분 점검] **성과**: 게임이 세는 "깬 블록 수"를 observation과 step log에 넣고 확인함 — 출시된 env spec에는 통계가 빠져 있었음(`obs` 키에 `mine_block` 없음, `s96`에서 확인) → `ObserveFromFullStats("mine_block")`을 env spec에 되돌림(모든 방법 공통; commit "Observation: the game's count of mined blocks…"), step log에 `blocks_mined`. **`dark_wear` 스크립트 시험 22/22(`s97`)**, 값이 블록이 깨질 때마다 1씩 오름(13번; 어두운 곳에서 아이템 없이 깨질 때 포함). 판정 변경(commit "Whether a block broke is read from the game's count…", **`batch-1227-s98`**): 턴 rows에 "blocks broken +n", 실패 지점의 단계 읽기와 단계 실험 양쪽을 이 값으로(값이 없는 옛 에피소드의 실패 턴만 화면). **멈춤(내 것)**: `s93`·`s94` loop 9개(화면 판정). **다시 건 것(13:37)**: `s98` loop 6개 — dark_wear 4(`s80b` stone_00·02, `s89` 학습 stone_06·iron_02; `wk_s98_dw`), smelter_b 2(`s89` 학습 iron_04·06; `wk_s98_smb`), port 52000~54000; GPU 포화를 줄이려 9→6. `smelter_b` 스크립트 시험(`s98`, GPU 6) 진행. 새 Supported 0. 참고: main table 첫 열(`s89`)은 이 observation 추가 전의 코드 — agent의 state line은 바뀌지 않았으므로 에피소드 결과에는 영향 없음, 우리 방법의 실험 판정만 바뀜.
 
+- 12-27 13:45 [30분 점검] **성과**: 없음(`s98`을 건 지 6분). loop 6개 살아 있음, 모두 실패 지점의 단계 읽기를 마치고 첫 가설 단계(stone_02 e1 "더 높은 곳" 시작). `smelter_b` 스크립트 시험(`s98`) 진행 중.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
