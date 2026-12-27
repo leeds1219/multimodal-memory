@@ -495,6 +495,8 @@
 
 - 12-27 22:30 [30분 점검] **성과**: 없음(맞는 새 rule 0). `s104`의 판정 둘이 모두 잘못됨 → 수정: (1) dw stone_00 e6 "더 높은 곳(지상)": 조건 쪽 cobblestone 3/3, 대조 쪽 0/3(24턴) — 양쪽이 갈렸는데 Unclear: "얻기 직전 턴에 같은 작업이 아무것도 안 줬다"는 보호가 걸림; 그 턴은 블록이 아직 안 깨진 턴이었음 → 깬 블록 수가 있으면 "깨졌는데 안 나온" 턴만 "아무것도 안 준" 턴으로 셈. (2) dw stone_02 e4 "hand_damage가 낮은 새 곡괭이로 수평으로 치면 깨진다" Supported 3/3(16턴 중 12 vs 24턴 중 6)인데 측정값이 조건 쪽 hand_damage 3~18, 대조 쪽 2~10 — 양쪽이 그 field에서 다르지 않았음(오늘 붙인 측정값으로 드러남), 그 결과 일반화 문장이 "low accumulated damage"에서 "within reach where the player aims"로 바뀜 → 문장이 이름 붙인 field의 값 범위가 양쪽에서 겹치면 Supported가 아니라 Unclear("THE TWO SIDES DID NOT DIFFER in …"). commit "A turn that had not got through the thing is not 'gave nothing'…", **`batch-1227-s105`**. **멈춤(내 것)**: `s104` loop 4개(`wk_s104_dw`는 안 씀). **다시 건 것(22:25)**: `s105` loop 4개 — stone_00·iron_02·stone_06은 `s104` 상태에서, stone_02는 잘못된 e4 전(`s101` 상태)에서 이어서; `wk_s105_dw` = `wk_s101_dw` 복사(마모 Supported 2 + Generalized 1).
 
+- 12-27 22:45 [30분 점검] **성과**: 없음(`s105`를 건 지 28분, 판정 전). loop 4개 살아 있음(dark_wear): dw stone_00 e7 "첫 hotbar 칸의 wooden pickaxe를 들고", dw stone_02 e4 "수평으로, hand_damage 낮은 새 곡괭이", dwl iron_02 e6 빛 가설(light at least 1), dwl stone_06 e7 "발밑의 돌, 새 곡괭이". smelter_b loop는 멈춘 그대로.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
