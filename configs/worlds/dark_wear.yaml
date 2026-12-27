@@ -266,3 +266,12 @@ checks:
     torch: 1
   expect:
     iron_ingot: 0
+- kind: helper
+  typ: equip
+  item: wooden_pickaxe
+  state: day-open
+  give_nbt:
+  - wooden_pickaxe{Damage:25} 1
+  - wooden_pickaxe 1
+  hand_damage_at_most: 0
+  expect: {}

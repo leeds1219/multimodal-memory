@@ -34,6 +34,26 @@ def equip_nodrop(h, target_item: str):
                 h.swap_item(slot_pos, pos_id, f"inventory_{bar}")
         h._call_func("inventory")  # close inventory
         h._call_func(f"hotbar.{bar + 1}")
+        # 12-27 (dark_wear): with a worn wooden_pickaxe and a newly crafted one in the inventory, "equip
+        # wooden_pickaxe" took the first copy found, the worn one; every experiment on "a new tool" was run with the
+        # old tool in hand (tool wear found in 0 of 10 attempts). A player who made a new tool takes the new one: of
+        # several copies in the hotbar, the least worn is taken. The inventory observation has no damage, so each
+        # copy is held once and its damage read from the item in hand (as worldsim/play.py hotbar_slot does).
+        def worn():
+            mh = ((h.obs or {}).get("equipped_items") or {}).get("mainhand") or {}
+            try:
+                v = mh.get("damage", 0)
+                return int(v.item() if hasattr(v, "item") else v)
+            except (ValueError, TypeError, AttributeError):
+                return 0
+        copies = [int(k_) for k_, v in h.info["plain_inventory"].items()
+                  if int(k_) < 9 and v["type"] == target_item and int(v.get("quantity", 0)) > 0]
+        if len(copies) > 1:
+            seen = {}
+            for k_ in copies:
+                h._call_func(f"hotbar.{k_ + 1}")
+                seen[k_] = worn()
+            h._call_func(f"hotbar.{min(seen, key=seen.get) + 1}")
         h._attack_continue()
     except AssertionError as e:
         return False, str(e)

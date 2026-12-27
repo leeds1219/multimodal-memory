@@ -250,6 +250,8 @@ def scripted(cfg, env, obs, instruction, mon, ep, logger, **kw):
             cmd("/clear @p")
             for it, n in (ch.get("give") or {}).items():
                 cmd(f"/give @p minecraft:{it} {n}")
+            for g in ch.get("give_nbt") or []:  # an item with data, e.g. "wooden_pickaxe{Damage:25} 1" (a worn tool)
+                cmd(f"/give @p minecraft:{g}")
             inv0 = step(20)
             ctl = Controller(env, cfg, 10 ** 6, logger.info)
             ctl.step(env.noop_action(), "check")  # the controller's own view of the state (pitch for place)
@@ -269,6 +271,12 @@ def scripted(cfg, env, obs, instruction, mon, ep, logger, **kw):
             around = {f"{dx},{dy},{dz}": b for dx, dy, dz in ((0, 0, 1), (0, 0, 0), (0, -1, 0), (1, 0, 0), (0, 1, 1), (0, 0, -1), (0, 0, -2), (0, 0, -3), (0, 1, 0), (0, 1, -1), (0, 1, -2), (0, 0, 2), (1, 0, 1))
                       for b in ("torch", "wall_torch", "furnace", "oak_log", "crafting_table") if marker(f"if block {hx + dx} {Y + dy} {hz + dz} minecraft:{b}")}
             row |= {"observed": got, "helper": out, "rose": rose, "pass": got == ch["expect"] and rose >= int(ch.get("rise", 0)), "blocks_after": around}  # blocks_after: what stands around the start spot
+            if "hand_damage_at_most" in ch:  # which copy the command left in hand
+                mh = ((ctl.obs or {}).get("equipped_items") or {}).get("mainhand") or {}
+                dm = mh.get("damage", -1)
+                dm = int(dm.item() if hasattr(dm, "item") else dm)
+                row["observed"] = {**got, "hand": str(mh.get("type")), "hand_damage": dm}
+                row["pass"] = bool(row["pass"] and 0 <= dm <= int(ch["hand_damage_at_most"]))
             if ch.get("arena") == "shaft" or ch["typ"] == "up":
                 cmd(f"/fill {hx - 1} {Y} {hz - 1} {hx + 1} {Y + 8} {hz + 1} minecraft:air")
             if ch.get("arena") == "tunnel":
