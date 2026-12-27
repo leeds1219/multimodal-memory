@@ -469,13 +469,23 @@ class Loop:
                 work = sorted({t["cmd"].get("type") for t in named} or {x for x in kinds if x})
                 sh = [(f"S{i + 1}", rows.get(t["turn"], ""), *fr[t["turn"]]) for i, t in enumerate(
                     spread(src, L.get("contrast_short_turns", 8)))]
-                fp["changeable"] = contrast.changeable(item, sh, self.events, ", ".join(work), L.get("changeable_max", 6))
+                keys = sorted({k for t in src for k in vals.get(t["turn"], {})})
+                fp["changeable"] = contrast.changeable(item, sh, self.events, ", ".join(work), L.get("changeable_max", 6), tuple(keys))
+                if L.get("rows_first", True):  # the program orders the candidates by what the rows record
+                    gv_ = [vals[t["turn"]] for t in self.dom.turns(ep, p["until"]) if t["turn"] <= last
+                           and t["turn"] in vals and self.dom.turn_gains(t)]
+                    fp["changeable"] = contrast.rank_changeable(fp["changeable"], [vals[t["turn"]] for t in src if t["turn"] in vals], gv_)
+                    log("  candidates in the program's order: " + " / ".join(
+                        f"[{c['tier']}] {c['same'][:60]} ({c['note'][:70]})" for c in fp["changeable"]))
                 # the failed work is a command of another kind than the turns the differences were read from
                 # (smelting failed; the differences are between digging turns): the candidates go first
                 fp["changeable_first"] = bool(named)  # 21:30: also when the segment's commonest command is that one (the lines of other items then come from other work)
                 log(f"  nothing to compare with; could be changed ({len(sh)} turns): "
                     + " / ".join(f"{c['same']} -> {c['changed']}" for c in fp["changeable"])[:900])
             ch = fp["changeable"]
+            rec = [c for c in ch if c.get("tier", 3) < 3]
+            if L.get("rows_first", True) and rec and fp.get("tries", 0) < len(rec):
+                ch = rec  # the candidates no field records are held back until as many experiments as recorded candidates were run here
         parts = [by_rows, contrast.lines(d)]
         parts = [contrast.changeable_lines(ch)] + parts if fp.get("changeable_first") else parts + [contrast.changeable_lines(ch)]
         fp.update(differences="\n".join(x for x in parts if x), differences_of=fp["timeline"])

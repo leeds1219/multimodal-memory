@@ -83,11 +83,14 @@ its own commands and what it has or can get. Use only what the rows and the fram
 domain that you know from elsewhere. Leave out the kind of command itself, text overlays, and the traces of the action
 (cracks, debris, the hole it leaves). At most {n}, the ones seen most plainly in all turns first.
 
+For each entry also give "field": the name of the field that records what is the same, one of [{fields}] (the rows
+may write a field in short: y for height, hand for held), or "" when no field records it and only the frames show it.
+
 Answer with JSON only:
-{{"candidates": [{{"same": "<what is the same in these turns>", "changed": "<how the agent could make it different>"}}]}}"""
+{{"candidates": [{{"same": "<what is the same in these turns>", "changed": "<how the agent could make it different>", "field": "<field name or empty>"}}]}}"""
 
 
-def changeable(item: str, short: list, events: list, work: str = "", n: int = 6) -> list:
+def changeable(item: str, short: list, events: list, work: str = "", n: int = 6, fields: tuple = ()) -> list:
     """12-21: a failure with no success to compare with (the work never gave the item, here or in any earlier
     episode). short: [(label, row, start frame, end frame)] of the turns that fell short -> [{"same", "changed"}],
     things the agent could make different, read from those turns alone; [] when the answer is unusable."""
@@ -100,23 +103,46 @@ def changeable(item: str, short: list, events: list, work: str = "", n: int = 6)
                     {"type": "text", "text": "end"}, _img(f1)]
     try:
         r = LLMClient().chat.completions.create(model="FROM_CONFIG", max_tokens=2000, json=True,
-                                                messages=[{"role": "system", "content": CHANGEABLE.format(item=item, work=work or "one kind of command", n=n)},
+                                                messages=[{"role": "system", "content": CHANGEABLE.format(item=item, work=work or "one kind of command", n=n, fields=", ".join(fields))},
                                                           {"role": "user", "content": content}])
         m = re.search(r"\{.*\}", r.choices[0].message.content or "", re.S)
         ans = json.loads(m.group(0)) if m else {}
     except Exception as e:
         events.append({"ev": "changeable_llm_error", "error": repr(e)[:300]})
         return []
-    out = [{k: str(x.get(k) or "").strip() for k in ("same", "changed")} for x in ans.get("candidates", [])
+    out = [{k: str(x.get(k) or "").strip() for k in ("same", "changed", "field")} for x in ans.get("candidates", [])
            if isinstance(x, dict)] if isinstance(ans, dict) else []
     out = [x for x in out if x["same"] and x["changed"]][:n]
     events.append({"ev": "changeable", "item": item, "work": work, "short": [s[0] for s in short], "candidates": out})
     return out
 
 
+def rank_changeable(cands: list, short_vals: list, gain_vals: list) -> list:
+    """12-27 (user): the candidates in the order of what the observation records, set by the program and not by where
+    the model put them. A condition is a predicate over properties the observation shows, so a candidate that rests on
+    a recorded field comes before one only the frames suggest: tier 1, the field's value differed among the turns that
+    fell short or lay elsewhere at turns that brought something in; tier 2, the field is recorded and was the same;
+    tier 3, no field records it ("a stone without black spots"). short_vals / gain_vals: [{field: value}] of the turns
+    that fell short / of turns of the same episode that brought something in. The model's order is kept inside a tier."""
+    for c in cands:
+        f = c.get("field") or ""
+        sv = [v[f] for v in short_vals if f in v]
+        if not f or not sv:
+            c.update(tier=3, note="seen in the frames only; no field of the rows records it")
+            continue
+        gv = [v[f] for v in gain_vals if f in v]
+        span = lambda xs: (f"{min(xs):g} to {max(xs):g}" if all(isinstance(x, (int, float)) for x in xs)  # noqa: E731
+                           else ", ".join(sorted({str(x) for x in xs})[:4]))
+        differs = len(set(sv)) > 1 or any(g not in set(sv) for g in gv)
+        c.update(tier=1 if differs else 2,
+                 note=f"recorded as {f}: {span(sv)} at the turns that fell short"
+                      + (f"; {span(gv)} at turns that brought something in" if gv else ""))
+    return sorted(cands, key=lambda c: c["tier"])
+
+
 def changeable_lines(cands: list) -> str:
     return "\n".join(f"- nothing to compare with; the same in the turns that fell short: {c['same']}; the agent could change "
-                     f"it: {c['changed']}" for c in cands)
+                     f"it: {c['changed']}" + (f" [{c['note']}]" if c.get("note") else "") for c in cands)
 
 
 def lines(diffs: list) -> str:
