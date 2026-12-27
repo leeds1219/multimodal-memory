@@ -247,7 +247,7 @@ checks:
   state: night-open+torch
   input: oak_log
   above: cobblestone
-  expect: nothing
+  expect: charcoal   # smelter_b: the open-space rule is off, a block on the furnace changes nothing
 - kind: smelt
   state: night-open+torch
   input: oak_log
