@@ -1110,7 +1110,13 @@ class Loop:
                 "did the work, unchanged, so that the item comes in again. other_side.change.do: from the same save, the "
                 "fewest commands that take that one thing away and leave the rest as it is (block it, cover it, move the one "
                 "step that loses it, give the command the other value), then the same work commands; there the item must not "
-                "come in. Things already taken away in <record> without losing the item are not proposed again.")
+                "come in. Things already taken away in <record> without losing the item are not proposed again. "
+                # 12-27 s83: the look back listed four differences (a lit torch near the place and none at the failed
+                # work; light 12 against 6; the hotbar; the block in front) and the proposal took the block in front.
+                "Order among the differences: first one that two sources show together, a thing seen in the looks whose "
+                "presence accounts for a value that differs in the state lines (name both in the hypothesis); then a "
+                "difference only one source shows. What the agent carries or faces only because of where the attempt "
+                "had got to comes last.")
             log(f"  from a success: {succ['name']} T{succ['turn']}, save at step {succ['step']}; one thing is taken away on the other side")
         for _try in range(0 if hyp else 3 if (banned or (len(run_) >= 2 and earlier and not L.get("setup_plan"))) else 1):
             hyp = self._propose(fp, state + ("\n\n" + avoid if avoid else ""), log_text, gains_txt, diff_txt, two)
