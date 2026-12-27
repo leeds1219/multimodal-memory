@@ -481,6 +481,8 @@
 
 - 12-27 18:45 [30분 점검] **성과**: 없음(새 Supported 0). loop 6개 살아 있음. dw stone_00 e2 "하늘 아래 더 밝은 곳"(마모 rule 뒤): 조건 쪽 rollout 3개 끝나고 대조 쪽 진행 중(하나 끝, 둘은 90~100턴째). dwl iron_02 e3 같은 가설: cobblestone이 rollout 3개 중 1개에서 나옴, 그러나 NOT TESTED(조건을 지킨 작업이 적음 — `equip wooden_pickaxe` missing material 10번, `up` "no block left to put under your feet" 7번) → Unclear 1/3. dw stone_02 e1 "빛+새 곡괭이" Not reached 0/0 → e2 같은 가설. dwl stone_06 e1·e2 Unclear 3/3 둘 → e3 "새 곡괭이+빛+하늘". smb iron_06 e1 "화로 자리의 빛이 더 낮으면" Refuted 0/3(맞는 기각; 실제 rule과 반대 방향), e2 "wooden_pickaxe를 연료로"; smb iron_04 e1 "석탄 3개 이상" Unclear 0/3, e2 진행.
 
+- 12-27 19:20 [30분 점검] **성과**: 부분 — 마모 rule 뒤의 빛 실험에서 조약돌이 실제로 나오기 시작함(dwl iron_02 e3 rollout 1/3, e4 "낮의 밝은 곳(light 15)에서 치면" 3/3; dw stone_00 e2 rollout 하나가 task 성공), 그러나 저장된 Supported는 0: iron_02 e4는 대조 쪽도 3/3이라 Unclear 3/6 — 대조 쪽이 "위를 dirt로 막아 어둡게"를 하려 했으나 light가 15 그대로였음(조건을 못 뺌). stone_00 e2 Unclear 0/6(light 14·10, 기준 15 미달) → 성공한 rollout에서 출발해 하나를 빼는 e3 "can_see_sky 1" 진행. dwl stone_06 e3 "새 곡괭이+빛+하늘"에서 cobblestone 나옴 → gain 실험으로 읽는 중. dw stone_02 e2 진행. smb iron_06 e1 "더 어두운 곳" Refuted, e2 "wooden_pickaxe 연료" Refuted(둘 다 맞는 기각), e3 진행; smb iron_04 e1 Unclear, e2 진행. 수정(dev에만, commit "Record when the other side … did not take the condition away"): 대조 쪽의 얻은 턴에서 조건 field가 그대로였으면 기록에 그 값과 함께 "대조 쪽이 조건을 빼지 못했다"를 적음 — 판정(Unclear)은 그대로 맞으므로 도는 실험은 두고 다음 batch부터.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
