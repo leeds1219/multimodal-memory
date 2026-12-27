@@ -94,6 +94,10 @@ class WorldEnv:
         sys.path.insert(0, str(ROOT / "setup"))
         import gym
         from src.optimus1.env.custom_env import CustomEnvSpec  # the released env spec (resolution, fov, chat action)
+        from src.optimus1.env.custom_env import CustomBaseEnvSpec as Spec_
+        sys.path.insert(0, str(ROOT / "domains" / "minecraft" / "world"))
+        import replay as replay_
+        replay_.add_mined_observation(Spec_)
         self.world, self.task, self.seed = world, task, seed
         self.cfg, self.spec = world_cfg(world), task_spec(task)
         self.workdir = Path(workdir or tempfile.mkdtemp(prefix=f"worldsim_{world}_")).resolve()

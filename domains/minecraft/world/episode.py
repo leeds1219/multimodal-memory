@@ -176,6 +176,9 @@ def main() -> int:
                     os.environ["MM_OBS"] = "full"  # the state line shows every property the game reports (controller.describe)
                     os.environ["MM_AUTO_PICKAXE"] = "1" if game["auto_pickaxe"] else "0"
                     world_info.update(game=game)
+            import replay as replay_
+            from optimus1.env.custom_env import CustomBaseEnvSpec as Spec_
+            replay_.add_mined_observation(Spec_)
             om.register_custom_env(cfg_)
             logger = om.get_logger("vlmtask")
             env = om.env_make(cfg_["env"]["name"], cfg_, logger)

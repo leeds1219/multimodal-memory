@@ -79,3 +79,18 @@ def timeout_wrapper(env):
 
 def ore_map_from_json(rows: list) -> dict:
     return {(float(k) if isinstance(k, float) else int(k)): v for k, v in rows}
+
+
+def add_mined_observation(spec_cls):
+    """12-27: the released env spec leaves out the game's statistics; the count of blocks the agent broke
+    (ObserveFromFullStats("mine_block"), part of MineRL's HumanSurvival spec) is put back into the observation, for
+    every method alike. benchmark.EpisodeMonitor records its total as blocks_mined."""
+    if getattr(spec_cls, "_mm_mined", False):
+        return
+    from minerl.herobraine.hero import handlers
+    orig = spec_cls.create_observables
+
+    def create_observables(self):
+        return orig(self) + [handlers.ObserveFromFullStats("mine_block")]
+    spec_cls.create_observables = create_observables
+    spec_cls._mm_mined = True
