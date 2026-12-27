@@ -96,13 +96,11 @@ rules:
 - kind: java_patch
   id: OBS
   enabled: true
-  file: com/microsoft/Malmo/Utils/JSONWorldDataHelper
+  file: net/minecraft/client/world/ClientWorld
   edits:
-  - - '        json.addProperty("light_level", player.world.getLight(playerPos));
-
-      '
-    - "        player.world.calculateInitialSkylight(); // custom world: the client world computes the night's darkening once, at its start; the light level reported is the one the rules use\n        json.addProperty(\"\
-      light_level\", player.world.getLight(playerPos));\n"
+  - - "      this.getWorldBorder().tick();\n      this.func_239141_x_();\n"
+    - "      this.getWorldBorder().tick();\n      this.calculateInitialSkylight(); // custom world: the client world computed the darkening of night only when it was created; the light level the agent is\
+      \ shown is read from this world\n      this.func_239141_x_();\n"
   origin: 'setting, not a rule (12-27): the reported light level did not fall at night (the client world computes the sky darkening only when it is created), while the light rule reads the darkened value;
     the agent was shown light 15 where the rule saw 4'
   truth: 'the light level in the observation is the light the game uses for its rules: daylight minus the darkening of night and rain, or the block light if that is higher'
