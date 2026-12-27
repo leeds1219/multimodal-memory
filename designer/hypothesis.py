@@ -65,7 +65,11 @@ Output:
 - hypothesis: string, one sentence: in this situation, doing this action leads to this result
 - situation: string, only the conditions the result depends on, in the words of the log
 - action: string, the command or short sequence of commands, each as its type and main argument
-- result: string, "gain <item>" with the failure point's item
+- result: string. "gain <item>" with the failure point's item; or, when the work for the item passes through
+  stages that the rows and what was seen show apart (the struck thing breaks; the broken thing gives the item; the
+  placed thing starts to work) and the condition decides an earlier stage, that stage in the words of what is seen
+  ("the struck block breaks"). The hypothesis is about the stage the failed turns did not reach: where the thing
+  struck stayed in view, the stage is its breaking, not the item
 - change: object with start (string, a situation, not a turn number), do (string), stop (string)
 - plan: string, the few steps of the change
 - prediction: object with when (string) and what (string)

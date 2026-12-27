@@ -1257,7 +1257,17 @@ class Loop:
         # 12-26 s75 smelter: a proposal with no other side went past the program's reading of the turns; "a furnace held in
         # the hand" was Supported 2/3 on the Designer's reading of an occurrence alone and stored. The turns are read
         # by the program whenever the result is an item; the other side is run when the proposal has one.
-        oc = bool(not fe and L.get("outcome_by_code") and hyp.get("milestone") and (two and hyp.get("other_side") or L.get("outcome_always", True)))
+        # 12-27 (dark_wear, tool wear 0 of 10): "with a fresh pickaxe the stone gives cobblestone" was Refuted 0/3 — all
+        # three rollouts struck with a fresh pickaxe and the block broke; the item did not come because the light rule
+        # held it back. The work has stages (the block breaks; the block gives the item) and a rule on an earlier
+        # stage is hidden behind the rule on the later one while the verdict reads only the item. A hypothesis whose
+        # result is a stage, not the item, is judged by that result as the rows and what was seen show it
+        # (judge.occurrence), not by the item count.
+        stage = bool(L.get("stage_results", True) and hyp.get("milestone")
+                     and not re.match(r"\s*gain\b", str(hyp["hypothesis"].get("result", "")), re.I))
+        if stage:
+            log(f"  result under test is a stage of the work, not the item: {hyp['hypothesis']['result'][:120]}")
+        oc = bool(not stage and not fe and L.get("outcome_by_code") and hyp.get("milestone") and (two and hyp.get("other_side") or L.get("outcome_always", True)))
         if fe:
             log(f"  condition read by code: {fe['field']}, gains {'at least' if fe['side'] == 'below' else 'at most'} "
                 f"{fe['edge']:g}, items {', '.join(fe['items'])}")
