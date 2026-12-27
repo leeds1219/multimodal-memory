@@ -1178,8 +1178,24 @@ class Loop:
                 rr_ = setup_plan.reads(hyp, num_(state.splitlines()[0]), self.events,
                                        set_up=f"starts from: {st_}\ndoes: {(ways_[0]['do'] if ways_ else hyp['change']['do'])[:600]}") if state else None
                 hyp["reads"] = [{"y": "height"}.get(rr_[0], rr_[0]), rr_[1], rr_[2]] if rr_ else None
+                if rr_ and L.get("bound_from_turns", True):
+                    # 12-27 (user: "빛이 얼마 이상 이런식으로 … 숫자가 들어가는게 고민이 필요"): the number in "light at
+                    # least 14" was a guess of the proposal, and a right idea with a wrong number was Refuted or stored
+                    # with a boundary nobody measured (15; 11; 14). The hypothesis says the field and the direction; the
+                    # boundary of the test comes from the turns: beyond every value at which the work gave nothing.
+                    f_ = hyp["reads"][0]
+                    bv_ = self.dom.row_values(Path(fp["episode"]))
+                    fails_ = [(bv_.get(t["turn"]) or {}).get(f_) for t in self.dom.turns(Path(fp["episode"]))
+                              if self.dom.asks_for(t) == item and item not in self.dom.turn_gains(t)]
+                    fails_ = [x for x in fails_ if isinstance(x, (int, float)) and not isinstance(x, bool)]
+                    if fails_:
+                        b_ = max(fails_) + 1 if rr_[1] == "at_least" else min(fails_) - 1
+                        if (b_ > rr_[2]) if rr_[1] == "at_least" else (b_ < rr_[2]):
+                            hyp["reads"][2] = float(b_)
+                        hyp["fail_range"] = [f_, min(fails_), max(fails_), len(fails_)]
                 if rr_:
-                    log(f"  condition read by the program at each turn of work: {hyp['reads'][0]} {rr_[1]} {rr_[2]:g}")
+                    log(f"  condition read by the program at each turn of work: {hyp['reads'][0]} {rr_[1]} {hyp['reads'][2]:g}"
+                        + (f" (the work gave nothing at {hyp['fail_range'][1]:g} to {hyp['fail_range'][2]:g}, {hyp['fail_range'][3]} turns)" if hyp.get("fail_range") else ""))
                 if ways_:
                     log("  set-up plan: " + " / ".join(f"{w['kind']}" + (f"@{w['start_step']}" if w['start_step'] else "") for w in ways_))
                     hyp["change"]["do"], hyp["start_step"] = ways_[0]["do"], ways_[0]["start_step"]
@@ -1344,6 +1360,17 @@ class Loop:
                     hands.discard("")
                     if len(hands) == 1 and next(iter(hands)).lower() not in hyp["statement"].lower():
                         with_ = f" In every turn that gave the item the agent held {next(iter(hands))}; the work without it was not tested."
+                    if hyp.get("reads"):  # the values the program read, in place of a number the proposal chose
+                        gv_ = []
+                        for r_, x_ in zip(rollouts, ov.get("first") or []):
+                            vals_ = self.dom.row_values(Path(r_["episode"]))
+                            gv_ += [(vals_.get(t_) or {}).get(hyp["reads"][0]) for t_ in (x_.get("gain_turns_held") or x_.get("gain_turns") or [])]
+                        gv_ = [x for x in gv_ if isinstance(x, (int, float))]
+                        fr_ = hyp.get("fail_range")
+                        if gv_:
+                            with_ += (f" Measured: the item came at {hyp['reads'][0]} {min(gv_):g} to {max(gv_):g} ({len(gv_)} turns)"
+                                      + (f"; the same work gave nothing at {fr_[0]} {fr_[1]:g} to {fr_[2]:g} ({fr_[3]} turns)" if fr_ else "")
+                                      + "; values between the two were not tested.")
                 except Exception as ex:  # the reading of the rows must not lose a verdict
                     log(f"  hand at the gain turns not read: {ex}")
                 hyp = {**hyp, "statement": f"{hyp['statement']}{with_} {(hyp.get('other_side') or {}).get('statement', '')} (Experiment: {ov['observed']}.)"}
