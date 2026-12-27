@@ -407,6 +407,8 @@
 
 - 12-27 00:50 [30분 점검] **짧은 시험 `s77` dark_wear 통과**(stone_00 실패 에피소드): e1 "In light at least 10, mining a smooth grey stone block with a wooden pickaxe leads to gain cobblestone" **Supported 3/3 대 0/3**, Generalized "Gaining cobblestone from stone blocks **with a wooden pickaxe in hand** follows when an ambient illumination of at least 10 …" — 도구가 문장에 남음; 실험 1번, 58분. → **dark_wear 7 task 학습을 새 코드로 다시 검**: tag `batch-1227-s80`, `wk_s80_dw`, GPU 6. 짧은 시험 `s79` smelter(성공에서 시작): e3 성공을 그대로 다시 하기가 1/3(명령은 그대로 따랐는데 같은 save에서 smelt가 실패한 rollout이 있음 — 다시 하기가 결정적이지 않음), Unclear; e4는 새 성공 `e3_r1`에서 시작, 진행 중. 확인: 이 world의 불빛 rule은 "화로에서 2칸 안에 불꽃(횃불 등)"이고 내가 "빛 12 이상"이라 불러 온 것은 그 근사였음(`configs/worlds/smelter.yaml`). WALL-E 2.0·`b62`: 30분 동안 끝난 것 없음. 남은 server 없음.
 
+- 12-27 01:15 **사용자 결정(12-27): 과한 조건의 rule은 빼는 쪽을 고민 → 거기서 우리 방법이 찾는지 확인하고 본 실험 수치도 뽑을 것; 우리 수치 먼저; 병렬로 더 빠르게.** 새 world `smelter_b`(config `configs/worlds/smelter_b.yaml`): smelter에서 "화로 위가 비어야 한다"(F3)를 끄고 불꽃 rule을 4칸(화로 옆 block light 10 이상; 전에는 12 = 2칸)으로 넓힘; 연료 rule과 도구 마모는 그대로. 사람이 쓴 world knowledge `wk_handwritten_smelter_b.json`(4항목). 옛 `smelter`와 그 결과는 그대로 둠. tag `batch-1227-s81`. **우리 방법 학습 7 task를 world마다 worker 3개로 병렬**: `smelter_b`(`wk_s81_smb`, GPU 7·5·4, port 45000~), `dark_wear`(`wk_s80b_dw`, `batch-1227-s80`, GPU 6·4·5, port 46000~). 병렬이라 같은 level의 task들은 서로의 rule을 받지 못하고 시작함(순서가 달라짐 — 수치에 적을 것). 멈춤(내가 건 것): 짧은 시험 `s79`(옛 smelter), worker 1개짜리 `s80_dw`. 스크립트 시험 `check_world.py smelter_b` 도는 중.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
