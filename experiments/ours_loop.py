@@ -1182,6 +1182,22 @@ class Loop:
             ck = s_
             window = min(L["window_steps"], max(1, self.horizon - ck)) if self.horizon else L["window_steps"]
             log(f"  starts from the earlier save at step {s_}: {earlier[s_][:160]}")
+        if succ and hyp:
+            # 12-27 s78: the proposal wrote the first side as the smelt alone; the save lay one turn before it (100 steps
+            # of walking and digging), the rollouts smelted somewhere else and 0 of 3 gained the ingot. The first side
+            # is the program's: the commands of the success rollout from the save to the turn that gave the item, as
+            # they were. The other side does the same up to the work, then what the proposal takes away, then the work.
+            lead, work_ = succ["cmds"][:-1], succ["cmds"][-1]
+            say = ("Do exactly these commands, one per turn, in this order, and nothing else before them (they are the "
+                   "commands that gave the item from this very save):\n")
+            hyp["change"]["do"] = say + "\n".join(lead + [work_])
+            if hyp.get("other_side"):
+                away = [x for x in str(hyp["other_side"]["change"].get("do", "")).strip().splitlines() if x.strip()]
+                hyp["other_side"]["change"]["do"] = (
+                    "Do exactly these commands first, one per turn, in this order:\n" + "\n".join(lead) +
+                    "\nThen take the one thing away:\n" + "\n".join(away) +
+                    ("" if away and away[-1].strip().startswith("{") and json.dumps(json.loads(work_)) in away[-1] else "\nThen the work:\n" + work_))
+            hyp.pop("reads", None)  # the condition holds at the save; whether it held is not a question on this side
         if L.get("check_hypothesis") and not (two and hyp.get("other_side")):  # (the other side tests the condition itself) against the turns that met its situation and action without the result
             hyp = hypothesis.check(hyp, log_text, gains_txt, self.events, differences=diff_txt, other_side=two)
         hyp["milestone"] = list(fp["milestone"])  # the result is checked as the failure point's milestone held
@@ -1409,7 +1425,8 @@ class Loop:
                 held = sorted({str(v.get("held")) for v in fails if v.get("held")})
                 if held:
                     lines.append(f"- held in the hand at the failed turns: {', '.join(held)}")
-                return {"name": ep.name, "turn": turn, "ckpt": str(sv[0]), "step": int(sv[1]), "rows": rows, "diff": "\n".join(lines)}
+                return {"name": ep.name, "turn": turn, "ckpt": str(sv[0]), "step": int(sv[1]), "rows": rows, "diff": "\n".join(lines),
+                        "cmds": [json.dumps(t["cmd"]) for t in ts]}
         return None
 
     def _held(self, hyp: dict, turns: list, ep: Path, until) -> tuple[set, list]:
