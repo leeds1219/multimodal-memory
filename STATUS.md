@@ -455,6 +455,8 @@
 
 - 12-27 12:20 [30분 점검] **성과**: 없음(새 Supported 0). loop 9개 모두 살아 있으나 실험 하나에 50~80분: GPU 4~7 사용률 98~99%, load 57 — 내 instance가 GPU를 채워 rollout이 느림. 판정: `s93` dw stone_06 e1 "검은 윤곽" Refuted 0/3(맞는 기각); dw stone_02 e1 빛 Not reached 0/0 → e2 "더 높은 곳"(단계 결과 3/3, 대조 쪽 진행); dwl stone_02 e1 Unclear 1/3 → 성공에서 시작하는 e2 "can_see_sky 1"(아이템 나옴, 대조 쪽 진행); dwl stone_06 e1 "좁은 수직 통로" Unclear 3/3(대조에서 걸러짐 — 원하던 동작); smb iron_04 e2·e3 같은 가설("iron_ore를 가진 채 제련") Unclear 0/3 두 번 → e4; smb iron_06 e1 80분째; smb iron_08 e2 대조 쪽 진행. `s94` stone_00 e1 "새 곡괭이" 진행(11:52~). `s93` stone_00 loop는 11:50에 멈춘 그대로임(지금 확인).
 
+- 12-27 12:55 [30분 점검] **성과**: 새 Supported 0. **`s94` stone_00 e1 "새 곡괭이" Unclear 2/2**: 측정 — 조건 쪽 작업 턴 16개 중 4개 사라짐, 대조 쪽 24개 중 4개. 실제(게임 rule 기록): 조건 쪽 rollout에서 블록이 1·8번 깨짐(B1), 대조 쪽 0번 — 화면 판정이 대조 쪽에서 깨지지 않은 블록을 "사라짐"으로 읽음(24턴 중 4턴 오판). 화면 읽기로는 이 판정을 못 믿음. 수정 방향: 게임이 세는 "깬 블록 수"(statistics, MineRL `mine_block` observation; 사람도 통계 화면에서 보는 값)를 step log에 `blocks_mined`로 기록(commit "Step log: blocks_mined…", `batch-1227-s95`) → 단계 판정을 이 값으로. 먼저 `dark_wear` 스크립트 시험(`s95`, GPU 6, port 57600)에서 값이 실제로 기록되는지, 어두운 곳에서 깨질 때도 오르는지 확인 중. 그 밖의 판정(`s93`): dw stone_06 e2 Refuted 0/3, dw stone_02 e2 "더 높은 곳" Unclear 3/3(대조에서 걸러짐), dwl stone_02 e2 "can_see_sky 1" Unclear 3/6, dwl iron_02 e1 Unclear 1/2, smb iron_04 e4 Unclear·e5 "손에 iron_ore" Refuted, smb iron_06 e1 2시간째. loop 9개 살아 있음(GPU 포화로 느림).
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
