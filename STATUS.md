@@ -465,6 +465,8 @@
 
 - 12-27 14:50 [30분 점검] **성과: 도구 마모 rule을 처음으로 맞게 찾음(`s98`, 두 에피소드에서 독립으로)** — dw stone_00 e1 "hand_damage가 실패 턴보다 낮은 새 wooden pickaxe로 치면 깨진다" Supported 3/3, 측정: 조건 쪽 작업 턴 23개 중 16개에서 깨짐, 대조 쪽(같은 save, 새로 만들지 않음) 24개 중 3개; dwl iron_02 e1 같은 가설 Supported 2/2, 16개 중 10개 vs 24개 중 0개. **같은 판의 문제 둘**: (1) dw stone_02 e1 "더 높은 곳에서 치면 깨진다"가 Supported 3/3(23개 중 20 vs 24개 중 2) — 틀린 rule: 올라간 쪽은 gravel·sandstone을, 대조 쪽은 andesite를 캠. 깬 블록 수가 블록 종류를 안 가림. (2) Supported 뒤 loop 둘이 `KeyError`로 죽음(ours_loop.py:965). 수정(commit "Stage reading counts only turns that worked on the same thing…", **`batch-1227-s99`**): 다른 아이템이 들어온 턴은 다른 것에 한 작업이므로 양쪽에서 세지 않음; KeyError 고침. **멈춤(내 것)**: `s98` loop(틀린 rule과 그 일반화 문장이 `wk_s98_dw`에 같이 있어 그 store는 안 씀). **다시 건 것(14:47)**: `s99` loop 6개, 같은 에피소드(dark_wear 4, smelter_b 2; `wk_s99_dw`·`wk_s99_smb`). smb: iron_04 e1~e3 Unclear, e4 "새 stone pickaxe로 제련" Refuted 0/3(맞는 기각); 불꽃·연료 쪽 가설은 아직 안 나옴.
 
+- 12-27 15:15 [30분 점검] **성과**: 없음(`s99`를 건 지 26분, 첫 실험들 진행 중). loop 6개 살아 있음. 첫 가설: dw stone_00 "새 곡괭이(hand_damage 낮음)"; dw stone_02 "빛이 더 높은 낮 하늘 아래"; dwl iron_02 "더 높은 곳, 놓은 dirt 위"; dwl stone_06 "아래쪽 돌을 내려다보며 치면"; smb iron_06 **"화로를 횃불 옆 더 밝은 곳에 두고 제련"(불꽃 rule 쪽 가설이 처음 나옴)**; smb iron_04 e1 "석탄이 충분하면" Refuted 0/3(맞는 기각). 저장된 Supported 0.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
