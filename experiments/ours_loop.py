@@ -793,6 +793,12 @@ class Loop:
         for r_, x in zip(first, fr):
             if x["gain_turns"]:
                 before = [t for t in (x.get("work_turns_without_held") if check else x["work_turns_without"]) or [] if t < first_t(x["gain_turns"])]
+                # 12-27 s104: "higher up" gave cobblestone in 3 of 3 rollouts and in 0 of 3 without it, and was Unclear
+                # because the turn before each gain had "given nothing" — the block had not yet given way in it. Where
+                # the game counts it, only a turn that got through the thing and left nothing is a turn that gave nothing.
+                brk_ = self.dom.broke(Path(r_["episode"])) if hasattr(self.dom, "broke") else None
+                if brk_ is not None:
+                    before = [t for t in before if brk_.get(t, 0) > 0]
                 if before:
                     mixed.append(f"{Path(r_['episode']).name}: nothing in T{before[-1]} with the set-up holding, the item in T{first_t(x['gain_turns'])}")
         mixed_note = ""
@@ -1474,7 +1480,10 @@ class Loop:
                     for f_, v_ in (rv_.get(n_) or {}).items():
                         if isinstance(v_, (int, float)) and not isinstance(v_, bool) and re.search(rf"\b{re.escape(f_)}\b", hyp["statement"]):
                             vs.setdefault(f_, []).append(v_)
+            ranges[side] = {f_: (min(v_), max(v_)) for f_, v_ in vs.items()}
             return ", ".join(f"{f_} {min(v_):g} to {max(v_):g}" for f_, v_ in sorted(vs.items()))
+
+        ranges = {}
 
         def by_frames(rs, from_start=False):
             """12-27 (s92): "with a newly crafted pickaxe the stone block gives way" was Refuted 0/3 while the block
@@ -1561,7 +1570,20 @@ class Loop:
                     observed += "; the result comes about as often without the set-up: not shown as a condition"
                 else:
                     v1_, v0_ = values_of("set-up"), values_of("other")
-                    hyp["statement"] = (f"{hyp['statement']} (Measured: gone at the end of {g1_} of {t1_} turns of work with it"
+                    # 12-27 s104: "with hand_damage lower than at the failed turns … gives way" was Supported 12 of 16
+                    # against 6 of 24 while hand_damage was 3 to 18 with it and 2 to 10 without it: the two sides did
+                    # not differ in the field the statement names. A recorded field named in the statement must have
+                    # stood apart on the two sides (no shared value), or the experiment did not test it.
+                    same_ = [f_ for f_ in ranges.get("set-up", {}) if f_ in ranges.get("other", {})
+                             and ranges["set-up"][f_][0] <= ranges["other"][f_][1] and ranges["other"][f_][0] <= ranges["set-up"][f_][1]]
+                    if same_:
+                        verdict = "Unclear"
+                        observed += ("; THE TWO SIDES DID NOT DIFFER in " + ", ".join(
+                            f"{f_} ({ranges['set-up'][f_][0]:g} to {ranges['set-up'][f_][1]:g} with the set-up, "
+                            f"{ranges['other'][f_][0]:g} to {ranges['other'][f_][1]:g} without it)" for f_ in same_)
+                            + ": the difference in the result is not shown to come from it; the other side must start where the field has the failed turns' values")
+                    if not same_:
+                      hyp["statement"] = (f"{hyp['statement']} (Measured: gone at the end of {g1_} of {t1_} turns of work with it"
                                         f"{', at ' + v1_ if v1_ else ''}; {g0_} of {t0_} without it{', at ' + v0_ if v0_ else ''}.)")
             else:
                 verdict = "Unclear"
