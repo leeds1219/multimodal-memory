@@ -403,6 +403,8 @@
 
 - 12-27 00:05 **방법 변경(사용자 12-26: "우연히라도 성공한 적이 있으면 그렇게 하고, 한 번도 없으면 실패에서 바꾸는 게 좋겠다")**: 이 failure point의 rollout 중 item을 얻은 것이 있으면 다음 실험은 그 rollout의 얻기 직전 save에서 시작 — 한쪽은 같은 작업을 그대로, 다른 쪽은 그 자리에서 성립해 있던 것 하나를 빼고 같은 작업(`loop.from_success`, `Loop.success_at`; 한 failure point에 3번까지). 성공이 없으면 전처럼 실패한 상황을 바꿈. 시험: tag `batch-1226-s78`, `s77` smelter loop의 상태(e1 light Unclear 3/3 대 2/3, e2 NOT TESTED)를 이어받아 e3부터 — "from a success: e1_r3 T247, save at step 10839"로 시작함(`wk_s78_sm`, GPU 7). `s77` smelter는 멈춤(내가 건 것). `s77` dark_wear(stone_00 에피소드): e1 "light at least 10 … with a wooden pickaxe" 중.
 
+- 12-27 00:25 [30분 점검] 짧은 시험 `s78`(성공에서 시작)에서 문제: e3의 한쪽(성공을 그대로 다시 하기)이 0/3 — 가설 단계가 그 쪽의 명령을 smelt 하나로만 적었고, save는 smelt 한 턴 앞(걷고 파는 100 step)이라 rollout들이 다른 자리에서 smelt함 → "Refuted"(잘못). 고침: 한쪽의 명령은 프로그램이 정함(성공한 rollout의 save부터 얻은 턴까지의 명령 그대로), 다른 쪽은 그 앞부분 + 가설이 빼는 것 + 작업. `s78` 멈춤(내가 건 것), tag `batch-1226-s79`로 같은 상태에서 다시(`wk_s79_sm`, GPU 7). `s77` dark_wear e1 "light at least 10 … with a wooden pickaxe" 65분째. WALL-E 2.0: sm 9(8 성공; iron_00 100분째)·dw 9(8 성공; iron_00 3.7시간째). `b62`: me sm 11/19·dw 7/17, o1m sm 12/19·dw 8/18. 남은 server 없음.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
