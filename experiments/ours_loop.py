@@ -651,7 +651,11 @@ class Loop:
         h = lambda t: (vals.get(t["turn"]) or {}).get("held")  # noqa: E731
         got = [t for t in ts if item in self.dom.turn_gains(t)]
         top = Counter(self.dom.kind(t) for t in got).most_common(1)
-        none = [t for t in ts if self.dom.worked(t) and item not in self.dom.turn_gains(t)
+        # 12-27 s101 (smelter_b): "a furnace next to a placed torch" was Refuted 0/3 by two rollouts whose smelt failed
+        # with "no room to put the furnace down" — the command never ran. A command whose own message names why it
+        # could not be carried out is not work whose result says anything about the condition.
+        ex_ = getattr(self.dom, "explained", lambda t: False)
+        none = [t for t in ts if self.dom.worked(t) and item not in self.dom.turn_gains(t) and not ex_(t)
                 and (kinds is None or self.dom.kind(t) in kinds) and (held is None or h(t) in held)]
         if L.get("object_turns") and ts:  # only the turns whose work was on a thing expected to give the item
             obj = self.object_turns(ep, item)
@@ -860,7 +864,7 @@ class Loop:
                 n_, item_ = int(L.get("stop_after_failed_work", 0) or 0), hyp["milestone"][0]
                 if n_:
                     failed = [t for t in self.dom.turns(ep) if t["turn"] >= occ["turn"] and self.dom.asks_for(t) == item_
-                              and str(t.get("outcome", "")).startswith("failed")]
+                              and str(t.get("outcome", "")).startswith("failed") and not self.dom.explained(t)]
                     if len(failed) >= n_:
                         return {"stopped": f"{len(failed)} failed commands for {item_} from the occurrence on", **occ}
                 # 12-26 s65 (flint_age): work that no command names (attack on a log) never counted here; three
