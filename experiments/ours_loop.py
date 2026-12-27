@@ -996,9 +996,19 @@ class Loop:
             return (tuple(sorted(re.findall(r"(\w+) \d+", line.split("inventory:")[-1]))),
                     tuple(re.findall(r", (light|can_see_sky) ([\d.]+)", line.split("inventory:")[0])))
         earlier, seen_ = {}, set(sig_(state))  # the latest save of each set of held things, and of each state stood in
+        # 12-27 s105: after a continuation the restart point lies in the timeline's latest part (deep in the mine, light
+        # 0, no blocks left to climb with): the light experiments spent an hour each on getting out and were NOT
+        # TESTED four times. The earlier saves offered are those of the whole timeline up to the restart point, not
+        # only of its latest part: the agent stood in every state it has been in at one of them.
+        save_of = {}  # step -> its save file, over the timeline's parts up to the failure point's
+        for q_ in self.st["timeline"][:fp["part"] + 1]:
+            for x in self.dom.checkpoints(Path(q_["episode"])):
+                f_ = Path(q_["episode"]) / "ckpt" / f"s{x:06d}.zip"
+                if q_.get("start_step", 0) <= x < ck and (q_["until"] is None or x <= q_["until"]) and f_.exists() and f_.stat().st_size:
+                    save_of[x] = (Path(q_["episode"]), f_)
         if L.get("earlier_restarts"):
-            for s_ in sorted((x for x in self.dom.checkpoints(Path(fp["episode"])) if x < ck and x >= p.get("start_step", 0)), reverse=True):
-                line_ = self.dom.state_line(Path(fp["episode"]), s_, window)
+            for s_ in sorted(save_of, reverse=True):
+                line_ = self.dom.state_line(save_of[s_][0], s_, window)
                 kinds_ = sig_(line_)
                 if set(kinds_) - seen_:
                     seen_ |= set(kinds_)
@@ -1325,7 +1335,7 @@ class Loop:
         if not succ and hyp.get("start_step") in earlier:
             s_ = hyp["start_step"]
             fp["restart_default"] = [fp["checkpoint"], fp["checkpoint_step"]]
-            fp["checkpoint"], fp["checkpoint_step"] = str(Path(fp["episode"]) / "ckpt" / f"s{s_:06d}.zip"), s_
+            fp["checkpoint"], fp["checkpoint_step"] = str(save_of[s_][1] if s_ in save_of else Path(fp["episode"]) / "ckpt" / f"s{s_:06d}.zip"), s_
             ck = s_
             window = L["window_steps"] if (L.get("window_past_horizon", True) or not self.horizon) else min(L["window_steps"], max(1, self.horizon - ck))
             log(f"  starts from the earlier save at step {s_}: {earlier[s_][:160]}")
@@ -1808,6 +1818,8 @@ class Loop:
     def head(self, fp: dict) -> list:
         """The timeline parts up to fp's restart point."""
         i, ck = fp["part"], fp["checkpoint_step"]
+        while i > 0 and ck < self.st["timeline"][i].get("start_step", 0):  # the experiment started from a save of an earlier part
+            i -= 1
         p = self.st["timeline"][i]
         return self.st["timeline"][:i] + ([{**p, "until": ck}] if ck > p["start_step"] else [])
 
