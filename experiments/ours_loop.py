@@ -1378,6 +1378,46 @@ class Loop:
                                     "result_followed": True, "evidence": f"gain of {main} in T{g[0][0]}"} if g else None)
             observed = "; ".join(f"{it}: {x['verdict']}, {x['observed']}" for it, x in by_item.items())
             log(f"  e{k} read from the step logs: " + observed[:500])
+        # 12-27 (s91): the stage path stored "in daylight the stone block gives way" where the rollouts had gained
+        # cobblestone, and "with hand_damage higher the ore gives way" (2/3) with nothing to compare with: it had no
+        # control side. (1) If the item itself came in a rollout, the experiment is about the item after all and is
+        # read as every other one (both sides from the turns). (2) Otherwise a Supported first side is followed by the
+        # other side (the same work from the same save without the set-up), judged by the same result; where the
+        # result follows there as often, or no other side was proposed, the candidate stays open.
+        if stage and hyp.get("milestone") and any(
+                self.outcome_reading(r["episode"], hyp["milestone"][0])["gain_turns"] for r in rollouts):
+            hyp["hypothesis"]["result"] = f"gain {hyp['milestone'][0]}"
+            hyp["statement"] = re.sub(r"(makes the thing worked on give way \(it breaks\)|leads to [^.]*(gives? way|breaks?)[^.]*)",
+                                      f"leads to gain {hyp['milestone'][0]}", hyp.get("statement", ""), count=1)
+            stage, oc = False, bool(L.get("outcome_by_code"))
+            log(f"  the item came in a rollout: read as an experiment on gain {hyp['milestone'][0]}")
+        if stage and verdict == "Supported":
+            c = hyp.get("other_side")
+            if c:
+                c_f = self.dir / f"e{k}_other_experiment.json"
+                c_f.write_text(json.dumps({"hypothesis": {"change": c["change"], "plan": c["plan"]},
+                                           "knowledge": wk.supported(self.knowledge()),
+                                           "from_start": not fp["checkpoint"]}, indent=1, ensure_ascii=False))
+                hyp_o = {**hyp, "hypothesis": {**hyp["hypothesis"], "situation": c.get("situation") or "the same work on the same thing without the set-up"}}
+
+                def one_o(i):
+                    j = slots.get()
+                    try:
+                        ep_, res_, occ_ = self.rollout(f"e{k}_o{i + 1}", fp["checkpoint"], c_f, window, hyp_o, j)
+                    finally:
+                        slots.put(j)
+                    return {"episode": str(ep_), "occurrence": occ_, "success": bool(res_.get("success")), "steps": res_.get("steps")}
+                with ThreadPoolExecutor(L["parallel_rollouts"]) as pool:
+                    other = list(pool.map(one_o, range(L["rollouts"])))
+                ko = sum(1 for r in other if r["occurrence"] and r["occurrence"]["result_followed"])
+                no = sum(1 for r in other if r["occurrence"])
+                observed += f" | other side (without the set-up): the result followed in {ko} of {no} rollouts that did the work"
+                if no == 0 or ko * n >= kk * no:  # not tested there, or it follows there as often
+                    verdict = "Unclear"
+                    observed += "; NOT TESTED as a condition: the result does not depend on the set-up as far as this shows"
+            else:
+                verdict = "Unclear"
+                observed += " | no other side was run; NOT TESTED as a condition: nothing shows that the result stays away without the set-up"
         ov = None
         if oc:  # both sides read from the turns: the gain of the result item
             it = hyp["milestone"][0]
