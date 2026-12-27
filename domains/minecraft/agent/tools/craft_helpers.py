@@ -70,6 +70,16 @@ def smelt_ours(h, target: str, n: int, fuel: str):
         labels = h.get_labels()
         h._assert(h.find_in_inventory(labels, "^" + fuel + "$") or h.find_in_inventory(labels, fuel),
                   f'missing material: {{"{fuel}": 1}}')
+        # 12-27: with nothing to smelt in the inventory the helper put the furnace down, failed inside smelting_once
+        # ("not enough iron_ore") and the agent was told "nothing came out of the furnace" — the words of a furnace
+        # that did not work. An agent without ore smelted 20 times in one episode (smelter_b o1_iron_00; no rule fired).
+        # A player sees that there is nothing to put in: say so, before the furnace is placed.
+        ing = recipe.get("ingredient") or {}
+        ing = ing[0] if isinstance(ing, list) and ing else ing
+        ing_item, ing_type = ((ing.get("item") or "")[10:], "item") if ing.get("item") else ((ing.get("tag") or "")[10:], "tag")
+        if ing_item:
+            h._assert(h.find_in_inventory(labels, ing_item, ing_type),
+                      f'missing material: {{"{ing_item}": 1}} (what goes into the furnace to make {target})')
         h.open_furnace_wo_recipe()
         find = h.find_in_inventory
 
