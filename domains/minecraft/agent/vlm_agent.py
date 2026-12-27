@@ -315,7 +315,16 @@ def run_task(cfg, env, obs, instruction, mon, ep: Path, logger, target: str | No
                 if w2 is not None:  # the real result against the prediction
                     w2.after_turn(n, cmd, outcome, inv0, inv1, step0 + t_start, step0 + agent.t)
                 agent.guard_turn(t_start, s0, inv0, inv1)
-                if next_save is not None and step0 + agent.t >= next_save and not agent.over():
+                # 12-27 (user: "횃불이 근처에 있었거나 그런걸 기억해야 … 월드 세이브를 좀 더 자주해야하나 … 가장 현실적으로"): a
+                # save every N steps leaves the agent up to N steps away from the place where a result came in. The
+                # world is also saved at the end of a turn whose result is in: something came into the inventory, or
+                # a craft / smelt / place command ended (done or failed). There the agent still stands at the place of
+                # the work, and what the turn's row does not hold can be looked at again (designer/lookback.py).
+                typ_ = cmd.get("type") if isinstance(cmd, dict) else None
+                result_in = save_every and os.environ.get("MM_SAVE_RESULTS", "1") == "1" and agent.pending_save is None and (
+                    typ_ in ("smelt", "place") or (typ_ == "craft" and str(outcome).startswith("failed"))
+                    or (isinstance(inv0, dict) and isinstance(inv1, dict) and any(v > inv0.get(k_, 0) for k_, v in inv1.items())))
+                if next_save is not None and (step0 + agent.t >= next_save or result_in) and not agent.over():
                     sv = {"turn": n, "history": history, "start": agent.start, "pos": agent.prev["pos"],
                           "ore_map": save.ore_map_to_json(env.ORE_MAP), "spawn": mon.first_pos,
                           "deaths": agent.deaths, "inventory": inv1,

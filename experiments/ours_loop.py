@@ -1441,7 +1441,14 @@ class Loop:
         import lookback
         item, bep = fp["milestone"][0], Path(fp["episode"])
         failed = [t["turn"] for t in self.dom.turns(bep) if self.dom.asks_for(t) == item and item not in self.dom.turn_gains(t)]
-        sv = self.dom.save_before(bep, failed[-1]) if failed else None
+        def at_end(ep, turn):  # the save taken at the end of that turn (a result came in), where there is one
+            t = next((t for t in self.dom.turns(Path(ep)) if t["turn"] == turn), None)
+            z = Path(ep) / "ckpt" / f"s{t['t1']:06d}.zip" if t else None
+            return (str(z), t["t1"]) if z and z.exists() else None
+        sv = (at_end(bep, failed[-1]) or self.dom.save_before(bep, failed[-1])) if failed else None
+        a_end = at_end(self.dir / succ["name"], succ["turn"])
+        if a_end:
+            succ = {**succ, "ckpt": a_end[0], "step": a_end[1]}
         if not sv or not sv[0] or not Path(sv[0]).exists():
             sv = (fp["checkpoint"], fp["checkpoint_step"]) if fp.get("checkpoint") else None
         if not sv:
