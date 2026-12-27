@@ -725,8 +725,29 @@ class Loop:
                             failed_types.append(t["cmd"].get("type"))  # a set-up command that failed (not the work itself)
             why_lost = ("; why: " + "; ".join(k for k, _ in reasons) if reasons else "") + \
                 ("; commands that failed in these rollouts: " + "; ".join(f"{k} (x{n})" for k, n in fails.most_common(3)) if fails else "")
+        # 12-27 s101: from a success in daylight the other side was to block the daylight (dirt overhead); the light
+        # stayed 15, the item came in 3 of 3, and the record only said "Unclear 3/6". When a recorded field carries the
+        # condition, the program reads it at the other side's gaining turns: if the condition still held there, the
+        # thing was not taken away, and the record says so with the values.
+        kept_note, still = "", []
+        if other and b_gain and hyp and hyp.get("reads"):
+            f_, side_, v_ = hyp["reads"]
+            still = []
+            for r_, x in zip(other, orr):
+                rv_ = self.dom.row_values(Path(r_["episode"])) if x["gain_turns"] else {}
+                still += [(rv_.get(n_) or {}).get(f_) for n_ in x["gain_turns"]]
+            still = [z for z in still if isinstance(z, (int, float)) and not isinstance(z, bool) and (z >= v_ if side_ == "at_least" else z <= v_)]
+            if still:
+                kept_note = (f"; THE OTHER SIDE DID NOT TAKE IT AWAY: at {len(still)} of its gaining turns {f_} was still "
+                             f"{min(still):g} to {max(still):g} ({side_.replace('_', ' ')} {v_:g}), so both sides did the work with "
+                             f"the condition holding; the other side needs a way that changes {f_} for real, checked on the state line before the work")
+        # 12-27 s101: twice the other side could not take the light away at the surface (3 of 3 gains on both sides,
+        # Unclear, the next experiment the same). An other side that did its work with the condition still holding is
+        # no other side: the failed episode's own turns without the condition are the evidence then, as when the
+        # other side never got to the thing.
+        no_other = bool(kept_note) and len(still) >= sum(len(x["gain_turns"]) for x in orr)
         base_none = []
-        if check and base is not None and a >= mk and b_gain == 0 and b_work < mk and L.get("other_from_failed_episode"):
+        if check and base is not None and a >= mk and ((b_gain == 0 and b_work < mk) or no_other) and L.get("other_from_failed_episode"):
             # 12-22: no rollout of the other side got to the thing. The failed episode the experiment started from
             # already holds the other side's observation: turns of work on the thing, without the set-up, that gave
             # nothing. Only its turns at which the set-up did not hold count (judge.setup_held). Weaker than a
@@ -737,6 +758,11 @@ class Loop:
             gained = {t["turn"] for t in self.dom.turns(bep, until) if item in self.dom.turn_gains(t)}
             ok, _ = self._held(hyp, obj, bep, until) if obj else (set(), [])
             base_none = [t for t in obj if t not in ok and t not in gained]
+            brk_ = self.dom.broke(bep) if hasattr(self.dom, "broke") else None
+            if brk_ is not None:
+                # where the game counts what the work got through: only turns in which the thing gave way and left
+                # nothing say that the item did not come (a turn that never got through the thing fell short earlier)
+                base_none = [t for t in base_none if brk_.get(t, 0) > 0]
         a_raw = sum(1 for x in fr if x["gain_turns"])
         by_sides = False
         if a >= mk and other and b_gain == 0 and b_work >= mk:
@@ -777,22 +803,6 @@ class Loop:
                           "is what made the difference, and it is the next candidate")
         if by_sides:
             a = a_raw
-        # 12-27 s101: from a success in daylight the other side was to block the daylight (dirt overhead); the light
-        # stayed 15, the item came in 3 of 3, and the record only said "Unclear 3/6". When a recorded field carries the
-        # condition, the program reads it at the other side's gaining turns: if the condition still held there, the
-        # thing was not taken away, and the record says so with the values.
-        kept_note = ""
-        if other and b_gain and hyp and hyp.get("reads"):
-            f_, side_, v_ = hyp["reads"]
-            still = []
-            for r_, x in zip(other, orr):
-                rv_ = self.dom.row_values(Path(r_["episode"])) if x["gain_turns"] else {}
-                still += [(rv_.get(n_) or {}).get(f_) for n_ in x["gain_turns"]]
-            still = [z for z in still if isinstance(z, (int, float)) and not isinstance(z, bool) and (z >= v_ if side_ == "at_least" else z <= v_)]
-            if still:
-                kept_note = (f"; THE OTHER SIDE DID NOT TAKE IT AWAY: at {len(still)} of its gaining turns {f_} was still "
-                             f"{min(still):g} to {max(still):g} ({side_.replace('_', ' ')} {v_:g}), so both sides did the work with "
-                             f"the condition holding; the other side needs a way that changes {f_} for real, checked on the state line before the work")
         observed = (f"read from the turns: with the set-up, {item} came in {a} of {len(first)} rollouts"
                     + (f" (set-up {'holding at the work' if check else 'shown'} and work done without it in {a_none})" if a_none else "")
                     + (f"; in {failed} rollouts the work was done but the set-up did not hold at that moment" if failed and not by_sides else "")
