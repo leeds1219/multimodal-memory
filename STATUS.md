@@ -477,6 +477,8 @@
 
 - 12-27 17:55 [30분 점검] **성과**: 없음(새 Supported 0). `s101` dark_wear loop 4개: 모두 빛 쪽 가설을 시험 중(stone_00 e2 light at least 15, iron_02 e3 light at least 15 — 마모 rule 뒤의 둘째 가설; stone_02 e1 "빛+새 곡괭이" light at least 14; stone_06 e1 "새 곡괭이+빛"), 판정 전. **문제(smelter_b)**: smb iron_06 e1 "횃불 옆의 화로, light at least 14"가 Refuted 0/3 — 틀린 기각: rollout 둘은 smelt가 "no room to put the furnace down"(명령이 실행 안 됨), 하나는 연료 oak_planks로 연료 rule(F2 15회)에 걸림. 수정(commit "A command that could not be carried out … is not work that tests a condition", **`batch-1227-s102`**): 스스로 이유를 말한 실패(no room, missing material)는 조건을 시험한 작업으로 세지 않음. **멈춤(내 것)**: `s101`의 smelter_b loop 2개(`wk_s101_smb`는 안 씀). **다시 건 것(17:50)**: `s102` smelter_b loop 2개(iron_04·06, `wk_s102_smb`, port 53600·54000). dark_wear loop 4개는 그대로.
 
+- 12-27 18:15 [30분 점검] **성과**: 없음(새 Supported 0). loop 6개 살아 있음(`s101` dark_wear 4, `s102` smelter_b 2). 빛 가설 실험이 길다: "낮 하늘 아래"는 지하에서 지상까지 나가야 해서 rollout이 window(6000 step)를 거의 다 씀(170~217턴, 실험 하나 55분 이상); dw stone_00 e2 rollout 둘 끝·하나 진행, dwl iron_02 e3 하나 끝·둘 진행, dw stone_02 e1 둘 끝·하나 진행. dwl stone_06 e1 "새 곡괭이+빛" Unclear 3/3 → e2 "새 곡괭이+더 높은 곳(height at least 66)". smb iron_04 e1 "석탄 3개 이상", iron_06 e1 "화로 자리의 빛이 더 낮으면"(light at most 10) 진행. 죽은 실행·명령 실패 없음.
+
 ## 실험 전에 통과해야 하는 것 (12-23 사용자 지시: 고칠 것을 먼저 다 고치고 돌린다. 도는 중에 문제가 보이면 멈추고, 고치고, 다시 돌린다. 30분마다 점검)
 
 기준: 설정은 **실제로 사람이 플레이하는 게임**. 다르게 두는 것은 몬스터 끔 하나(조준이 필요하고 대상이 움직임). Optimus-1의 설정이나 옛 실험의 설정은 기준이 아님. 실제 게임과 다른 설정으로 돈 실행은 쓰지 않음(`s1`은 그래서 11:45에 전부 멈춤: 용암 제거 켜짐, 광석 3배).
