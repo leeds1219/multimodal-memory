@@ -949,7 +949,7 @@ class Loop:
             fp["checkpoint"], fp["checkpoint_step"] = fp.pop("restart_default")
         ck, item = fp["checkpoint_step"], fp["milestone"][0]
         restart = next((t["turn"] for t in self.dom.turns(Path(fp["episode"]), p["until"]) if t["t0"] >= ck), None)
-        window = min(L["window_steps"], max(1, self.horizon - ck)) if self.horizon else L["window_steps"]
+        window = L["window_steps"] if (L.get("window_past_horizon", True) or not self.horizon) else min(L["window_steps"], max(1, self.horizon - ck))
         markers = {restart: ["-- Restart point: the experiment starts here --"]} if restart is not None else {}
         state = self.dom.state_line(Path(fp["episode"]), ck, window)
         # 12-25 s36b: the restart point held no coal and no torch, so "a torch next to the furnace" needed an 11-step
@@ -1167,7 +1167,7 @@ class Loop:
             fp["restart_default"] = [fp["checkpoint"], fp["checkpoint_step"]]
             fp["checkpoint"], fp["checkpoint_step"] = succ["ckpt"], succ["step"]
             ck = succ["step"]
-            window = min(L["window_steps"], max(1, self.horizon - ck)) if self.horizon else L["window_steps"]
+            window = L["window_steps"] if (L.get("window_past_horizon", True) or not self.horizon) else min(L["window_steps"], max(1, self.horizon - ck))
             two = bool(L.get("other_side"))
             diff_txt = (diff_txt + "\n" if diff_txt else "") + succ["diff"]
             avoid = (avoid + "\n\n" if avoid else "") + (
@@ -1285,7 +1285,7 @@ class Loop:
             fp["restart_default"] = [fp["checkpoint"], fp["checkpoint_step"]]
             fp["checkpoint"], fp["checkpoint_step"] = str(Path(fp["episode"]) / "ckpt" / f"s{s_:06d}.zip"), s_
             ck = s_
-            window = min(L["window_steps"], max(1, self.horizon - ck)) if self.horizon else L["window_steps"]
+            window = L["window_steps"] if (L.get("window_past_horizon", True) or not self.horizon) else min(L["window_steps"], max(1, self.horizon - ck))
             log(f"  starts from the earlier save at step {s_}: {earlier[s_][:160]}")
         if succ and hyp:
             # 12-27 s78: the proposal wrote the first side as the smelt alone; the save lay one turn before it (100 steps

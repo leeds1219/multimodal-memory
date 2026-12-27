@@ -239,6 +239,9 @@ class Minecraft(Domain):
             ch.env_vars.update(OPTIMUS_LOAD_CKPT=str(Path(start_save).resolve()))
         if opts.get("max_steps"):  # a rollout: the episode ends this many steps after its start
             ch.env_vars.update(OPTIMUS_MAX_STEPS=str(opts["max_steps"]))
+            # 12-27: a rollout of an experiment plays its whole window also when it starts near the end of the task's
+            # time (world/episode.py reads CHECK_MAX_MINUTES as the episode's minutes); 120 minutes covers any start
+            ch.env_vars.update(CHECK_MAX_MINUTES="120")
         ch.env_vars.update(opts.get("env") or {})  # e.g. a read-only MineEvolve store (method mineevolve_ours)
         if opts.get("stop_file"):  # a rollout: the episode ends once the loop writes this file
             ch.env_vars.update(OPTIMUS_STOP_FILE=str(opts["stop_file"]))
