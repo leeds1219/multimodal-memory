@@ -255,10 +255,20 @@ class EpisodeMonitor:
             # nothing in the inventory, so the rows could not tell "the block did not break" from "it broke and
             # gave nothing"; reading it from the frames was wrong in about one turn of six (s94).
             mb_ = obs.get("mine_block") if isinstance(obs, Mapping) else None
-            if isinstance(mb_, Mapping):
+
+            def total_(x):  # the observation nests the counts (by name space, then by block)
+                if isinstance(x, Mapping):
+                    return sum(total_(v) for v in x.values())
                 try:
-                    env["blocks_mined"] = float(sum(float(np.asarray(v)) for v in mb_.values()))
+                    return float(np.asarray(x).sum())
                 except (TypeError, ValueError):
+                    return 0.0
+            if mb_ is not None:
+                env["blocks_mined"] = total_(mb_)
+            if self.steps <= 1 and isinstance(obs, Mapping):  # once: what the observation holds (for checking the field above)
+                try:
+                    (self.dir / "obs_keys.txt").write_text(", ".join(sorted(map(str, obs.keys()))) + "\nmine_block: " + repr(mb_)[:600])
+                except OSError:
                     pass
             new_env = {k: v for k, v in env.items() if self.last_env.get(k) != v}
             if new_env:
