@@ -1004,6 +1004,35 @@ class Loop:
                 diff_txt = (f"- the thing the failed work was done on, to be named in the situation, the action and both "
                             f"sides of the experiment: {thing}. The set-up is done at such a thing and the work is done on "
                             f"it, on both sides.\n" + diff_txt)
+        # 12-27 (dark_wear): the pickaxe was worn, the struck block hardly ever broke, and every candidate ("under the
+        # open sky", "next to andesite") was tested for "gain cobblestone" and Refuted 0/3 — a condition of the later
+        # stage (the broken block gives the item) cannot show while the earlier stage (the block breaks) fails. Where
+        # the work fell short is read from the frames of the failed turns, once per failure point: when the thing
+        # worked on was mostly still there, the result under test is that it gives way, not the item.
+        if L.get("stage_reading", True) and L.get("object_turns") and L.get("object_frames") and "stage" not in fp \
+                and fp["segment"][1] is not None:
+            ep_ = Path(fp["episode"])
+            fr_, rows_ = self.dom.turn_frames(ep_), self.dom.action_rows(ep_)
+            obj_ = self.object_turns(ep_, item, p["until"])
+            w_ = [t["turn"] for t in self.dom.turns(ep_, p["until"]) if fp["segment"][1] <= t["turn"] <= fp["segment"][2]
+                  and t["turn"] in obj_ and t["turn"] in fr_ and not self.dom.turn_gains(t)
+                  and t["cmd"].get("type") in ("keys", "steve")][-L.get("stage_turns", 8):]
+            f2_ = ep_ / "vlm" / f"acted_on_frames_{item}_latest.json"
+            th_ = json.loads(f2_.read_text()).get("thing", "") if f2_.exists() else ""
+            got_ = judge.stage_frames(item, th_, [(n, rows_.get(n, ""), *fr_[n]) for n in w_], self.events) if w_ else {}
+            fp["stage"] = {"there": sum(v == "there" for v in got_.values()), "gone": sum(v == "gone" for v in got_.values()),
+                           "turns": len(w_), "thing": th_}
+            log(f"  where the work fell short, from the frames of {len(w_)} failed turns: the thing was still there in "
+                f"{fp['stage']['there']}, gone with nothing coming in in {fp['stage']['gone']}")
+        st_ = fp.get("stage") or {}
+        early = bool(st_.get("there", 0) >= 2 and st_["there"] > st_.get("gone", 0))
+        if early and diff_txt:
+            diff_txt = (f"- where the work fell short: in {st_['there']} of {st_['turns']} failed turns the thing worked on "
+                        f"({st_.get('thing') or 'see the frames'}) was still there at the end of the turn; the work did not get "
+                        f"through it. The hypothesis is about this stage: what makes the same work get through the thing. Its "
+                        f"result is \"the thing worked on gives way (is gone at the end of the work)\", not the item; whether an "
+                        f"item then comes is a later question. Candidates that could only decide whether a thing that gave way "
+                        f"leaves an item are not tested now.\n" + diff_txt)
         others = [o for o in dict.fromkeys(re.findall(r"gains of (\w+) ", diff_txt)) if o != item]
         if not gains_txt and others:  # the item was never gained: the gains of the items the difference was seen on,
             # so the change can repeat the commands that brought them in
@@ -1273,6 +1302,11 @@ class Loop:
         # stage is hidden behind the rule on the later one while the verdict reads only the item. A hypothesis whose
         # result is a stage, not the item, is judged by that result as the rows and what was seen show it
         # (judge.occurrence), not by the item count.
+        if early and hyp.get("milestone") and re.match(r"\s*gain\b", str(hyp["hypothesis"].get("result", "")), re.I):
+            # the program sets the result under test to the stage the failed turns did not reach
+            hyp["hypothesis"]["result"] = "the thing worked on gives way: it is gone at the end of the work"
+            hyp["prediction"] = {**hyp.get("prediction", {}), "what": "the thing worked on is gone at the end of the work (it broke), whether or not an item comes in"}
+            hyp["statement"] = re.sub(r"leads to gain \w+", "makes the thing worked on give way (it breaks)", hyp.get("statement", ""))
         stage = bool(L.get("stage_results", True) and hyp.get("milestone")
                      and not re.match(r"\s*gain\b", str(hyp["hypothesis"].get("result", "")), re.I))
         if stage:

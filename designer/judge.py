@@ -170,6 +170,53 @@ Answer with JSON only:
   "others": [{{"turn": "<label>", "on": "<what the work was done on instead>"}}]}}"""
 
 
+STAGE_FRAMES = """You look at turns of an agent that was trying to gain {item}. In each of these turns it worked on a thing
+that gives {item} ({thing}) and nothing came in. Each turn comes with its row (what the agent did and the changes the
+environment reported) and its start and end camera frames. For each turn, say what became of the thing the work was
+done on, the one at the centre of the view while the command ran, as the two frames show it:
+- "there": at the end of the turn the same thing is still there, whole or only marked by the work;
+- "gone": at the end of the turn it is no longer there (the work got through it: an opening, another thing behind it);
+- "unclear": the frames do not show which.
+Judge by the frames, not by what the agent meant.
+
+Answer with JSON only:
+{{"turns": [{{"turn": "<label>", "thing": "there|gone|unclear"}}]}}"""
+
+
+def stage_frames(item: str, thing: str, turns: list, events: list, batch: int = 10) -> dict:
+    """12-27: work for an item passes through stages (the thing worked on gives way; it gives the item). A turn that
+    brought nothing in fell short at one of them, and which one is in the frames: turns [(turn number, row, start
+    frame, end frame)] -> {turn: "there" | "gone" | "unclear"}."""
+    import json as _json
+    import re as _re
+    from client import LLMClient
+    from observe import _img
+    out = {}
+    for i in range(0, len(turns), batch):
+        part = turns[i:i + batch]
+        content = []
+        for n, row, f0, f1 in part:
+            content += [{"type": "text", "text": f"turn T{n}: {row}"}, {"type": "text", "text": "start"}, _img(f0),
+                        {"type": "text", "text": "end"}, _img(f1)]
+        try:
+            r = LLMClient().chat.completions.create(model="FROM_CONFIG", max_tokens=1500, json=True, messages=[
+                {"role": "system", "content": STAGE_FRAMES.format(item=item, thing=thing or "as the frames show it")},
+                {"role": "user", "content": content}])
+            m = _re.search(r"\{.*\}", r.choices[0].message.content or "", _re.S)
+            ans = _json.loads(m.group(0)) if m else {}
+        except Exception as e:
+            events.append({"ev": "stage_frames_llm_error", "error": repr(e)[:300]})
+            continue
+        have = {n for n, *_ in part}
+        for x in ans.get("turns") or []:
+            if isinstance(x, dict):
+                n = int(_re.sub(r"\D", "", str(x.get("turn"))) or -1)
+                if n in have and x.get("thing") in ("there", "gone", "unclear"):
+                    out[n] = x["thing"]
+        events.append({"ev": "stage_frames", "item": item, "turns": sorted(have), "answer": ans})
+    return out
+
+
 def acted_on_frames(item: str, turns: list, events: list, batch: int = 10) -> tuple[set, str, dict]:
     """12-22: the agent's thought is no evidence of what a command worked on (a rollout that replays instructions
     writes "mining the coal ore" while digging granite). turns: [(turn number, row without the thought, start frame,
