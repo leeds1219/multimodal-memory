@@ -1287,8 +1287,15 @@ class Loop:
                     # boundary of the test comes from the turns: beyond every value at which the work gave nothing.
                     f_ = hyp["reads"][0]
                     bv_ = self.dom.row_values(Path(fp["episode"]))
+                    # 12-27 s103: for work that no command names (attack on stone) no failed turn was found here, the
+                    # proposal's own number stayed (light at least 15), and rollouts that gained cobblestone at light
+                    # 8 and 10 were read as "set-up did not hold". The failed turns are also the turns that worked on
+                    # the thing and gave nothing (where the game counts it: got through the thing and gave nothing).
+                    obj_f = self.object_turns(Path(fp["episode"]), item, p["until"]) if L.get("object_turns") else set()
+                    brk_f = self.dom.broke(Path(fp["episode"])) if hasattr(self.dom, "broke") else None
                     fails_ = [(bv_.get(t["turn"]) or {}).get(f_) for t in self.dom.turns(Path(fp["episode"]))
-                              if self.dom.asks_for(t) == item and item not in self.dom.turn_gains(t)]
+                              if item not in self.dom.turn_gains(t) and not self.dom.explained(t) and (
+                                  self.dom.asks_for(t) == item or (t["turn"] in obj_f and (brk_f is None or brk_f.get(t["turn"], 0) > 0)))]
                     fails_ = [x for x in fails_ if isinstance(x, (int, float)) and not isinstance(x, bool)]
                     if fails_:
                         b_ = max(fails_) + 1 if rr_[1] == "at_least" else min(fails_) - 1
@@ -1299,8 +1306,7 @@ class Loop:
                                  for x in [r_.get(f_)] if isinstance(x, (int, float)) and not isinstance(x, bool)]
                         if seen_:
                             b_ = min(b_, max(seen_)) if rr_[1] == "at_least" else max(b_, min(seen_))
-                        if (b_ > rr_[2]) if rr_[1] == "at_least" else (b_ < rr_[2]):
-                            hyp["reads"][2] = float(b_)
+                        hyp["reads"][2] = float(b_)  # the boundary comes from the turns alone, never from the proposal's number
                         hyp["fail_range"] = [f_, min(fails_), max(fails_), len(fails_)]
                 if rr_:
                     log(f"  condition read by the program at each turn of work: {hyp['reads'][0]} {rr_[1]} {hyp['reads'][2]:g}"
@@ -1582,6 +1588,18 @@ class Loop:
                                        "result_followed": True, "evidence": f"gain of {it} in T{t_}"}
             verdict, kk, n = ov["verdict"], ov["k"], len(rollouts) + len(other or [])
             observed = ov["observed"] + ". Set-up as the Designer read it: " + observed
+            if verdict == "Supported" and hyp.get("reads"):
+                # the values at which it was measured go into the stored statement (as for a stage rule)
+                f_ = hyp["reads"][0]
+                gv_ = []
+                for r_, x_ in zip(rollouts, ov["first"]):
+                    rv_ = self.dom.row_values(Path(r_["episode"])) if x_["gain_turns"] else {}
+                    gv_ += [(rv_.get(g_[0] if isinstance(g_, (list, tuple)) else g_) or {}).get(f_) for g_ in x_["gain_turns"]]
+                gv_ = [z for z in gv_ if isinstance(z, (int, float)) and not isinstance(z, bool)]
+                fr_ = hyp.get("fail_range")
+                if gv_:
+                    hyp["statement"] = (f"{hyp['statement']} (Measured: the item came at {f_} {min(gv_):g} to {max(gv_):g}"
+                                        + (f"; the same work gave nothing at {f_} {fr_[1]:g} to {fr_[2]:g}, {fr_[3]} turns" if fr_ else "") + ".)")
             if verdict == "Supported":
                 # 12-26 s75 dark_wear: "in light at least 10 … attack stone leads to cobblestone" was stored without the
                 # pickaxe every gaining rollout held; with that knowledge the next episode punched stone by hand for
