@@ -831,6 +831,17 @@ class Loop:
             occ = self.occurrence(ep, hyp, seen.get("occ"))
             if occ:
                 seen["occ"] = occ
+            if hyp.get("stage_stop"):
+                # 12-27 s99: a rollout of a stage experiment played to the end of its window (87 turns, 50 minutes for
+                # one experiment) though only its first loop.stage_turns turns of work are read. It ends once that
+                # many turns of work on the thing are in: from the occurrence on, or from the start on the other side.
+                it_ = hyp["milestone"][0]
+                from_ = occ["turn"] if occ else (0 if hyp.get("stage_from_start") else None)
+                if from_ is not None:
+                    w_ = [t for t in self.dom.turns(ep) if t["turn"] >= from_ and self.dom.worked(t)
+                          and t["cmd"].get("type") in ("keys", "steve") and not [x for x in self.dom.turn_gains(t) if x != it_]]
+                    if len(w_) >= L.get("stage_turns", 8) + 1:  # one more, so the last counted turn is complete
+                        return {"stopped": f"{len(w_)} turns of work on the thing are in", **(occ or {})}
             if occ and hyp.get("milestone") and not occ["result_followed"]:
                 # the action came; play on until the milestone or the window end. 12-25 s29a: a rollout repeated the
                 # failing smelt 9 times over 6000 steps (22 minutes an experiment): loop.stop_after_failed_work = N ends
@@ -858,7 +869,7 @@ class Loop:
                           and str(t.get("outcome", "")).startswith("failed")]
                 if len(failed) >= 2 * int(L["stop_after_failed_work"]):
                     return {"stopped": f"{len(failed)} failed commands for {item_} and no occurrence"}
-            return occ
+            return None if hyp.get("stage_stop") else occ  # a stage experiment ends by its turns of work (above), not at the first turn judged
 
         ep, res = self.watched_episode(name, ckpt, exp_f, window, check, slot)
         occ = self.occurrence(ep, hyp, seen.get("occ"))
@@ -1314,6 +1325,7 @@ class Loop:
         stage = bool(L.get("stage_results", True) and hyp.get("milestone")
                      and not re.match(r"\s*gain\b", str(hyp["hypothesis"].get("result", "")), re.I))
         if stage:
+            hyp["stage_stop"] = True
             log(f"  result under test is a stage of the work, not the item: {hyp['hypothesis']['result'][:120]}")
         oc = bool(not stage and not fe and L.get("outcome_by_code") and hyp.get("milestone") and (two and hyp.get("other_side") or L.get("outcome_always", True)))
         if fe:
@@ -1447,7 +1459,7 @@ class Loop:
                 c_f.write_text(json.dumps({"hypothesis": {"change": c["change"], "plan": c["plan"]},
                                            "knowledge": wk.supported(self.knowledge()),
                                            "from_start": not fp["checkpoint"]}, indent=1, ensure_ascii=False))
-                hyp_o = {**hyp, "hypothesis": {**hyp["hypothesis"], "situation": c.get("situation") or "the same work on the same thing without the set-up"}}
+                hyp_o = {**hyp, "stage_from_start": True, "hypothesis": {**hyp["hypothesis"], "situation": c.get("situation") or "the same work on the same thing without the set-up"}}
 
                 def one_o(i):
                     j = slots.get()
