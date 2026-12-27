@@ -164,7 +164,12 @@ def scripted(cfg, env, obs, instruction, mon, ep, logger, **kw):
             cmd(f"/setblock {x + 1} {yb + 1} {z + 1} minecraft:air")
             cmd("/kill @e[type=item]")
             got = {k: inv1.get(k, 0) - inv0.get(k, 0) for k in ch["expect"]}
-            if "tool_kept" in ch:  # after mining: does the player still hold the tool (or did it break)?
+            if "light_at_most" in ch or "light_at_least" in ch:  # the light level the agent is shown in this state
+                import numpy as np
+                lv = float(np.asarray(state["obs"]["location_stats"]["light_level"]).reshape(-1)[0])
+                ok_ = lv <= ch.get("light_at_most", 99) and lv >= ch.get("light_at_least", -1)
+                row |= {"observed": {**got, "light_level": lv}, "pass": got == ch["expect"] and ok_}
+            elif "tool_kept" in ch:  # after mining: does the player still hold the tool (or did it break)?
                 got["tool_kept"] = marker(f'if entity @p[nbt={{SelectedItem:{{id:"minecraft:{tool}"}}}}]')
                 row |= {"observed": got, "pass": got == {**ch["expect"], "tool_kept": bool(ch["tool_kept"])}}
             else:
