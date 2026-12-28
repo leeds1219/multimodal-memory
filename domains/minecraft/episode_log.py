@@ -133,6 +133,32 @@ def _env_at(series, t):
     return vs[max(bisect.bisect_right(ts, t) - 1, 0)]
 
 
+def mined_kinds(ep: Path) -> dict | None:
+    """{turn: {kind of block: how many of it the agent broke in the turn}}, from the game's count per kind; None for
+    an episode recorded before the count was."""
+    steps, seen = [], False
+    cur = {}
+    for d in _trajectory(ep):
+        if "mined" in d:
+            seen = True
+            steps.append((d["t"], dict(d["mined"])))
+    if not seen:
+        return None
+    out = {}
+    for t in turns_of(ep):
+        got = {}
+        for st, ch in steps:
+            if t["t0"] < st <= t["t1"]:
+                for k, v in ch.items():
+                    got[k] = v
+        prev = {}
+        for st, ch in steps:
+            if st <= t["t0"]:
+                prev.update(ch)
+        out[t["turn"]] = {k: int(v - prev.get(k, 0)) for k, v in got.items() if v - prev.get(k, 0) > 0}
+    return out
+
+
 def _mined(env: dict, t0: int, t1: int):
     """How many blocks the agent broke in the turn, as the game counts them (blocks_mined); None for an episode
     recorded before the count was."""

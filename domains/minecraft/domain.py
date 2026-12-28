@@ -131,6 +131,10 @@ class Minecraft(Domain):
             return None
         return {t["turn"]: episode_log._mined(env, t["t0"], t["t1"]) for t in self.turns(Path(ep))}
 
+    def broke_kinds(self, ep):
+        """{turn: {kind of block: count}} the agent broke, as the game counts them per kind; None without the count."""
+        return episode_log.mined_kinds(Path(ep))
+
     def asks_for(self, turn):
         c = turn["cmd"]
         return c.get("item") if c.get("type") in ("smelt", "craft") else None
@@ -194,6 +198,8 @@ class Minecraft(Domain):
             if ps:
                 v["height"] = statistics.median(episode_log._pos_at(ts, ps, x)[1] for x in at)
             for k, series in env.items():
+                if k == "blocks_mined":  # a running count, not a state of where the agent stands (12-28: it headed the differences as "31 to 33 at the gains, 0 to 7 at the failed turns")
+                    continue
                 v[names.get(k, k)] = statistics.median(episode_log._env_at(series, x) for x in at)
             h = episode_log._hand(hs, t0, t1)
             if h:

@@ -650,12 +650,19 @@ class Loop:
         vals = self.dom.row_values(ep) if ts else {}
         h = lambda t: (vals.get(t["turn"]) or {}).get("held")  # noqa: E731
         got = [t for t in ts if item in self.dom.turn_gains(t)]
+        # 12-28 s105b: "in the light cobblestone comes" was Supported 3 of 3 against 0 of 3 by rollouts that broke the
+        # cobblestone blocks of a house, not stone. Where the game counts the kind of block broken, a turn that broke
+        # only kinds other than the failed turns' is work on another thing: it is no gain and no failure of this work.
+        ref_ = getattr(self, "ref_kinds", None)
+        bk_ = self.dom.broke_kinds(ep) if (ref_ and ts and hasattr(self.dom, "broke_kinds")) else None
+        other_thing = (lambda t: bool(bk_.get(t["turn"])) and not (set(bk_[t["turn"]]) & ref_)) if bk_ is not None else (lambda t: False)
+        got = [t for t in got if not other_thing(t)]
         top = Counter(self.dom.kind(t) for t in got).most_common(1)
         # 12-27 s101 (smelter_b): "a furnace next to a placed torch" was Refuted 0/3 by two rollouts whose smelt failed
         # with "no room to put the furnace down" — the command never ran. A command whose own message names why it
         # could not be carried out is not work whose result says anything about the condition.
         ex_ = getattr(self.dom, "explained", lambda t: False)
-        none = [t for t in ts if self.dom.worked(t) and item not in self.dom.turn_gains(t) and not ex_(t)
+        none = [t for t in ts if self.dom.worked(t) and item not in self.dom.turn_gains(t) and not ex_(t) and not other_thing(t)
                 and (kinds is None or self.dom.kind(t) in kinds) and (held is None or h(t) in held)]
         if L.get("object_turns") and ts:  # only the turns whose work was on a thing expected to give the item
             obj = self.object_turns(ep, item)
@@ -981,6 +988,22 @@ class Loop:
     def experiment(self, k: int, fp: dict) -> bool:
         """One hypothesis at fp (2.-5.); True when the task succeeded in one of its episodes."""
         p = self.st["timeline"][fp["part"]]
+        # the kinds of block that broke at the failed turns (no item came), over the timeline's parts from the failure
+        # point's on; None where the episodes carry no count per kind
+        self.ref_kinds = None
+        if hasattr(self.dom, "broke_kinds"):
+            ks_ = set()
+            for q_ in self.st["timeline"][fp["part"]:]:
+                bk_ = self.dom.broke_kinds(Path(q_["episode"]))
+                if bk_ is None:
+                    continue
+                obj_k = self.object_turns(Path(q_["episode"]), fp["milestone"][0], q_["until"]) if L.get("object_turns") else None
+                for t_ in self.dom.turns(Path(q_["episode"]), q_["until"]):
+                    if not self.dom.turn_gains(t_) and (obj_k is None or t_["turn"] in obj_k):
+                        ks_ |= set(bk_.get(t_["turn"]) or {})
+            self.ref_kinds = ks_ or None
+            if ks_:
+                log(f"  kinds of block broken at the failed turns: {sorted(ks_)}")
         if fp.get("restart_default"):  # the last experiment started from an earlier save: back to the restart point
             fp["checkpoint"], fp["checkpoint_step"] = fp.pop("restart_default")
         ck, item = fp["checkpoint_step"], fp["milestone"][0]
@@ -1521,7 +1544,11 @@ class Loop:
                 it_ = hyp["milestone"][0]
                 w_ = [t["turn"] for t in self.dom.turns(ep_) if t["turn"] >= o["turn"] and t["turn"] in fr_
                       and self.dom.worked(t) and t["cmd"].get("type") in ("keys", "steve")
-                      and not [x for x in self.dom.turn_gains(t) if x != it_]][:L.get("stage_turns", 8)]
+                      and not [x for x in self.dom.turn_gains(t) if x != it_]]
+                bkk_ = self.dom.broke_kinds(ep_) if (getattr(self, "ref_kinds", None) and hasattr(self.dom, "broke_kinds")) else None
+                if bkk_ is not None:  # a turn that broke only other kinds of block than the failed turns' is work on another thing
+                    w_ = [n_ for n_ in w_ if not bkk_.get(n_) or (set(bkk_[n_]) & self.ref_kinds)]
+                w_ = w_[:L.get("stage_turns", 8)]
                 brk_ = self.dom.broke(ep_)
                 if brk_ is not None:  # 12-27: the game's own count of broken blocks, where the episode has it (s94: the frames were wrong in 4 of 24 turns)
                     got_ = {n_: ("gone" if brk_.get(n_, 0) > 0 else "there") for n_ in w_}

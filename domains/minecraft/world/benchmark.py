@@ -265,6 +265,25 @@ class EpisodeMonitor:
                     return 0.0
             if mb_ is not None:
                 env["blocks_mined"] = total_(mb_)
+                # 12-28: which kind of block broke (the game's own count per kind), at each change: {kind: count so far}.
+                # Kept beside the fields of where the agent stands, not among them (it is no state of the place).
+                def kinds_(x, pre=""):
+                    out = {}
+                    if isinstance(x, Mapping):
+                        for k_, v_ in x.items():
+                            out.update(kinds_(v_, str(k_)))
+                    else:
+                        try:
+                            n_ = float(np.asarray(x).sum())
+                        except (TypeError, ValueError):
+                            n_ = 0.0
+                        if n_ > 0:
+                            out[pre] = n_
+                    return out
+                mk_ = kinds_(mb_)
+                if mk_ != getattr(self, "last_mined", {}):
+                    rec["mined"] = {k_: v_ for k_, v_ in mk_.items() if getattr(self, "last_mined", {}).get(k_) != v_}
+                    self.last_mined = mk_
             if self.steps <= 1 and isinstance(obs, Mapping):  # once: what the observation holds (for checking the field above)
                 try:
                     (self.dir / "obs_keys.txt").write_text(", ".join(sorted(map(str, obs.keys()))) + "\nmine_block: " + repr(mb_)[:600])
