@@ -244,6 +244,32 @@ def measured_rule(dom, hyp: dict, sides: dict, effect: str, frame: dict | None =
                         also=also, together=together)
 
 
+
+def free_gpu(gpu: int, need_mib: int = 12000) -> int:
+    """12-28 s119: the helper model of an episode did not load on a GPU that other users had filled (three rollouts
+    crashed three times, the loop ended). Not the method: where an episode runs. $MM_LOOP_GPUS (e.g. 4,5,6,7), or the
+    file run_data/state/loop_gpus.txt with the same line (read at every episode, so it reaches loops started by a
+    run already going), lists the GPUs the loop may use; the given one is kept while it has need_mib free, else the
+    listed one with the most free memory is taken. Without either, or when nvidia-smi cannot be read: the given one."""
+    import os
+    import subprocess
+    f_ = RUN_DATA / "state" / "loop_gpus.txt"
+    txt = os.environ.get("MM_LOOP_GPUS") or (f_.read_text() if f_.exists() else "")
+    allowed = [int(x) for x in txt.strip().split(",") if x.strip().isdigit()]
+    if not allowed:
+        return gpu
+    try:
+        out = subprocess.run(["nvidia-smi", "--query-gpu=index,memory.free", "--format=csv,noheader,nounits"],
+                             capture_output=True, text=True, timeout=20).stdout
+        free = {int(a_): int(b_) for a_, b_ in (ln.split(",") for ln in out.strip().splitlines())}
+    except Exception:
+        return gpu
+    if free.get(gpu, 0) >= need_mib:
+        return gpu
+    best = max(allowed, key=lambda g: free.get(g, 0))
+    return best if free.get(best, 0) > free.get(gpu, 0) else gpu
+
+
 class Loop:
     def __init__(self, a, dom, ep: Path):
         self.a, self.dom, self.src = a, dom, Path(ep).resolve()  # episodes run in their own working directory
@@ -1018,7 +1044,7 @@ class Loop:
         play at the same time."""
         ep = self.dir / name
         opts = {"name": f"{self.a.name}_p{slot}", "world": self.a.world, "save_every": L["save_every"],
-                "gpu": self.a.gpu, "port": self.a.port + slot, "mock": self.a.mock, "max_steps": max_steps,
+                "gpu": free_gpu(self.a.gpu), "port": self.a.port + slot, "mock": self.a.mock, "max_steps": max_steps,
                 "stop_file": stop_file, "plan": self.a.plan, "env": dict(e.split("=", 1) for e in self.a.env)}
         for attempt in range(3):
             self.dom.settle(ep)  # a folder a killed run left on scratch: its results come to the NAS first
