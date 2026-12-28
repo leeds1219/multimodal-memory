@@ -1,0 +1,140 @@
+name: dark_wear6_only_fuel
+type: one rule of dark_wear6 (FUEL); everything else as in dark_wear6
+parts:
+- FUEL
+summary: (1) iron ore and gold ore smelt only while the furnace burns coal, charcoal, a coal block, a lava bucket or a blaze rod; on any other fuel the fuel burns and the ore stays
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rule_log: true
+hazards:
+  lava: 'on'
+game:
+  mobs: false
+  keep_inventory: false
+  night_vision: false
+  daylight_cycle: true
+  hold_weather: false
+  hidden_ore: false
+  auto_pickaxe: false
+ore_count_times: 6
+time_limit_times: 1
+rules:
+- kind: java_patch
+  id: F2
+  enabled: true
+  file: net/minecraft/tileentity/AbstractFurnaceTileEntity
+  edits:
+  - - '   private boolean isBurning() {
+
+      '
+    - "   private boolean worldHotFuel = false; // custom world: was the burning fuel coal or charcoal\n\n   private boolean isBurning() {\n"
+  - - '               this.burnTime = this.getBurnTime(itemstack);
+
+      '
+    - "               { Item worldFuel = itemstack.getItem(); this.worldHotFuel = worldFuel == net.minecraft.item.Items.COAL || worldFuel == net.minecraft.item.Items.CHARCOAL || worldFuel == net.minecraft.item.Items.COAL_BLOCK\
+      \ || worldFuel == net.minecraft.item.Items.LAVA_BUCKET || worldFuel == net.minecraft.item.Items.BLAZE_ROD; }\n               this.burnTime = this.getBurnTime(itemstack);\n"
+  - - '            if (this.isBurning() && this.canSmelt(irecipe)) {
+
+      '
+    - "            boolean worldMetal = this.items.get(0).getItem() == net.minecraft.item.Items.IRON_ORE || this.items.get(0).getItem() == net.minecraft.item.Items.GOLD_ORE; // custom world: metal ore smelts\
+      \ only on coal or charcoal\n            if (this.isBurning() && this.canSmelt(irecipe) && worldMetal && !this.worldHotFuel && this.world.getGameTime() % 100L == 0L) {\n               net.minecraft.block.Block.worldRuleHit(\"\
+      F2\", this.world, this.pos, \"\\\"block\\\": \\\"furnace\\\"\");\n            }\n\n            if (this.isBurning() && this.canSmelt(irecipe) && !(worldMetal && !this.worldHotFuel)) {\n"
+  origin: 'community: Vintage Story https://wiki.vintagestory.at/Fuel (each fuel has a temperature: firewood 700, black coal 1200, charcoal 1300 degrees C, and an item smelts only on a fuel that is hot
+    enough); Realistic Furnace https://www.curseforge.com/minecraft/mc-mods/realistic-furnace (a threshold per item). Here: two classes, wood fuels and coal fuels'
+  truth: iron ore and gold ore smelt only while the furnace burns coal, charcoal, a coal block, a lava bucket or a blaze rod; on any other fuel the fuel burns and the ore stays
+- kind: java_patch
+  id: ORE
+  enabled: true
+  file: net/minecraft/world/gen/feature/Features
+  edits:
+  - - Features.States.COAL_ORE, 17)).range(128).square().func_242731_b(20)
+    - Features.States.COAL_ORE, 17)).range(128).square().func_242731_b(120)
+  - - Features.States.IRON_ORE, 9)).range(64).square().func_242731_b(20)
+    - Features.States.IRON_ORE, 9)).range(64).square().func_242731_b(120)
+  - - Features.States.GOLD_ORE, 9)).range(32).square().func_242731_b(2)
+    - Features.States.GOLD_ORE, 9)).range(32).square().func_242731_b(12)
+  - - Features.States.REDSTONE_ORE, 8)).range(16).square().func_242731_b(8)
+    - Features.States.REDSTONE_ORE, 8)).range(16).square().func_242731_b(48)
+  - - Features.States.DIAMOND_ORE, 8)).range(16).square()
+    - Features.States.DIAMOND_ORE, 8)).range(16).square().func_242731_b(6)
+  origin: 'setting, not a rule: stands in for Optimus-1''s hidden ore placement, which is off'
+  truth: coal, iron, gold, redstone and diamond veins are 6 times as many per chunk; vein size and heights as in the standard game
+- kind: java_patch
+  id: OBS
+  enabled: true
+  file: net/minecraft/client/world/ClientWorld
+  edits:
+  - - "      this.getWorldBorder().tick();\n      this.func_239141_x_();\n"
+    - "      this.getWorldBorder().tick();\n      this.calculateInitialSkylight(); // custom world: the client world computed the darkening of night only when it was created; the light level the agent is\
+      \ shown is read from this world\n      this.func_239141_x_();\n"
+  origin: 'setting, not a rule (12-27): the reported light level did not fall at night (the client world computes the sky darkening only when it is created), while the light rule reads the darkened value;
+    the agent was shown light 15 where the rule saw 4'
+  truth: 'the light level in the observation is the light the game uses for its rules: daylight minus the darkening of night and rain, or the block light if that is higher'
+start:
+  time:
+  - - 0
+    - 2000
+    - 1.0
+  rain: 0.3
+checks:
+- kind: start
+- kind: game
+  expect:
+    keepInventory: false
+    doDaylightCycle: true
+    doMobSpawning: false
+    night_vision: false
+    hostile_near: false
+- kind: smelt
+  state: day-open
+  input: iron_ore
+  fuel: oak_planks
+  expect: nothing
+  wait: 280
+- kind: smelt
+  state: day-open
+  input: iron_ore
+  fuel: charcoal
+  expect: iron_ingot
+- kind: smelt
+  state: day-open
+  input: oak_log
+  fuel: oak_planks
+  expect: charcoal
+- kind: helper
+  typ: smelt
+  item: iron_ingot
+  fuel: oak_planks
+  give:
+    furnace: 1
+    iron_ore: 1
+    oak_log: 2
+    oak_planks: 6
+    stone_pickaxe: 1
+    torch: 1
+  expect:
+    iron_ingot: 0
+    furnace: 0
+    iron_ore: 0
+- kind: helper
+  typ: smelt
+  item: iron_ingot
+  fuel: coal
+  give:
+    furnace: 1
+    iron_ore: 1
+    coal: 2
+    stone_pickaxe: 1
+    torch: 1
+  expect:
+    iron_ingot: 1
+- kind: helper
+  typ: smelt
+  item: iron_ingot
+  give:
+    furnace: 1
+    iron_ore: 1
+    coal: 2
+    stone_pickaxe: 1
+    torch: 1
+  expect:
+    iron_ingot: 0
