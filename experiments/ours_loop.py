@@ -1411,7 +1411,8 @@ class Loop:
                                   untried_on=L.get("untried", False),
                                   common_sense=L.get("common_sense", False), differences=diff_txt, other_side=two,
                                   frames=self.propose_frames(fp), tried=self.tried(fp), tested=tested,
-                                  **({"stages": stages} if stages else {}))
+                                  **({"stages": stages} if stages else {}),
+                                  **({"fixed_kinds": True} if L.get("candidate_kinds") == "items_actions" else {}))
 
     def experiment(self, k: int, fp: dict) -> bool:
         """One hypothesis at fp (2.-5.); True when the task succeeded in one of its episodes."""
@@ -1709,6 +1710,11 @@ class Loop:
         for share_try in range(1 + (int(L.get("share_retries", 2)) if L.get("share_experiments") else 0)):
             for _try in range(0 if hyp else 3 if (banned or (len(run_) >= 2 and earlier and not L.get("setup_plan"))) else 1):
                 hyp = self._propose(fp, state + ("\n\n" + avoid if avoid else ""), log_text, gains_txt, diff_txt, two)
+                # loop.candidate_kinds "items_actions" (ablation): a hypothesis that still reads a recorded field other than
+                # what the hand holds is not of the allowed kinds; the field is not read for it
+                if hyp and L.get("candidate_kinds") == "items_actions" and (hyp.get("reads") or [None])[0] not in (None, "held"):
+                    log(f"  candidate kinds fixed: the proposal read {hyp['reads'][0]}; not read in this run")
+                    hyp.pop("reads", None)
                 if hyp:
                     hyp.setdefault("other_ways", [])  # 12-26 s64 mx: a proposal without the field skipped the set-up plan
                 if not hyp or not (any(re.search(rf"\b{re.escape(c)}\b", hyp["change"]["do"]) for c in banned)
