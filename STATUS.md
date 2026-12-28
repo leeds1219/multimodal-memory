@@ -605,6 +605,8 @@
 
 - 12-28 20:24 [30분 점검] **성과**: 새 판정 없음. 표의 칸 — 우리 행(seed 2) iron train 첫 실패 1(`o1_iron_06`, 24,074 step; 화로 1개에서 막힘, 화로의 재료를 다룬 턴이 없어 "배울 실패가 아님"으로 넘어감); MineEvolve(seed 2) iron train **0 달성·3 실패**; 기억 없음 test iron 0/4(4 진행); 사람이 쓴 world knowledge test iron **3 달성·1 실패**(4 진행). seed 1: MineEvolve test stone 0/4, iron 4 진행(10,200~18,600). 비교 행(seed 2) 판정 Supported 2·Unclear 5(빛·마모 없음). **내 실수(네 번째, 같은 자리)**: 마모 가설이 `frozen-1228h`에서 다시 나왔으나 문장이 "hand_damage가 실패한 턴보다 낮을 때"로 값 없이 적혀 프로그램이 읽는 줄이 또 안 찍힘 — 내 수정이 "값 이름 + 숫자" 형태만 잡았음. 값 이름만으로 잡게 고침(숫자는 두 저장을 비교한 줄에서 옴; 네 문장으로 시험), commit(tag는 게임 안에서 본 뒤), 두 배치에 적용, `o1_stone_04` 실험을 다시 이어 검(20:14, GPU 6, 포트 64900) — 20:21까지 다음 가설 전. **[스스로 정한 것]** 같은 실험을 두 번 끊음(합 약 45분어치 rollout); 이유는 지난 줄과 같음. 부하 53, 메모리 여유 301GB, 프로세스 32,487, 남은 게임 0.
 
+- 12-28 20:46 [30분 점검] **성과**: 마모 가설이 고친 판에서 값이 읽히는 채로 시험에 들어감(seed 2 `o1_stone_04`, 20:34: `condition read by the program at each turn of work (from a success): hand_damage at_most 16`; world의 실제 한도는 나무 곡괭이 18) → `frozen-1228i`로 tag. 판정은 진행 중. **표의 수(seed 2)**: 우리 train iron 0 달성·**2 실패**(`o1_iron_06` 화로 1개에서, 배울 실패 아님으로 넘어감; `o1_iron_02` 20:42 실패 → 실험 시작)·3 진행; MineEvolve train iron **0/4**·4 진행; 기억 없음 test iron 0/4·4 진행(13,600~20,400); 사람이 쓴 world knowledge test iron **4 달성·1 실패**·3 진행; 비교 행 판정 Supported 2·Unclear 6(빛·마모 없음), 아직 stone. seed 1: MineEvolve test stone 0/4, iron 0 달성·1 실패·4 진행. 부하 38, 메모리 여유 289GB, 프로세스 32,451, 남은 게임 0.
+
 ## Mac 세션에 묻는 것 / 호스트에서 할 것
 
 - (12-28 07:40) 컨테이너를 다음에 다시 만들거나 재시작할 때 `docker run --init`(compose면 `init: true`)을 넣어 주세요. 지금은 1번 프로세스가 `sleep infinity`라 끝난 프로세스를 거두지 않아 쌓임(14,919개; 프로세스 한도 629,145 중 33,386 사용, 5% — 급하지 않음). 사용자: 재시작은 필요하면 batch가 끝난 시점에 해도 됨. 서버 세션은 컨테이너 안에 있어 직접 재시작할 수 없음; 한도의 80%를 넘으면 이 절 맨 위에 "재시작 필요"라고 적음.
