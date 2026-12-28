@@ -619,16 +619,21 @@ class Loop:
             # writes "mining the coal ore" while it digs granite). The turns looked at: those that worked on the
             # world by attack or by a helper command and did not... (all worked turns, the latest loop.object_frames_max).
             f = ep / "vlm" / f"acted_on_frames_{item}_latest.json"
-            if f.exists():
-                got = json.loads(f.read_text())
-            else:
-                fr, rows = self.dom.turn_frames(ep), self.dom.action_rows(ep)
-                cand = [t["turn"] for t in self.dom.turns(ep) if self.dom.worked(t) and t["turn"] in fr
-                        and t["cmd"].get("type") in ("keys", "steve")][-L.get("object_frames_max", 80):]  # 12-25 s37c: this took the FIRST 80 (the wood chopping), and the 17 turns on iron ore came later
-                ok, thing, others = judge.acted_on_frames(item, [(n, rows.get(n, ""), *fr[n]) for n in cand], self.events)
-                got = {"item": item, "thing": thing, "turns": sorted(ok), "looked_at": cand, "others": others}
+            # 12-28 s107: this file was written at the first check of a rollout still playing (1 to 3 turns looked
+            # at, none on the thing) and read back unchanged ever after: the other side never reached its turns of
+            # work, played its whole 6000-step window (55 minutes) and would be read as 0 turns. The turns that came
+            # since the file was written are looked at too, and only those.
+            got = json.loads(f.read_text()) if f.exists() else {"item": item, "thing": "", "turns": [], "looked_at": [], "others": {}}
+            fr, rows = self.dom.turn_frames(ep), self.dom.action_rows(ep)
+            cand = [t["turn"] for t in self.dom.turns(ep) if self.dom.worked(t) and t["turn"] in fr
+                    and t["cmd"].get("type") in ("keys", "steve")][-L.get("object_frames_max", 80):]  # 12-25 s37c: the latest, not the first 80
+            new_ = [n for n in cand if n not in set(got["looked_at"])]
+            if new_:
+                ok, thing, others = judge.acted_on_frames(item, [(n, rows.get(n, ""), *fr[n]) for n in new_], self.events)
+                got = {"item": item, "thing": thing or got["thing"], "turns": sorted(set(got["turns"]) | set(ok)),
+                       "looked_at": sorted(set(got["looked_at"]) | set(new_)), "others": {**got["others"], **{str(a): b for a, b in others.items()}}}
                 f.write_text(json.dumps(got))
-                log(f"  frames: worked on a source of {item} ({thing}) in {len(ok)} of {len(cand)} turns of {ep.name}")
+                log(f"  frames: worked on a source of {item} ({got['thing']}) in {len(got['turns'])} of {len(got['looked_at'])} turns of {ep.name}")
             return {n for n in got["turns"] if until is None or n <= until}
         f = ep / "vlm" / f"acted_on_{item}.json"
         if f.exists():
