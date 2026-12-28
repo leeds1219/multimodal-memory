@@ -227,8 +227,9 @@ def acted_on_frames(item: str, turns: list, events: list, batch: int = 10) -> tu
     from client import LLMClient
     from observe import _img
     ok, thing, others = set(), "", {}
-    for i in range(0, len(turns), batch):
-        part = turns[i:i + batch]
+    num = lambda x: int(_re.sub(r"\D", "", str(x)) or -1)  # noqa: E731
+
+    def one(part):
         content = []
         for n, row, f0, f1 in part:
             content += [{"type": "text", "text": f"turn T{n}: {row}"}, {"type": "text", "text": "start"}, _img(f0),
@@ -237,11 +238,19 @@ def acted_on_frames(item: str, turns: list, events: list, batch: int = 10) -> tu
             r = LLMClient().chat.completions.create(model="FROM_CONFIG", max_tokens=2500, json=True, messages=[
                 {"role": "system", "content": ACTED_ON_FRAMES.format(item=item)}, {"role": "user", "content": content}])
             m = _re.search(r"\{.*\}", r.choices[0].message.content or "", _re.S)
-            ans = _json.loads(m.group(0)) if m else {}
+            return _json.loads(m.group(0)) if m else {}
         except Exception as e:
-            events.append({"ev": "acted_on_frames_llm_error", "error": repr(e)[:300]})
+            return e
+
+    # 12-28: every turn of work is looked at (loop.object_frames_max 0), so the calls run side by side
+    from concurrent.futures import ThreadPoolExecutor
+    parts = [turns[i:i + batch] for i in range(0, len(turns), batch)]
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        answers = list(ex.map(one, parts))
+    for part, ans in zip(parts, answers):  # in the order of the turns, as before
+        if isinstance(ans, Exception):
+            events.append({"ev": "acted_on_frames_llm_error", "error": repr(ans)[:300]})
             continue
-        num = lambda x: int(_re.sub(r"\D", "", str(x)) or -1)  # noqa: E731
         have = {n for n, *_ in part}
         ok |= {num(x) for x in ans.get("turns") or []} & have
         thing = thing or str(ans.get("thing") or "")

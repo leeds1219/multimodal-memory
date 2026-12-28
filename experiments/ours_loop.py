@@ -795,8 +795,12 @@ class Loop:
             # since the file was written are looked at too, and only those.
             got = json.loads(f.read_text()) if f.exists() else {"item": item, "thing": "", "turns": [], "looked_at": [], "others": {}}
             fr, rows = self.dom.turn_frames(ep), self.dom.action_rows(ep)
+            # 12-28 (user): every turn of work is looked at, not the latest 80. An episode that failed for 268 turns
+            # from step 5,650 on had only its latest 80 looked at, so "the first turn that worked on the thing and got
+            # nothing" was the first of those 80 (step 16,607, by night) and the rollouts started 11,000 steps after
+            # the failure began. loop.object_frames_max: 0 all turns; a number, the latest that many (as before).
             cand = [t["turn"] for t in self.dom.turns(ep) if self.dom.worked(t) and t["turn"] in fr
-                    and t["cmd"].get("type") in ("keys", "steve")][-L.get("object_frames_max", 80):]  # 12-25 s37c: the latest, not the first 80
+                    and t["cmd"].get("type") in ("keys", "steve")][-L.get("object_frames_max", 80):]
             new_ = [n for n in cand if n not in set(got["looked_at"])]
             if new_:
                 ok, thing, others = judge.acted_on_frames(item, [(n, rows.get(n, ""), *fr[n]) for n in new_], self.events)
