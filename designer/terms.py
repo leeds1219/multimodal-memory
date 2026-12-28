@@ -115,7 +115,11 @@ KNOWLEDGE_LINES = """\
       alone not enough: <situation> | action: <action> (<k> of <n> rollouts; from <experiments>)
   One block per step, blocks separated by a blank line. A confirmed line: with that situation held, the action
   gave the result. An "alone not enough" line: an experiment changed that one thing and the result did not
-  follow; the step may still need it together with something else."""
+  follow; the step may still need it together with something else.
+  A line may give its content as a rule the program measured, in place of "<situation> | action: <action>":
+  IF <field> >= or <= <bound> AND held = <item>: <work> <thing worked on> -> <result> (measured: turns of work with
+  the result out of all turns of work, with and without the condition; the field's range on each side); not on:
+  <things the same rule was tested on and did not hold for> | also in the tested situation: <the rest, as text>."""
 PLAN_INPUT = """\
 - <plan>: the sub-goals the agent wrote before its first turn, one per line, in order:
     <n>. have <count> <item>"""

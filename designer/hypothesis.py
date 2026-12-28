@@ -106,7 +106,7 @@ def record_lines(record: list) -> str:
 def propose(task: str, commands: str, milestones: str, fp: dict, restart: str, log_text: str, knowledge: str,
             record: list, plan: str | None, events: list, vocab, gains: str = "", attempts: int = 3,
             untried_on: bool = True, common_sense: bool = False, differences: str = "",
-            other_side: bool = False, frames: list | None = None, tried: str = "") -> dict | None:
+            other_side: bool = False, frames: list | None = None, tried: str = "", tested: str = "") -> dict | None:
     """{hypothesis {situation, action, result}, statement (the hypothesis sentence), change {start, do, stop}, plan,
     prediction {when, what}, differs_from}; `gains` the <gains> rows. An answer not as Output specifies is asked again,
     up to `attempts` calls; None if none is."""
@@ -117,6 +117,9 @@ def propose(task: str, commands: str, milestones: str, fp: dict, restart: str, l
     if tried:  # the ways the work was already done without the result, in the failed attempt itself (from its turn rows)
         user += "\n\n" + tagged(tried=tried)
         system += TRIED
+    if tested:  # what the other episodes on the same store tested or are testing for this item (memory/world_knowledge.py tested_lines)
+        user += "\n\n" + tagged(tested_in_other_episodes=tested)
+        system += TESTED
     if differences:  # what the frames showed at the gains and not at the turns that fell short (designer/contrast.py)
         user += "\n\n" + tagged(differences=differences)
         system += DIFFERENCES + (OTHER_SIDE.format() if other_side else "")
@@ -383,6 +386,23 @@ TRIED = """
   done at some values, a value that was only met with some ways). Such a combination comes before any candidate
   with no ground, and a combination a line already covers without the item is not proposed again. Among
   candidates, the one whose ground covers the most turns that fell short is tested first."""
+
+
+TESTED = """
+
+- <tested_in_other_episodes>: experiments that other episodes in this same world ran, or are running right now, for
+  the failure point's item, one per block: the hypothesis, the rule the program measured for it where it has one
+  (IF <field and bound> AND held = <item>: <work> <thing> -> <result> (measured: turns of work with the result out
+  of all, with and without the condition; the field's range on each side)), its verdict, and what was measured. The
+  world and its rules are the same there, so these count like <record>:
+  - verdict "in test": another episode is testing it now. Do not propose it; its verdict will come from there.
+  - verdict Refuted: the condition was brought about, the work was done and the result did not follow. Do not
+    propose it again as it stands. It may come back only changed in something its block states: together with a
+    second condition, with the work done another way, or at values of the field beyond those measured there.
+  - verdict Supported: it is in <knowledge> already. A hypothesis for this failure point builds on it, it does not
+    repeat it.
+  - verdict Unclear or Not reached, or marked "not tested": the candidate is still open; "measured" says why the
+    experiment did not decide it, and a new experiment on it avoids that."""
 
 
 UNTRIED = """

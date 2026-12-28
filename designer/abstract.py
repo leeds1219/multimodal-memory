@@ -1,6 +1,8 @@
 """The Designer, step 6: from the World Knowledge as judged so far, one rule over a property of the objects in it,
-not over the objects themselves, with experiments that change one property at a time. Stored with verdict
-Generalized (memory/world_knowledge.py), not tested itself: the agent sees it marked so.
+not over the objects themselves, with experiments that change one property at a time. With loop.generalize_tests set
+(12-28) it is kept on the item it was drawn from and not shown to the agent; the loop runs the tests that change the
+object only and writes what they showed into that item's rule (experiments/ours_loop.py generalization_tests). Without
+that setting, as before: stored with verdict Generalized (memory/world_knowledge.py), shown to the agent marked untested.
 """
 from __future__ import annotations
 
