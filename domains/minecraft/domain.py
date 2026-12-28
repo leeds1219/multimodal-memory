@@ -26,6 +26,9 @@ def _api_items():
     return set(mc.ALL_ITEMS)
 
 
+PLACED_KINDS = ("torch", "furnace", "crafting_table")  # recorded as a distance in every turn, placed or not (see row_values)
+PLACED_FAR = 32  # as agent/controller.py PLACED_FAR
+
 class Minecraft(Domain):
     name = "minecraft"
     vocabulary = Vocabulary(name="Minecraft")
@@ -204,8 +207,20 @@ class Minecraft(Domain):
             h = episode_log._hand(hs, t0, t1)
             if h:
                 v["held"] = h.split("->")[-1].replace("hand ", "")
+            # 12-28: blocks from the agent to the nearest thing of a kind it placed itself (a relation such as "a torch
+            # within N blocks of the furnace": the smelt command puts the furnace down in front of the agent, so the
+            # agent's distance is the furnace's to about a block). Present in every turn of an episode that records
+            # it, for the kinds of PLACED_KINDS and any other kind placed: PLACED_FAR when none is that near, so
+            # that a side on which nothing was placed still has a value to compare.
+            if "placed" in t:
+                for k in dict.fromkeys(list(PLACED_KINDS) + list(t["placed"])):
+                    v[f"blocks_to_placed_{k}"] = t["placed"].get(k, PLACED_FAR)
             out[t["turn"]] = v
         return out
+
+    def field_range(self, field):
+        """(lowest, highest) value a row_values field can take, where the records alone do not show it; else None."""
+        return (0, PLACED_FAR) if field.startswith("blocks_to_placed_") else None
 
     def use_seen(self, version):
         episode_log.SEEN = ("seen_mock_" if os.environ.get("LLM_MOCK") == "1" else "seen_") + version + ".json"

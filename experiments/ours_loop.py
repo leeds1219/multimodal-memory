@@ -1617,7 +1617,13 @@ class Loop:
                             # past the values the field was ever recorded at, in any part of the timeline.
                             seen_ = [x for q_ in self.st["timeline"] for r_ in self.dom.row_values(Path(q_["episode"])).values()
                                      for x in [r_.get(f_)] if isinstance(x, (int, float)) and not isinstance(x, bool)]
-                            if seen_:
+                            # 12-28: a field whose domain says which values it can take (a distance to a placed thing:
+                            # 0 to its cap, when every recorded turn was at the cap because nothing was placed) is held
+                            # to that range instead: "at most cap - 1" must not become "at most cap", true everywhere.
+                            rng_ = self.dom.field_range(f_) if hasattr(self.dom, "field_range") else None
+                            if rng_:
+                                b_ = min(max(b_, rng_[0]), rng_[1])
+                            elif seen_:
                                 b_ = min(b_, max(seen_)) if rr_[1] == "at_least" else max(b_, min(seen_))
                             hyp["reads"][2] = float(b_)  # the boundary comes from the turns alone, never from the proposal's number
                             hyp["fail_range"] = [f_, min(fails_), max(fails_), len(fails_)]

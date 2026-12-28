@@ -26,6 +26,14 @@ STOOD_FROM = HP["executor"].get("stood_from", 4)  # from this many such turns on
 STALL_TURNS = HP["executor"]["stall_turns"]  # this many turns in a row that ran <= 1 game step and changed nothing -> "no_progress"
 
 
+PLACED_FAR = 32  # blocks: a placed thing farther than this is not reported; the recorded field then holds this number
+PLACED_TAKEN = 6  # blocks: within this distance an item coming back into the inventory counts as the placed one taken back
+
+
+def _dist(a, b):
+    return sum((float(x) - float(y)) ** 2 for x, y in zip(a, b)) ** 0.5
+
+
 class Controller:
     def __init__(self, env, cfg, steps: int, log):
         self.env, self.cfg, self.steps, self.log = env, cfg, steps, log
@@ -36,6 +44,44 @@ class Controller:
         self.success_t = None
         self.obs, self.info = None, {}
         self._helper = None
+        self.placed = []  # [item, x, y, z] of each thing the agent put down with the place command (see note_placed)
+
+    # ------------------------------------------------------------ things the agent placed
+    def note_placed(self, cmd, outcome, inv0, inv1):
+        """12-28 (user: a condition can be a relation, "near(furnace, torch) <= N"): keep where the agent put things
+        down, so that the distance to them is a reported field like light or height. A place command that ended
+        "done" adds the item at the agent's position (the block is one block away: the distance is right to about a
+        block). A turn that was no craft/smelt and brought one of these items back into the inventory within
+        PLACED_TAKEN blocks of one takes the nearest one off the list (the agent mined it back)."""
+        typ = cmd.get("type") if isinstance(cmd, dict) else None
+        pos = (self.prev or {}).get("pos")
+        if not pos:
+            return
+        if typ == "place" and str(outcome).startswith("done"):
+            self.placed.append([str(cmd.get("item", "")).strip(), *pos])
+        elif typ not in ("craft", "smelt", "place") and isinstance(inv0, dict) and isinstance(inv1, dict):
+            for item in {q[0] for q in self.placed}:
+                if inv1.get(item, 0) > inv0.get(item, 0):
+                    near = min((q for q in self.placed if q[0] == item), key=lambda q: _dist(q[1:], pos))
+                    if _dist(near[1:], pos) <= PLACED_TAKEN:
+                        self.placed.remove(near)
+
+    def placed_near(self):
+        """{item: blocks to the nearest one the agent placed}, capped at PLACED_FAR (farther ones are not reported)."""
+        pos, out = (self.prev or {}).get("pos"), {}
+        for q in self.placed if pos else []:
+            d = round(_dist(q[1:], pos))
+            if d < PLACED_FAR and d < out.get(q[0], PLACED_FAR):
+                out[q[0]] = d
+        return out
+
+    def placed_text(self):
+        """Part of the state line (MM_OBS=full, every row): only kinds the agent itself placed are named."""
+        if os.environ.get("MM_OBS") != "full" or not self.placed:
+            return ""
+        near, kinds = self.placed_near(), list(dict.fromkeys(q[0] for q in self.placed))
+        parts = [f"{k} {near[k]} blocks away" if k in near else f"{k} more than {PLACED_FAR} blocks away" for k in kinds]
+        return " Things you placed (nearest of each kind, distance from you): " + ", ".join(parts) + "."
 
     # ------------------------------------------------------------ state
     def state(self, obs):
@@ -120,7 +166,7 @@ class Controller:
         return (f"Height y={s['pos'][1]:.0f} (sea level is y=63). Position relative to start: dx={s['pos'][0] - x0:+.1f} (east), "
                 f"dy={s['pos'][1] - y0:+.1f} (up), dz={s['pos'][2] - z0:+.1f} (south). Facing yaw {s['yaw']:.0f} "
                 f"(0 = south, 90 = west, -90 = east, 180 = north), pitch {s['pitch']:.0f}. Health {s['hp']}/20. "
-                + self.light() + self.sky() + self.hand() + f"Inventory: {json.dumps(inv)}." + self.stood())
+                + self.light() + self.sky() + self.hand() + f"Inventory: {json.dumps(inv)}." + self.placed_text() + self.stood())
 
     def stood(self):
         """How long the agent has been on one spot with nothing changed: the count the no_progress guard keeps, told
