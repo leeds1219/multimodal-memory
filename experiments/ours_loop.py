@@ -1883,6 +1883,7 @@ class Loop:
                     b_ = (max(fails_) + 1 if up_ else min(fails_) - 1) if fails_ else (float(d_.group(2)) + 1 if up_ else float(d_.group(2)) - 1)
                     b_ = min(b_, float(d_.group(1))) if up_ else max(b_, float(d_.group(1)))  # not past the value of the success itself
                     hyp["reads"] = [f_, "at_least" if up_ else "at_most", float(b_)]
+                    hyp["reads_from_success"] = True
                     if fails_:
                         hyp["fail_range"] = [f_, min(fails_), max(fails_), len(fails_)]
                     log(f"  condition read by the program at each turn of work (from a success): {f_} {hyp['reads'][1]} {b_:g}"
@@ -1932,7 +1933,12 @@ class Loop:
                     "Do exactly these commands first, one per turn, in this order:\n" + "\n".join(lead) +
                     "\nThen take the one thing away:\n" + "\n".join(away) +
                     ("" if away and away[-1].strip().startswith("{") and json.dumps(json.loads(work_)) in away[-1] else "\nThen the work:\n" + work_))
-            hyp.pop("reads", None)  # the condition holds at the save; whether it held is not a question on this side
+            if not hyp.get("reads_from_success"):
+                hyp.pop("reads", None)  # the condition holds at the save; whether it held is not a question on this side
+            # 12-28 21:20: the field read from a success was set above and dropped here, so the turns were judged from
+            # the rows ("lower hand_damage not brought about" at hand_damage 8) and the other side, which worked at
+            # hand_damage 7 to 13, was never seen to have kept the condition. A field that changes during the work
+            # (wear) is a question on this side too: it is read at every turn of both sides.
         if L.get("check_hypothesis") and not pend and not (two and hyp.get("other_side")):  # (the other side tests the condition itself) against the turns that met its situation and action without the result
             hyp = hypothesis.check(hyp, log_text, gains_txt, self.events, differences=diff_txt, other_side=two)
         if not pend:
