@@ -643,7 +643,12 @@ NOTE_RULES = ("\nA line that starts with IF is a rule as the program measured it
               "things the rule was tested on and did not hold for. A condition is not tied to the place it was "
               "measured at: where it does not hold and the work has to be done there, bringing it about is a step of "
               "its own before the work. Think of what changes that field (something you carry, can craft or can "
-              "place there), do it, and read the field again before the work.")
+              "place there), do it, and read the field again before the work. A rule names the one thing it was "
+              "measured on; the world may hold the same condition for other things worked on in the same way. "
+              "Whenever you work on a thing no rule names, look at the rules for that kind of work first and apply "
+              "their conditions to it as your first try, as a person applies what they learned to the next case. "
+              "If the work on the new thing gives nothing, check before anything else whether a known condition "
+              "was missing at that turn, and repeat the work once with it brought about.")
 
 
 NOTE_MORE = ("\n\"also differed\" names a field of your state line that was different whenever the rule held, though the "
