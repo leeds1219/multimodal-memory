@@ -1,0 +1,126 @@
+name: dark_wear_only_wear3
+type: one rule of dark_wear (WEAR3); everything else as in dark_wear
+parts:
+- WEAR3
+summary: '(1) a tool digs slower the more it is worn: speed falls linearly and is one tenth once 0.30 of its durability is used (a wooden pickaxe after about 18 blocks, a stone one after about 39, an iron
+  one after about 75); a new tool is fast again'
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rule_log: true
+hazards:
+  lava: 'on'
+game:
+  mobs: false
+  keep_inventory: false
+  night_vision: false
+  daylight_cycle: true
+  hold_weather: false
+  hidden_ore: false
+  auto_pickaxe: false
+ore_count_times: 6
+time_limit_times: 1
+rules:
+- kind: java_patch
+  id: W1
+  enabled: true
+  file: net/minecraft/entity/player/PlayerEntity
+  edits:
+  - - '      float f = this.inventory.getDestroySpeed(state);
+
+      '
+    - "      float f = this.inventory.getDestroySpeed(state);\n      ItemStack worldTool = this.getHeldItemMainhand(); // custom world: a worn tool digs slower\n      if (f > 1.0F && worldTool.isDamageable()\
+      \ && worldTool.getMaxDamage() > 0) {\n         float worldLeft = Math.max(0.1F, 1.0F - 3.0F * (float)worldTool.getDamage() / (float)worldTool.getMaxDamage());\n         f *= worldLeft;\n         if\
+      \ (worldLeft < 0.3F && !this.world.isRemote && this.world.getGameTime() % 100L == 0L) {\n            net.minecraft.block.Block.worldRuleHit(\"W1\", this.world, this.getPosition(), \"\\\"tool\\\":\
+      \ \\\"worn\\\"\");\n         }\n      }\n"
+  origin: 'community: Durability Speed https://modrinth.com/project/durability-speed (2x when new, falling toward 0x at zero durability); Nayzy''s Combat Realism https://modrinth.com/project/nayzys-combat-realism
+    ; DurabilityPlus https://modrinth.com/plugin/durabilityplusplugin . Here: speed x max(0.1, 1 - 8 x used share), so the slowdown shows within one episode'
+  truth: 'a tool digs slower the more it is worn: speed falls linearly and is one tenth once 0.30 of its durability is used (a wooden pickaxe after about 18 blocks, a stone one after about 39, an iron one
+    after about 75); a new tool is fast again'
+- kind: java_patch
+  id: ORE
+  enabled: true
+  file: net/minecraft/world/gen/feature/Features
+  edits:
+  - - Features.States.COAL_ORE, 17)).range(128).square().func_242731_b(20)
+    - Features.States.COAL_ORE, 17)).range(128).square().func_242731_b(120)
+  - - Features.States.IRON_ORE, 9)).range(64).square().func_242731_b(20)
+    - Features.States.IRON_ORE, 9)).range(64).square().func_242731_b(120)
+  - - Features.States.GOLD_ORE, 9)).range(32).square().func_242731_b(2)
+    - Features.States.GOLD_ORE, 9)).range(32).square().func_242731_b(12)
+  - - Features.States.REDSTONE_ORE, 8)).range(16).square().func_242731_b(8)
+    - Features.States.REDSTONE_ORE, 8)).range(16).square().func_242731_b(48)
+  - - Features.States.DIAMOND_ORE, 8)).range(16).square()
+    - Features.States.DIAMOND_ORE, 8)).range(16).square().func_242731_b(6)
+  origin: 'setting, not a rule: stands in for Optimus-1''s hidden ore placement, which is off'
+  truth: coal, iron, gold, redstone and diamond veins are 6 times as many per chunk; vein size and heights as in the standard game
+- kind: java_patch
+  id: OBS
+  enabled: true
+  file: net/minecraft/client/world/ClientWorld
+  edits:
+  - - "      this.getWorldBorder().tick();\n      this.func_239141_x_();\n"
+    - "      this.getWorldBorder().tick();\n      this.calculateInitialSkylight(); // custom world: the client world computed the darkening of night only when it was created; the light level the agent is\
+      \ shown is read from this world\n      this.func_239141_x_();\n"
+  origin: 'setting, not a rule (12-27): the reported light level did not fall at night (the client world computes the sky darkening only when it is created), while the light rule reads the darkened value;
+    the agent was shown light 15 where the rule saw 4'
+  truth: 'the light level in the observation is the light the game uses for its rules: daylight minus the darkening of night and rain, or the block light if that is higher'
+start:
+  time:
+  - - 0
+    - 2000
+    - 1.0
+  rain: 0.3
+checks:
+- kind: start
+- kind: game
+  expect:
+    keepInventory: false
+    doDaylightCycle: true
+    doMobSpawning: false
+    night_vision: false
+    hostile_near: false
+- kind: mine
+  state: day-open
+  block: stone
+  tool: wooden_pickaxe
+  expect:
+    cobblestone: 1
+- kind: mine
+  state: day-open
+  block: stone
+  tool: wooden_pickaxe
+  tool_damage: 5
+  expect:
+    cobblestone: 1
+- kind: mine
+  state: day-open
+  block: stone
+  tool: wooden_pickaxe
+  tool_damage: 25
+  expect:
+    cobblestone: 0
+- kind: mine
+  state: day-open
+  block: stone
+  tool: stone_pickaxe
+  tool_damage: 50
+  expect:
+    cobblestone: 0
+- kind: mine
+  state: day-open
+  block: stone
+  tool: stone_pickaxe
+  tool_damage: 8
+  expect:
+    cobblestone: 1
+- kind: helper
+  typ: smelt
+  item: charcoal
+  fuel: oak_planks
+  give:
+    furnace: 1
+    oak_log: 1
+    oak_planks: 4
+    wooden_pickaxe{Damage:50}: 1
+  expect:
+    charcoal: 1
+    furnace: 0

@@ -1,0 +1,122 @@
+name: dark_wear_only_dim
+type: one rule of dark_wear (DIM); everything else as in dark_wear
+parts:
+- DIM
+summary: (1) stone and ores give their item only if the light level at the mined block or one of its six neighbours is at least 10 (daylight on the surface, or a torch next to the block); in the dark the
+  block breaks and nothing drops
+base_jar: run_data/infra/mcprec-6.13-saveall.jar
+rule_log: true
+hazards:
+  lava: 'on'
+game:
+  mobs: false
+  keep_inventory: false
+  night_vision: false
+  daylight_cycle: true
+  hold_weather: false
+  hidden_ore: false
+  auto_pickaxe: false
+ore_count_times: 6
+time_limit_times: 1
+rules:
+- kind: loot_condition
+  blocks:
+  - stone
+  - coal_ore
+  - iron_ore
+  - gold_ore
+  - redstone_ore
+  - diamond_ore
+  light_min: 10
+  id: B1
+  enabled: true
+  origin: in the dark you cannot see what you mine (user, 12-24); the rule of the 12-21 dark_stone world
+  truth: stone and ores give their item only if the light level at the mined block or one of its six neighbours is at least 10 (daylight on the surface, or a torch next to the block); in the dark the block
+    breaks and nothing drops
+- kind: java_patch
+  id: ORE
+  enabled: true
+  file: net/minecraft/world/gen/feature/Features
+  edits:
+  - - Features.States.COAL_ORE, 17)).range(128).square().func_242731_b(20)
+    - Features.States.COAL_ORE, 17)).range(128).square().func_242731_b(120)
+  - - Features.States.IRON_ORE, 9)).range(64).square().func_242731_b(20)
+    - Features.States.IRON_ORE, 9)).range(64).square().func_242731_b(120)
+  - - Features.States.GOLD_ORE, 9)).range(32).square().func_242731_b(2)
+    - Features.States.GOLD_ORE, 9)).range(32).square().func_242731_b(12)
+  - - Features.States.REDSTONE_ORE, 8)).range(16).square().func_242731_b(8)
+    - Features.States.REDSTONE_ORE, 8)).range(16).square().func_242731_b(48)
+  - - Features.States.DIAMOND_ORE, 8)).range(16).square()
+    - Features.States.DIAMOND_ORE, 8)).range(16).square().func_242731_b(6)
+  origin: 'setting, not a rule: stands in for Optimus-1''s hidden ore placement, which is off'
+  truth: coal, iron, gold, redstone and diamond veins are 6 times as many per chunk; vein size and heights as in the standard game
+- kind: java_patch
+  id: OBS
+  enabled: true
+  file: net/minecraft/client/world/ClientWorld
+  edits:
+  - - "      this.getWorldBorder().tick();\n      this.func_239141_x_();\n"
+    - "      this.getWorldBorder().tick();\n      this.calculateInitialSkylight(); // custom world: the client world computed the darkening of night only when it was created; the light level the agent is\
+      \ shown is read from this world\n      this.func_239141_x_();\n"
+  origin: 'setting, not a rule (12-27): the reported light level did not fall at night (the client world computes the sky darkening only when it is created), while the light rule reads the darkened value;
+    the agent was shown light 15 where the rule saw 4'
+  truth: 'the light level in the observation is the light the game uses for its rules: daylight minus the darkening of night and rain, or the block light if that is higher'
+start:
+  time:
+  - - 0
+    - 2000
+    - 1.0
+  rain: 0.3
+checks:
+- kind: start
+- kind: game
+  expect:
+    keepInventory: false
+    doDaylightCycle: true
+    doMobSpawning: false
+    night_vision: false
+    hostile_near: false
+- kind: mine
+  state: day-open
+  block: stone
+  tool: iron_pickaxe
+  expect:
+    cobblestone: 1
+  light_at_least: 10
+- kind: mine
+  state: day-room
+  block: stone
+  tool: iron_pickaxe
+  expect:
+    cobblestone: 0
+- kind: mine
+  state: day-room+torch
+  block: stone
+  tool: iron_pickaxe
+  expect:
+    cobblestone: 1
+- kind: mine
+  state: day-room
+  block: iron_ore
+  tool: iron_pickaxe
+  expect:
+    iron_ore: 0
+- kind: mine
+  state: day-room+torch
+  block: iron_ore
+  tool: iron_pickaxe
+  expect:
+    iron_ore: 1
+- kind: mine
+  state: night-open
+  block: stone
+  tool: iron_pickaxe
+  expect:
+    cobblestone: 0
+  light_at_most: 9
+- kind: mine
+  state: day-room
+  block: oak_log
+  tool: iron_axe
+  expect:
+    oak_log: 1
