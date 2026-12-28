@@ -22,6 +22,7 @@ from inventory import f, inv_counts
 
 MIN_STEPS_PER_CALL = HP["executor"]["min_steps_per_call"]  # VLM calls <= horizon / this
 STILL_TURNS = HP["executor"].get("still_turns", 60)  # this many turns in a row on one spot with nothing changed -> the trial ends (no_progress)
+STOOD_FROM = HP["executor"].get("stood_from", 4)  # from this many such turns on, the state line says so
 STALL_TURNS = HP["executor"]["stall_turns"]  # this many turns in a row that ran <= 1 game step and changed nothing -> "no_progress"
 
 
@@ -119,7 +120,17 @@ class Controller:
         return (f"Height y={s['pos'][1]:.0f} (sea level is y=63). Position relative to start: dx={s['pos'][0] - x0:+.1f} (east), "
                 f"dy={s['pos'][1] - y0:+.1f} (up), dz={s['pos'][2] - z0:+.1f} (south). Facing yaw {s['yaw']:.0f} "
                 f"(0 = south, 90 = west, -90 = east, 180 = north), pitch {s['pitch']:.0f}. Health {s['hp']}/20. "
-                + self.light() + self.sky() + self.hand() + f"Inventory: {json.dumps(inv)}.")
+                + self.light() + self.sky() + self.hand() + f"Inventory: {json.dumps(inv)}." + self.stood())
+
+    def stood(self):
+        """How long the agent has been on one spot with nothing changed: the count the no_progress guard keeps, told
+        to the agent as a fact (12-28: episodes ended after 60 turns that only turned the view, 925 and 1,595 steps
+        into 36,000, with trees in view; ten history rows do not show how long the run is). Equal for all rows."""
+        n = getattr(self, "still", 0)
+        if n < STOOD_FROM:
+            return ""
+        return (f" You have stood on this spot for {n} turns in a row: position, health and inventory did not change"
+                f" (after {STILL_TURNS} such turns the episode ends).")
 
     def sky(self):
         """MM_OBS=full (environments with a game: block, 12-23): the other properties the game reports with every
