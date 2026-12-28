@@ -1864,7 +1864,7 @@ class Loop:
                 ep_f = Path(fp["episode"])
                 bv_ = self.dom.row_values(ep_f)
                 flds_ = {k_ for r_ in bv_.values() for k_, x_ in r_.items() if isinstance(x_, (int, float)) and not isinstance(x_, bool)}
-                for m_ in re.finditer(r"\b([a-z_]+) is (-?\d+(?:\.\d+)?)", hyp["hypothesis"]["situation"]):
+                for m_ in re.finditer(r"\b([a-z_]+)(?: is)? (-?\d+(?:\.\d+)?)", hyp["hypothesis"]["situation"]):  # "light is 15.0" and "light 15.0"
                     f_ = m_.group(1)
                     d_ = re.search(rf"\b{re.escape(f_)} is (-?\d+(?:\.\d+)?)[^<\n/]*<> {re.escape(f_)} is (-?\d+(?:\.\d+)?)", succ.get("diff") or "")
                     if f_ not in flds_ or not d_ or float(d_.group(1)) == float(d_.group(2)):
