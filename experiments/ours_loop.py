@@ -1817,6 +1817,18 @@ class Loop:
                     st_ = (earlier.get(ways_[0]["start_step"]) if ways_ and ways_[0]["start_step"] in earlier else state.splitlines()[0]) if state else ""
                     rr_ = setup_plan.reads(hyp, num_(state.splitlines()[0]), self.events,
                                            set_up=f"starts from: {st_}\ndoes: {(ways_[0]['do'] if ways_ else hyp['change']['do'])[:600]}") if state else None
+                    if not rr_ and succ and state:
+                        # 12-28 s119: from a success the differences are written "<field> is A <> <field> is B" by the
+                        # program itself, the hypothesis took one ("where light is 15.0 ..."), and no field was read
+                        # for it: the other side worked with the field unchanged, got the item, and four experiments
+                        # in a row were Unclear 3/6. A hypothesis that names a state field with the value of the
+                        # success is read from that field, in the direction from the failure's value to the success's.
+                        flds_ = num_(state.splitlines()[0])
+                        for m_ in re.finditer(r"\b([a-z_]+) is (-?\d+(?:\.\d+)?)", hyp["hypothesis"]["situation"]):
+                            d_ = re.search(rf"\b{re.escape(m_.group(1))} is (-?\d+(?:\.\d+)?)[^<\n/]*<> {re.escape(m_.group(1))} is (-?\d+(?:\.\d+)?)", succ.get("diff") or "")
+                            if m_.group(1) in flds_ and d_ and float(d_.group(1)) != float(d_.group(2)):
+                                rr_ = (m_.group(1), "at_least" if float(d_.group(1)) > float(d_.group(2)) else "at_most", float(d_.group(1)))
+                                break
                     hyp["reads"] = [{"y": "height"}.get(rr_[0], rr_[0]), rr_[1], rr_[2]] if rr_ else None
                     if rr_ and L.get("bound_from_turns", True):
                         # 12-27 (user: "빛이 얼마 이상 이런식으로 … 숫자가 들어가는게 고민이 필요"): the number in "light at
