@@ -1817,18 +1817,6 @@ class Loop:
                     st_ = (earlier.get(ways_[0]["start_step"]) if ways_ and ways_[0]["start_step"] in earlier else state.splitlines()[0]) if state else ""
                     rr_ = setup_plan.reads(hyp, num_(state.splitlines()[0]), self.events,
                                            set_up=f"starts from: {st_}\ndoes: {(ways_[0]['do'] if ways_ else hyp['change']['do'])[:600]}") if state else None
-                    if not rr_ and succ and state:
-                        # 12-28 s119: from a success the differences are written "<field> is A <> <field> is B" by the
-                        # program itself, the hypothesis took one ("where light is 15.0 ..."), and no field was read
-                        # for it: the other side worked with the field unchanged, got the item, and four experiments
-                        # in a row were Unclear 3/6. A hypothesis that names a state field with the value of the
-                        # success is read from that field, in the direction from the failure's value to the success's.
-                        flds_ = num_(state.splitlines()[0])
-                        for m_ in re.finditer(r"\b([a-z_]+) is (-?\d+(?:\.\d+)?)", hyp["hypothesis"]["situation"]):
-                            d_ = re.search(rf"\b{re.escape(m_.group(1))} is (-?\d+(?:\.\d+)?)[^<\n/]*<> {re.escape(m_.group(1))} is (-?\d+(?:\.\d+)?)", succ.get("diff") or "")
-                            if m_.group(1) in flds_ and d_ and float(d_.group(1)) != float(d_.group(2)):
-                                rr_ = (m_.group(1), "at_least" if float(d_.group(1)) > float(d_.group(2)) else "at_most", float(d_.group(1)))
-                                break
                     hyp["reads"] = [{"y": "height"}.get(rr_[0], rr_[0]), rr_[1], rr_[2]] if rr_ else None
                     if rr_ and L.get("bound_from_turns", True):
                         # 12-27 (user: "빛이 얼마 이상 이런식으로 … 숫자가 들어가는게 고민이 필요"): the number in "light at
@@ -1866,6 +1854,36 @@ class Loop:
                         hyp["change"]["do"], hyp["start_step"] = ways_[0]["do"], ways_[0]["start_step"]
                         hyp["way_kind"] = ways_[0]["kind"]
                         fp["ways_left"], fp["ways_of"] = ways_[1:], json.loads(json.dumps(hyp))
+            if succ and hyp and not hyp.get("reads"):
+                # 12-28 s119: from a success the differences are written "<field> is A <> <field> is B" by the program
+                # itself, the hypothesis took one ("where light is 15.0 ..."), and no field was read for it: the other
+                # side worked with the field unchanged, got the item, and four experiments in a row were Unclear 3/6.
+                # A hypothesis that names a recorded field with the value of the success is read from that field, in the
+                # direction from the failure's value to the success's; the boundary comes from the failed turns, as for
+                # any other hypothesis (beyond every value at which the work gave nothing).
+                ep_f = Path(fp["episode"])
+                bv_ = self.dom.row_values(ep_f)
+                flds_ = {k_ for r_ in bv_.values() for k_, x_ in r_.items() if isinstance(x_, (int, float)) and not isinstance(x_, bool)}
+                for m_ in re.finditer(r"\b([a-z_]+) is (-?\d+(?:\.\d+)?)", hyp["hypothesis"]["situation"]):
+                    f_ = m_.group(1)
+                    d_ = re.search(rf"\b{re.escape(f_)} is (-?\d+(?:\.\d+)?)[^<\n/]*<> {re.escape(f_)} is (-?\d+(?:\.\d+)?)", succ.get("diff") or "")
+                    if f_ not in flds_ or not d_ or float(d_.group(1)) == float(d_.group(2)):
+                        continue
+                    up_ = float(d_.group(1)) > float(d_.group(2))
+                    obj_f = self.object_turns(ep_f, item, p["until"]) if L.get("object_turns") else set()
+                    brk_f = self.dom.broke(ep_f) if hasattr(self.dom, "broke") else None
+                    fails_ = [(bv_.get(t["turn"]) or {}).get(f_) for t in self.dom.turns(ep_f)
+                              if item not in self.dom.turn_gains(t) and not self.dom.explained(t) and (
+                                  self.dom.asks_for(t) == item or (t["turn"] in obj_f and (brk_f is None or brk_f.get(t["turn"], 0) > 0)))]
+                    fails_ = [x for x in fails_ if isinstance(x, (int, float)) and not isinstance(x, bool)]
+                    b_ = (max(fails_) + 1 if up_ else min(fails_) - 1) if fails_ else (float(d_.group(2)) + 1 if up_ else float(d_.group(2)) - 1)
+                    b_ = min(b_, float(d_.group(1))) if up_ else max(b_, float(d_.group(1)))  # not past the value of the success itself
+                    hyp["reads"] = [f_, "at_least" if up_ else "at_most", float(b_)]
+                    if fails_:
+                        hyp["fail_range"] = [f_, min(fails_), max(fails_), len(fails_)]
+                    log(f"  condition read by the program at each turn of work (from a success): {f_} {hyp['reads'][1]} {b_:g}"
+                        + (f" (the work gave nothing at {min(fails_):g} to {max(fails_):g}, {len(fails_)} turns)" if fails_ else ""))
+                    break
             if not L.get("share_experiments") or preset or succ:
                 break
             shared_with = None
