@@ -109,13 +109,13 @@ rules:
   origin: 'setting, not a rule: stands in for Optimus-1''s hidden ore placement, which is off'
   truth: coal, iron, gold, redstone and diamond veins are 6 times as many per chunk; vein size and heights as in the standard game
 start:
+  # 12-28: a morning start, as a new world of the real game (time 0). Before: 0-10000 / 22000-24000; an episode that
+  # started in the afternoon had night (light 4 on the surface) from step 4500 to 14500 of its 24000, before the agent
+  # that knew the light rule could make a torch (hand-written knowledge, o1_iron_03 and 05: first cobblestone at 15000).
   time:
   - - 0
-    - 10000
-    - 0.8
-  - - 22000
-    - 24000
-    - 0.2
+    - 2000
+    - 1.0
   rain: 0.3
 checks:
 - kind: start
