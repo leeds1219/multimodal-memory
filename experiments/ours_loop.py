@@ -1864,7 +1864,10 @@ class Loop:
                 ep_f = Path(fp["episode"])
                 bv_ = self.dom.row_values(ep_f)
                 flds_ = {k_ for r_ in bv_.values() for k_, x_ in r_.items() if isinstance(x_, (int, float)) and not isinstance(x_, bool)}
-                for m_ in re.finditer(r"\b([a-z_]+)(?: is)? (-?\d+(?:\.\d+)?)", hyp["hypothesis"]["situation"]):  # "light is 15.0" and "light 15.0"
+                # the field is named with its value ("light is 15.0", "light 15.0") or without one ("hand_damage is lower
+                # than at the failed turns", seen 12-28 20:13 in the table run): the name alone is enough, the values come
+                # from the look back's lines below
+                for m_ in re.finditer(r"\b([a-z]+(?:_[a-z]+)*)\b", hyp["hypothesis"]["situation"]):
                     f_ = m_.group(1)
                     # the look back's lines, as look_back writes them: "- at the gain: <f> is A ...; at the failed work: <f> is B ..."
                     d_ = re.search(rf"at the gain: [^;\n]*?\b{re.escape(f_)} (?:is )?(-?\d+(?:\.\d+)?)[^;\n]*; at the failed work: [^\n]*?\b{re.escape(f_)} (?:is )?(-?\d+(?:\.\d+)?)", succ.get("diff") or "")
