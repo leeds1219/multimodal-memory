@@ -53,6 +53,36 @@ def command_list() -> str:
 N_HISTORY = HP["executor"]["history_turns"]  # earlier commands shown each turn
 TURN = "Your previous commands and how they ended (most recent last):\n{history}\n\nTurn {n}. Next command?"
 
+
+def shown_history(history: list) -> str:
+    """The earlier turns the agent is shown. A run of turns that only turned the view (no movement, no inventory
+    change, attack not held) is one line with its turn numbers and count, its last two turns in full; then the last
+    N_HISTORY lines. 12-28: with the plain last ten rows the agent could not see that it had turned on one spot for
+    60 turns (episodes ended at 925 and 1,595 steps of 36,000)."""
+    def idle(r):
+        return ("moved dx=+0.0 dy=+0.0 dz=+0.0" in r and "inventory change none" in r
+                and "attack held 0%" in r and '"type": "keys"' in r)
+    out, run = [], []
+    def close():
+        if len(run) > 4:
+            a, b = run[0].split(".", 1)[0], run[-3].split(".", 1)[0]
+            out.append(f"{a}-{b}. {len(run) - 2} turns in a row that only turned the view: "
+                       "position, health and inventory did not change")
+            out.extend(run[-2:])
+        else:
+            out.extend(run)
+        run.clear()
+    for r in history:
+        if idle(r):
+            run.append(r)
+        else:
+            close()
+            out.append(r)
+    close()
+    return "\n".join(out[-N_HISTORY:]) or "(none yet)"
+
+
+
 GRAPH_NOTE = ("\n<craft graph>: a top-down list of all the tools and materials needed to complete the task, "
               "counted from an empty inventory.\n{graph}")
 # GT World Rule, version 1: the rule in short.

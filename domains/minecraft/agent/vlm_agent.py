@@ -151,7 +151,7 @@ class VLMAgent(Controller):
         return out + extras.prompt_text(self.opts)
 
     def ask(self, client, history, n_turn):
-        hist = "\n".join(history[-P.N_HISTORY:]) or "(none yet)"
+        hist = P.shown_history(history)
         text = f"State now: {self.describe()}\n\n" + P.TURN.format(history=hist, n=n_turn)
         content = [{"type": "text", "text": text}]
         if self.opts.get("o1m") is not None:  # Optimus-1 memory: past cases at a periodic check
