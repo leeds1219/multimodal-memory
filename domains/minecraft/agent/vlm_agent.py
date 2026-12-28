@@ -252,7 +252,6 @@ def run_task(cfg, env, obs, instruction, mon, ep: Path, logger, target: str | No
     if side:
         history, n = list(side["history"]), int(side["turn"])
         agent.start = list(side["start"])
-        agent.placed = [list(q) for q in side.get("placed") or []]  # a save from before 12-28 has none: earlier placements are then not known
     if side and side.get("plan"):  # from a save: the plan of the episode the save is from, as far as it was reached
         opts["plan"], opts["plan_reached"] = side["plan"], list(side.get("plan_reached", []))
     elif not side and os.environ.get("OPTIMUS_VLM_PLAN") == "1":
@@ -295,14 +294,12 @@ def run_task(cfg, env, obs, instruction, mon, ep: Path, logger, target: str | No
                     if "Timeout!" in repr(e):  # the release's helpers raise this when the horizon runs out
                         agent.stop = agent.stop or "env_ended"
                 inv1 = inv_counts(agent.obs)
-                agent.note_placed(cmd, outcome, inv0, inv1)
                 if opts["plan"]:
                     opts["plan_reached"] = planner.update(opts["plan"], opts["plan_reached"], inv1)
                 eff = agent.effect(s0, agent.prev, inv0, inv1, agent.rows[t_start:agent.t])
                 history.append(f"{n}. {json.dumps(cmd)} -> {outcome}, {agent.t - t_start} steps; {eff}")
                 tf.write(json.dumps({"turn": n, "t0": step0 + t_start, "t1": step0 + agent.t, "cmd": cmd, "thought": thought,
                                      "outcome": outcome, "effect": eff, "raw": raw[:600],
-                                     "placed": agent.placed_near(),  # {item: blocks to the nearest one the agent placed}, at the turn's end
                                      **({"subgoal": planner.current(opts["plan"], opts["plan_reached"])} if opts["plan"] else {}),
                                      **({"walle2": w2.turn_note()} if w2 is not None else {})})
                          + "\n")
@@ -330,7 +327,7 @@ def run_task(cfg, env, obs, instruction, mon, ep: Path, logger, target: str | No
                 if next_save is not None and (step0 + agent.t >= next_save or result_in) and not agent.over():
                     sv = {"turn": n, "history": history, "start": agent.start, "pos": agent.prev["pos"],
                           "ore_map": save.ore_map_to_json(env.ORE_MAP), "spawn": mon.first_pos,
-                          "deaths": agent.deaths, "inventory": inv1, "placed": agent.placed,
+                          "deaths": agent.deaths, "inventory": inv1,
                           "plan": opts["plan"], "plan_reached": opts["plan_reached"]}
                     agent.pending_save = dict(mcdir=mcdir, out=ep / "ckpt", step=step0 + agent.t, side=sv,
                                               before=save.level_mtime(mcdir))
