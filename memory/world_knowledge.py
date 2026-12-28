@@ -23,6 +23,18 @@ Supported).
   (experiment_started, experiment_finished, tested_lines, blocking).
 - a generalization (designer/abstract.py) is kept on the item it was drawn from, under "generalization", and is not
   shown to the agent; what its tests confirmed goes into the item's rule (generalization_result).
+
+12-28 (evening), three more keys of a rule, each absent unless the loop measured it (loop.stage_verdicts,
+loop.unnamed_fields, loop.separate_followup):
+- "stages": the verdict of the same experiment for each stage of the work (stage_verdicts): [{"stage", "verdict",
+  "with": [k, n], "without": [k, n], "why", "about"}], n the turns that reached the stage before, k those of them
+  that reached this one. A stage whose stage before was never reached is "Not tested", whatever the experiment's
+  own verdict says. The shared experiments file carries the same list with one signature per stage.
+- "also": fields of the turn rows that stood apart on the two sides though the hypothesis did not name them
+  ({"field", "with", "without", "named": false}); no part of the signature.
+- "separated": false with "together": what differed between the two sides at once ({"what": a field or "held",
+  "with", "without", "named"}): the experiment does not say which of them the result follows from. "separation":
+  what a follow-up that changed one of them alone showed (separation_result).
 """
 from __future__ import annotations
 
@@ -81,13 +93,15 @@ def _replace(path: Path, items) -> None:
 
 # ---------------------------------------------------------------- the rule as the program measured it
 def make_rule(action: str = "", objects=(), held=(), effect: str = "", conditions=(), other: str = "",
-              evidence: dict | None = None, command: str = "", thing: str = "") -> dict:
+              evidence: dict | None = None, command: str = "", thing: str = "", also=(), together=()) -> dict:
     """The rule of one experiment from what was measured; a part that was not measured stays empty. conditions:
     dicts {"field", "op" (">=" or "<="), "value", "with": [lo, hi] or None, "without": [lo, hi] or None}: the field
     as the turn rows report it, the bound, and the field's range at the turns of work on each side. objects: the
     kinds the game counted as worked on; thing: what the work was done on in the words of the reading of the frames,
     kept beside them (shown where no kind was counted; no part of the signature, its wording changes per reading).
-    command: what a helper command was given, for work done by one."""
+    command: what a helper command was given, for work done by one. also: fields that stood apart on the two sides
+    and that the hypothesis did not name ({"field", "with", "without"}). together: everything that differed between
+    the sides at once ({"what", "with", "without", "named"}); two or more of them make the rule "separated": false."""
     conds = []
     for c in conditions or []:
         if not c.get("field") or c.get("op") not in (">=", "<=") or not _num(c.get("value")):
@@ -102,7 +116,130 @@ def make_rule(action: str = "", objects=(), held=(), effect: str = "", condition
         rule["command"] = command
     if thing:
         rule["thing"] = str(thing).strip()
+    al = [{"field": str(a["field"]), "with": _pair(a.get("with")), "without": _pair(a.get("without")), "named": False}
+          for a in also or [] if a.get("field") and _pair(a.get("with")) and _pair(a.get("without"))]
+    if al:
+        rule["also"] = sorted(al, key=lambda a: a["field"])
+    tg = [dict(t) for t in together or [] if t.get("what")]
+    if len(tg) >= 2:
+        rule["separated"], rule["together"] = False, tg
     return rule
+
+
+# ---------------------------------------------------------------- one verdict per stage of the work
+NOT_TESTED = "Not tested"
+
+
+def stage_verdicts(names: list, with_: list, without: list | None = None, about: str | None = None,
+                   verdict: str | None = None, ratio: float = 2, min_turns: int = 2) -> list:
+    """One verdict per stage of the work from the turns of one experiment. names: the stages in order, the first
+    being "the work was done at all" (it is the count the next one is read against and gets no verdict of its own).
+    with_, without: per stage, the turns of work of that side that reached it. For a stage, n is the turns that
+    reached the stage before and k those of them that reached it:
+    - n = 0 with the set-up: Not tested (the stage before it was never reached; nothing was seen of this one);
+    - fewer than min_turns: Unclear;
+    - k = 0: Refuted (with the set-up, the stage before reached, it did not follow);
+    - k > 0: Supported when it followed at least `ratio` times as often as on the side without the set-up, per turn
+      that reached the stage before; Unclear when as often there, or when that side never reached the stage before.
+    about: the stage the experiment's hypothesis is about; it takes the experiment's own `verdict`, unless its stage
+    before was never reached."""
+    out = []
+    for i in range(1, len(names)):
+        n, k = with_[i - 1], with_[i]
+        n0, k0 = (without[i - 1], without[i]) if without else (0, 0)
+        before = f'the stage before it ("{names[i - 1]}")' if i > 1 else "the work itself"
+        if n == 0:
+            v, why = NOT_TESTED, (f"{before} was never reached with the set-up" if i > 1 else "no turn of work was done with the set-up")
+        elif n < min_turns:
+            v, why = "Unclear", f"only {n} turn{'s' if n != 1 else ''} with the set-up reached {before}"
+        elif k == 0:
+            v, why = "Refuted", ""
+        elif not n0:
+            v, why = "Unclear", f"the side without the set-up never reached {before}: nothing to compare with"
+        elif k * n0 >= ratio * k0 * n:
+            v, why = "Supported", ""
+        else:
+            v, why = "Unclear", "it follows as often without the set-up"
+        st = {"stage": names[i], "verdict": v, "with": [k, n], "without": [k0, n0] if without and n0 else None, "why": why,
+              "about": names[i] == about}
+        if st["about"] and verdict and v != NOT_TESTED and verdict != v:
+            st["verdict"], st["why"] = verdict, "the experiment's own verdict" + (f"; by the turns alone: {v}" + (f" ({why})" if why else ""))
+        out.append(st)
+    return out
+
+
+def stage_cell(st: dict, before: str = "", short: bool = False) -> str:
+    """One stage as text: "<stage>: <verdict> (k of n <turns that reached the stage before> with, k of n without)"; a
+    stage that was not tested says so and why. short: for the rule line."""
+    k, n = st.get("with") or [0, 0]
+    wo = st.get("without")
+    if st.get("verdict") == NOT_TESTED:
+        return f"{st['stage']}: " + ("not tested" if short else "STILL OPEN, not tested") + (f" ({st['why']})" if st.get("why") else "")
+    unit = "" if short else (f' turns that reached "{before}"' if before else " turns of work")
+    return (f"{st['stage']}: {st['verdict']} ({k} of {n}{unit} with" + (f", {wo[0]} of {wo[1]} without" if wo else "") + ")"
+            + (f" ({st['why']})" if st.get("why") and not short else ""))
+
+
+def stage_cells(stages: list, short: bool = False) -> list:
+    return [stage_cell(st, stages[i - 1]["stage"] if i else "", short) for i, st in enumerate(stages or [])]
+
+
+def condition_label(rule: dict | None, statement: str = "", chars: int = 160) -> str:
+    """What an experiment changed, in a few words: the rule's conditions and what was held, the fields that differed
+    unnamed, and its objects; for a rule without any of these the situation as text."""
+    r = rule or {}
+    parts = [f"{c['field']} {c['op']} {c['value']:g}" for c in r.get("conditions") or []]
+    if r.get("held"):
+        parts.append("held = " + " or ".join(r["held"]))
+    parts += [f"{a['field']} {_rng(a['with'])} (not named)" for a in r.get("also") or []]
+    label = " AND ".join(parts)
+    if r.get("other") and not r.get("conditions"):
+        label = (label + "; " if label else "") + str(r["other"])[:chars]
+    label = label or " ".join(str(statement).split())[:chars]
+    return label + (f" [on {', '.join(r['object'])}]" if r.get("object") else "")
+
+
+def stage_table(rows: list) -> str:
+    """For the proposal: per condition tested, what each stage of the work showed, and for a stage that could not be
+    seen which earlier stage stood in the way and under which conditions that one was reached. rows: [(label of the
+    condition, where it was tested, stages)]. "" when no row has stages."""
+    rows = [r for r in rows if r[2]]
+    if not rows:
+        return ""
+    reached = {}  # stage -> the conditions under which it was Supported
+    for label, _, stages in rows:
+        for st in stages:
+            if st.get("verdict") == "Supported":
+                reached.setdefault(st["stage"], []).append(label)
+    out = []
+    for label, where, stages in rows:
+        line = f"- {label} ({where}): " + " | ".join(stage_cells(stages))
+        for i, st in enumerate(stages):
+            if st.get("verdict") != NOT_TESTED or i == 0:
+                continue
+            block = next((b for b in stages[:i] if (b.get("with") or [0, 0])[0] == 0), stages[i - 1])
+            how = reached.get(block["stage"])
+            line += (f'\n  "{st["stage"]}" under this condition is not known: "{block["stage"]}" stood in the way. '
+                     + (f'That stage was reached with: {"; ".join(dict.fromkeys(how))}. An experiment that holds that together '
+                        f'with this condition can show "{st["stage"]}".' if how else
+                        f'No experiment has made that stage follow yet: what makes it follow is found first, and this '
+                        f'condition is then tested for "{st["stage"]}" together with it.'))
+        out.append(line)
+    return "\n".join(out)
+
+
+def _rng(p) -> str:
+    return f"{p[0]:g}" + (f" to {p[1]:g}" if p[1] != p[0] else "")
+
+
+def _side(t: dict, side: str) -> str:
+    v = t.get(side)
+    return (" or ".join(str(x) for x in v) if v and not _num(v[0]) else _rng(v)) if v else "?"
+
+
+def together_text(rule: dict) -> str:
+    """"held (a with, b without) and <field> (lo to hi with, lo to hi without)" for a rule that is not separated."""
+    return " and ".join(f"{t['what']} ({_side(t, 'with')} with, {_side(t, 'without')} without)" for t in rule.get("together") or [])
 
 
 def _num(x) -> bool:
@@ -186,12 +323,46 @@ def merge_rules(old: dict, new: dict) -> dict:
         out["evidence"] = ev
     if new.get("other") and new["other"] != out.get("other") and not out.get("other"):
         out["other"] = new["other"]
+    # 12-28: per stage the counts add up; the verdict stays where both measurements agree, a stage one of them did
+    # not test takes the other's, and two that disagree leave the stage Unclear
+    if old.get("stages") or new.get("stages"):
+        by, merged = {st["stage"]: st for st in new.get("stages") or []}, []
+        for st in out.get("stages") or []:
+            d = by.pop(st["stage"], None)
+            if d:
+                for side in ("with", "without"):
+                    if st.get(side) or d.get(side):
+                        a, b = st.get(side) or [0, 0], d.get(side) or [0, 0]
+                        st[side] = [a[0] + b[0], a[1] + b[1]]
+                if d["verdict"] != st["verdict"]:
+                    if NOT_TESTED in (st["verdict"], d["verdict"]):
+                        keep = d if st["verdict"] == NOT_TESTED else st
+                        st["verdict"], st["why"] = keep["verdict"], keep.get("why", "")
+                    else:
+                        st["verdict"], st["why"] = "Unclear", f"two measurements disagree ({st['verdict']}, {d['verdict']})"
+            merged.append(st)
+        out["stages"] = merged + list(by.values())
+    if old.get("also") or new.get("also"):
+        al = {a["field"]: dict(a) for a in old.get("also") or []}
+        for a in new.get("also") or []:
+            if a["field"] in al:
+                al[a["field"]]["with"], al[a["field"]]["without"] = _widen(al[a["field"]].get("with"), a.get("with")), _widen(al[a["field"]].get("without"), a.get("without"))
+            else:
+                al[a["field"]] = dict(a)
+        out["also"] = [al[f] for f in sorted(al)]
+    if new.get("separated") is False and "separated" not in old:
+        out["separated"], out["together"] = False, new.get("together") or []
+    if new.get("separation") or old.get("separation"):
+        out["separation"] = (old.get("separation") or []) + [x for x in new.get("separation") or [] if x not in (old.get("separation") or [])]
     return out
 
 
 def rule_line(rule: dict) -> str:
     """One line: IF <field op value> AND held = <item>: <action> <objects> -> <effect> (measured: k of n turns of work
-    with, k of n without; <field> lo to hi with, lo to hi without); not on: <objects>."""
+    with, k of n without; <field> lo to hi with, lo to hi without); not on: <objects>. Where the rule carries them
+    (12-28): "; also differed: <field> lo to hi with, lo to hi without" for a field that stood apart on the two sides
+    unnamed, "; NOT SEPARATED: ..." for things that changed together (and what a follow-up on one of them showed),
+    "; by stage: ..." for the verdict of each stage of the work."""
     conds = [f"{c['field']} {c['op']} {c['value']:g}" for c in rule.get("conditions") or []]
     if rule.get("held"):
         conds.append("held = " + " or ".join(rule["held"]))
@@ -211,7 +382,14 @@ def rule_line(rule: dict) -> str:
             m.append(f"{c['field']} {', '.join(parts)}")
     return ((f"IF {' AND '.join(conds)}: " if conds else "") + f"{work} -> {rule.get('effect') or 'the result'}"
             + (f" (measured: {'; '.join(m)})" if m else "")
-            + (f"; not on: {', '.join(rule['not_on'])}" if rule.get("not_on") else ""))
+            + (f"; not on: {', '.join(rule['not_on'])}" if rule.get("not_on") else "")
+            + ("; also differed: " + "; ".join(f"{a['field']} {_rng(a['with'])} with, {_rng(a['without'])} without" for a in rule["also"])
+               if rule.get("also") else "")
+            + (f"; NOT SEPARATED: {together_text(rule)} changed together, the result may follow from either"
+               if rule.get("separated") is False else "")
+            + ("; changed alone since: " + "; ".join(f"{x['changed']} -> {x['verdict']} ({x['by']})" for x in rule["separation"])
+               if rule.get("separation") else "")
+            + ("; by stage: " + "; ".join(stage_cells(rule["stages"], short=True)) if rule.get("stages") else ""))
 
 
 def other_text(situation: str, fields) -> str:
@@ -249,6 +427,26 @@ def generalization_result(path: Path, source: str, generalization: dict | None =
         r["not_on"] = [x for x in r.get("not_on") or [] if x not in r["object"]]
         if not r["not_on"]:
             r.pop("not_on")
+        _replace(path, items)
+    return it
+
+
+def separation_result(path: Path, source: str, changed: str, verdict: str, by: str) -> dict | None:
+    """Write onto the item that came from experiment `source` what the follow-up showed that changed one of the
+    things that had differed together (`changed`) alone: "separation": [{"changed", "verdict", "by"}]. A Supported
+    or Refuted follow-up separates the rule ("separated" becomes true; "together" stays as the record of what the
+    first experiment changed at once). Returns the item, or None when no item of that source carries a rule."""
+    path = Path(path)
+    with open(path.with_suffix(".lock"), "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        items = load(path) or []
+        it = next((k for k in reversed(items) if source in (k.get("sources") or [k.get("source")]) and k.get("rule")), None)
+        if it is None:
+            return None
+        r = it["rule"]
+        r["separation"] = (r.get("separation") or []) + [{"changed": str(changed), "verdict": str(verdict), "by": str(by)}]
+        if verdict in ("Supported", "Refuted"):
+            r["separated"] = True
         _replace(path, items)
     return it
 
@@ -296,11 +494,16 @@ def experiment_started(store: Path, loop: str, task: str, k: int, item: str, sta
 
 
 def experiment_finished(store: Path, loop: str, task: str, k: int, item: str, statement: str, rule: dict | None,
-                        verdict: str, measured: str, setup_held: bool = True) -> None:
+                        verdict: str, measured: str, setup_held: bool = True, stages: list | None = None) -> None:
     """The experiment's verdict, in place of its "in test" entry (the signature written at the start is kept).
-    setup_held False: the verdict says nothing about the condition (the set-up did not hold at the work)."""
+    setup_held False: the verdict says nothing about the condition (the set-up did not hold at the work).
+    stages (12-28): the verdict per stage of the work (stage_verdicts); each is written with a signature of its own,
+    the rule's with the stage as the effect (None where the rule has none)."""
+    sig = signature(rule) if rule else None
     _experiment_write(store, {"loop": loop, "task": task, "k": k, "item": item, "statement": statement, "rule": rule,
-                              "verdict": verdict, "measured": measured, "setup_held": bool(setup_held), "time": time.time()})
+                              "verdict": verdict, "measured": measured, "setup_held": bool(setup_held), "time": time.time(),
+                              "stages": [{**st, "signature": [sig[0], list(sig[1]), st["stage"].lower(), [list(x) for x in sig[3]]] if sig else None}
+                                         for st in stages] if stages else None})
 
 
 def current(entries: list, hours: float = 6, now: float | None = None) -> list:
@@ -311,20 +514,42 @@ def current(entries: list, hours: float = 6, now: float | None = None) -> list:
             and not (e.get("verdict") == IN_TEST and now - float(e.get("started") or e.get("time") or 0) > hours * 3600)]
 
 
-def tested_lines(entries: list, item: str, me: tuple, hours: float = 6, limit: int = 12, chars: int = 400) -> str:
-    """For the proposal: what the other episodes on this store tested or are testing for `item` (me: (loop, task) of
-    the asking loop, whose own experiments are in its record already), newest first."""
+def tested_rows(entries: list, item: str, me: tuple, hours: float = 6, limit: int = 12) -> list:
+    """The entries tested_lines shows, newest first."""
     rows = [e for e in current(entries, hours) if e.get("item") == item and (e.get("loop"), e.get("task")) != tuple(me)]
     rows.sort(key=lambda e: -float(e.get("time") or 0))
+    return rows[:limit]
+
+
+def table_rows(entries: list) -> list:
+    """stage_table rows of shared entries that carry a verdict per stage."""
+    return [(condition_label(e.get("rule"), e.get("statement", "")), f"{e.get('task')}, experiment {e.get('k')}", e["stages"])
+            for e in entries if e.get("stages")]
+
+
+def tested_lines(entries: list, item: str, me: tuple, hours: float = 6, limit: int = 12, chars: int = 400,
+                 table: bool = True) -> str:
+    """For the proposal: what the other episodes on this store tested or are testing for `item` (me: (loop, task) of
+    the asking loop, whose own experiments are in its record already), newest first. An entry that carries a verdict
+    per stage of the work (12-28) shows it under its verdict, the verdict line then names the stage it is about, and
+    the entries with stages are followed by one table of conditions against stages (stage_table; table False: the
+    caller shows one table over these and its own experiments)."""
+    rows = tested_rows(entries, item, me, hours, limit)
     out = []
-    for e in rows[:limit]:
+    for e in rows:
         r = e.get("rule") or {}
+        # the rule line here without its "by stage" part: the stages follow in full under the verdict
+        rl = rule_line({k: v for k, v in r.items() if k != "stages"}) if r.get("action") or r.get("conditions") else ""
+        about = next((st["stage"] for st in e.get("stages") or [] if st.get("about")), "")
         out.append("\n".join(
             [f"hypothesis ({e.get('task')}, experiment {e.get('k')}): {str(e.get('statement', ''))[:chars]}"]
-            + ([f"as a rule: {rule_line(r)}"] if r.get("action") or r.get("conditions") else [])
-            + [f"verdict: {e.get('verdict')}" + ("" if e.get("setup_held", True) or e.get("verdict") == IN_TEST else " (its set-up did not hold at the work: not tested)")]
+            + ([f"as a rule: {rl}"] if rl else [])
+            + [f"verdict: {e.get('verdict')}" + (f' (for the stage "{about}" only)' if about and len(e["stages"]) > 1 else "")
+               + ("" if e.get("setup_held", True) or e.get("verdict") == IN_TEST else " (its set-up did not hold at the work: not tested)")]
+            + ([f"by stage: " + " | ".join(stage_cells(e["stages"]))] if e.get("stages") else [])
             + ([f"measured: {str(e['measured'])[:chars]}"] if e.get("measured") else [])))
-    return "\n\n".join(out)
+    tb = stage_table(table_rows(rows)) if table else ""
+    return "\n\n".join(out + (["per condition tested in those episodes, what each stage of the work showed:\n" + tb] if tb else []))
 
 
 def blocking(entries: list, rule: dict, me: tuple, hours: float = 6) -> dict | None:
@@ -418,6 +643,14 @@ NOTE_RULES = ("\nA line that starts with IF is a rule as the program measured it
               "things the rule was tested on and did not hold for.")
 
 
+NOTE_MORE = ("\n\"also differed\" names a field of your state line that was different whenever the rule held, though the "
+             "rule's sentence did not name it: keep that field in the range given \"with\" as well. \"NOT SEPARATED\" "
+             "names things that changed together in the experiment: the result may need any one of them or all, so "
+             "bring about every one of them. \"by stage\" says what the same experiment showed for each stage of the "
+             "work, in order: a stage marked Refuted or not tested is not given by this rule, whatever the stages before "
+             "it show; what makes that stage follow is not known from this line.")
+
+
 NOTE_GIVEN = ("\n\nRules of this world, written by a person who knows the world. Each says what an action does "
               "in a situation, and what to do about it.\n{items}")
 
@@ -443,4 +676,5 @@ def prompt_text(items, reached: set | None = None) -> str:
             rows.append(f"- to {step or 'get the result'}: first {k.get('situation', '')}; then {k.get('action', '')}" if k.get("situation") and k.get("action")
                         else f"- {k['statement']}")
     rows += [f"- Generalized from the items above, not tested itself: {k['statement']}" for k in g]
-    return NOTE.format(items="\n".join(rows)) + (NOTE_RULES if any(k.get("rule") for k in s) else "") if s else ""
+    more = any(k.get("rule") and (k["rule"].get("stages") or k["rule"].get("also") or "separated" in k["rule"]) for k in s)
+    return NOTE.format(items="\n".join(rows)) + (NOTE_RULES if any(k.get("rule") for k in s) else "") + (NOTE_MORE if more else "") if s else ""

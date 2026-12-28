@@ -55,6 +55,11 @@ loop:  # the learning-from-failure loop (experiments/ours_loop.py)
   share_retries: 2             # a proposal that repeats another loop's experiment is asked again this many times; then it is run after all
   in_test_hours: 6             # an "in test" entry older than this is taken as left behind by a loop that ended without a verdict
   generalize_tests: 1          # 12-28: tests of a generalization that are run (those that change the object only, on a kind of thing the records show broken); 0: none run. Set to any number, the generalization is no longer an item shown to the agent: only what a test showed goes into the rule
+  stage_verdicts: true         # 12-28: every experiment is read once per stage of the work (the work is done; the thing gives way; the item comes in) from the turns it already has; a stage whose stage before was never reached is "not tested"; on the experiment, the rule, the shared file, and shown to the proposal as <stages>
+  stage_min_turns: 2           # fewer turns than this reached the stage before: the stage is Unclear, not Refuted or Supported
+  unnamed_fields: true         # 12-28: a recorded field that stood apart on the two sides goes into the rule also when the statement does not name it ("also differed"); two or more things that differed at once mark the rule as not separated
+  apart_min_share: 0.1         # an unnamed field stood apart when the gap between the sides is at least this share of the range the field took in the failed attempt
+  separate_followup: true      # 12-28: after a Supported experiment that is not separated, the program sets one more experiment: one of the things that changed together as with the set-up, the others as without it (counted in max_experiments)
 phase1:  # memory collection on the train tasks (experiments/phase1.py)
   seed_offsets: [0]            # every train task once per world (A, B, C); no budget cut while it runs, the memory
                                # is saved after every episode and the budget is cut afterwards

@@ -98,15 +98,26 @@ def change_text(c) -> str:
 
 
 def record_lines(record: list) -> str:
+    """One block per experiment. 12-28: an experiment that carries a verdict per stage of the work ("stages",
+    memory/world_knowledge.py stage_verdicts) shows it under its verdict, and the verdict line names the stage it is
+    about: "verdict: Refuted" alone read as a verdict on the condition for the whole work."""
+    import world_knowledge as wk
+
+    def about(e):
+        st = next((x["stage"] for x in e.get("stages") or [] if x.get("about")), "")
+        return f' (for the stage "{st}" only)' if st and len(e["stages"]) > 1 else ""
     return "\n\n".join("\n".join([f"hypothesis: {e['statement']}", f"change: {change_text(e['change'])}",
                                   f"prediction: when {e['prediction']['when']}; what {e['prediction']['what']}",
-                                  f"verdict: {e['verdict']}", f"observed: {e['observed']}"]) for e in record)
+                                  f"verdict: {e['verdict']}{about(e)}"]
+                                 + (["by stage: " + " | ".join(wk.stage_cells(e["stages"]))] if e.get("stages") else [])
+                                 + [f"observed: {e['observed']}"]) for e in record)
 
 
 def propose(task: str, commands: str, milestones: str, fp: dict, restart: str, log_text: str, knowledge: str,
             record: list, plan: str | None, events: list, vocab, gains: str = "", attempts: int = 3,
             untried_on: bool = True, common_sense: bool = False, differences: str = "",
-            other_side: bool = False, frames: list | None = None, tried: str = "", tested: str = "") -> dict | None:
+            other_side: bool = False, frames: list | None = None, tried: str = "", tested: str = "",
+            stages: str = "") -> dict | None:
     """{hypothesis {situation, action, result}, statement (the hypothesis sentence), change {start, do, stop}, plan,
     prediction {when, what}, differs_from}; `gains` the <gains> rows. An answer not as Output specifies is asked again,
     up to `attempts` calls; None if none is."""
@@ -120,6 +131,9 @@ def propose(task: str, commands: str, milestones: str, fp: dict, restart: str, l
     if tested:  # what the other episodes on the same store tested or are testing for this item (memory/world_knowledge.py tested_lines)
         user += "\n\n" + tagged(tested_in_other_episodes=tested)
         system += TESTED
+    if stages:  # per condition tested, here or in other episodes, the verdict for each stage of the work (world_knowledge.stage_table)
+        user += "\n\n" + tagged(stages=stages)
+        system += STAGES
     if differences:  # what the frames showed at the gains and not at the turns that fell short (designer/contrast.py)
         user += "\n\n" + tagged(differences=differences)
         system += DIFFERENCES + (OTHER_SIDE.format() if other_side else "")
@@ -402,7 +416,31 @@ TESTED = """
   - verdict Supported: it is in <knowledge> already. A hypothesis for this failure point builds on it, it does not
     repeat it.
   - verdict Unclear or Not reached, or marked "not tested": the candidate is still open; "measured" says why the
-    experiment did not decide it, and a new experiment on it avoids that."""
+    experiment did not decide it, and a new experiment on it avoids that.
+  A block may carry a line "by stage": the same experiment read once for every stage of the work. Its verdict then
+  holds for the one stage named beside it, and the other stages are read from that line (see <stages>).
+  A rule line may end with "also differed: <field> <range> with, <range> without": that field was different on the
+  two sides though the hypothesis did not name it; and with "NOT SEPARATED: ... changed together": the result may
+  follow from any one of the things named or from all of them. Such a rule is not yet a statement about one of
+  them: a hypothesis that changes one alone, the others kept as on the side without the set-up, is a candidate."""
+
+
+STAGES = """
+
+- <stages>: the work for the item goes through stages in order (the work is done on the thing; then what the records
+  show of the thing; last, the item comes in), and a later stage can only be seen once the one before it was reached.
+  Each experiment was read once per stage from its own turns of work. One line per condition tested, in <record> or
+  in another episode of this world, with a cell per stage: the verdict and "k of n" (n: the turns that reached the
+  stage before, k: those of them that reached this one), with the set-up and without it.
+  - A verdict holds for its stage alone. A condition Refuted for one stage is not refuted for the stages after it,
+    and a condition Supported for one stage does not give the stages after it.
+  - A cell "STILL OPEN, not tested" is a candidate that no experiment has decided: under that condition the stage
+    before was never reached, so nothing was seen of this one. The line under it says which stage stood in the way
+    and under which conditions that stage was reached. The hypothesis for it holds those conditions together with
+    this one, so that the stage before is reached and this stage shows; when no condition is known to reach the
+    stage before, the hypothesis is about that stage first.
+  - The result of the hypothesis is the stage it is about, in the words of its cell. A condition is not proposed
+    again for a stage whose cell is Supported or Refuted; it may be proposed for a stage whose cell is open."""
 
 
 UNTRIED = """

@@ -123,6 +123,22 @@ class Domain:
         """For a turn with asks_for: the thing in the world its command does the work on, in words; "" if unknown."""
         return ""
 
+    def work_stages(self, item: str, turn: dict | None = None) -> list:
+        """12-28: the stages a piece of work for `item` goes through, in order, as names (the first: the work was
+        done at all; the last: the item came in), for the kind of work of `turn` (the work the hand does when None).
+        [] where the domain names none: an experiment then has one verdict, as before."""
+        return []
+
+    def turn_stages(self, ep: Path, item: str) -> dict | None:
+        """{turn: the names of work_stages the turn reached}, for every turn of the episode that did work; None where
+        the episode's records do not show every stage."""
+        return None
+
+    def describes_held(self, field: str) -> bool:
+        """The field of the turn rows is a property of the kind of thing held, the same for every piece of that kind:
+        it differs whenever what is held differs and is no difference of its own."""
+        return False
+
     def task_target(self, task: str) -> tuple | None:
         """(item, count) the task's success check asks for, from the environment's task spec; None: not known."""
         return None

@@ -119,15 +119,60 @@ def read_work(dom, sides: dict, ref_kinds=None) -> dict:
     return out
 
 
+def stage_counts(dom, sides: dict, item: str) -> tuple | None:
+    """(the stages of the work in order, {side: per stage, the turns of work of that side that reached it}) for the
+    turns of work of an experiment (sides as for read_work), read from the records by the domain (Domain.work_stages,
+    Domain.turn_stages): no rollout is played for it. The first stage is the work itself: every turn given counts.
+    A turn reached a stage when it reached every stage before it too. None where the domain names no stages, an
+    episode's records do not show them, or no turn of work was given."""
+    if not hasattr(dom, "turn_stages") or not hasattr(dom, "work_stages"):
+        return None
+    per = {}
+    for side, eps in (sides or {}).items():
+        rows = []
+        for ep, turns, _ in eps:
+            ep = Path(ep)
+            if not turns or not (ep / "vlm" / "turns.jsonl").exists():
+                continue
+            got = dom.turn_stages(ep, item)
+            if got is None:
+                return None
+            ts = {t["turn"]: t for t in dom.turns(ep)}
+            rows += [(ts[n], got.get(n) or []) for n in sorted(set(turns)) if n in ts]
+        per[side] = rows
+    base = per.get("with") or per.get("without")
+    if not base:
+        return None
+    names = list(Counter(tuple(dom.work_stages(item, t)) for t, _ in base).most_common(1)[0][0])  # of the kind of work most turns did
+    if len(names) < 2:
+        return None
+    counts = {}
+    for side, rows in per.items():
+        c = [len(rows)] + [0] * (len(names) - 1)
+        for _, g in rows:
+            for i in range(1, len(names)):
+                if names[i] not in g:
+                    break
+                c[i] += 1
+        counts[side] = c
+    return names, counts
+
+
 def measured_rule(dom, hyp: dict, sides: dict, effect: str, frame: dict | None = None, ref_kinds=None,
-                  bounds: list | None = None) -> dict:
+                  bounds: list | None = None, spans: dict | None = None) -> dict:
     """The rule of one experiment (memory/world_knowledge.py make_rule) from its turns of work, with no judge:
     action, object and held from the rows of the side with the set-up (read_work; `frame`, the same read from the
     failed turns, where that side has none); a condition for each bound given (`bounds`: [{"field", "op", "value"}],
     a condition the program compared by number), for the field the program read at each turn of work (hyp["reads"],
     its bound), and for each other recorded field that the statement names and that stood apart on the two sides
     (the bound is then the end of the "with" range towards the other side); each with the field's range on both
-    sides. Evidence: turns of work with the result out of all turns of work, per side."""
+    sides. Evidence: turns of work with the result out of all turns of work, per side.
+    loop.unnamed_fields (12-28): a recorded field that stood apart on the two sides and that the statement does not
+    name goes into the rule as well, under "also" and not among the conditions (it is no part of the signature);
+    and when more than one thing differed between the sides (fields apart, named or not, and what was held) the
+    rule says so ("separated": false, "together"). spans: {field: (lo, hi)} the field took in the records of the
+    failed attempt; a field counts as apart when the gap between the sides is at least loop.apart_min_share of the
+    range it was ever seen in (one block of height between two rollouts is not a difference of the set-up)."""
     frame = frame or {}
     got = read_work(dom, sides, ref_kinds)
     w, o = got.get("with") or {}, got.get("without") or {}
@@ -156,6 +201,34 @@ def measured_rule(dom, hyp: dict, sides: dict, effect: str, frame: dict | None =
             conds.append({"field": f, "op": "<=", "value": wv[f][1], "with": wv[f], "without": ov_[f]})
         elif wv[f][0] > ov_[f][1]:
             conds.append({"field": f, "op": ">=", "value": wv[f][0], "with": wv[f], "without": ov_[f]})
+    # 12-28 (s113 o1_stone_08 e3): "hand wooden_pickaxe: attack coal_ore -> gives way" was Supported 6 of 20 against
+    # 3 of 24 and stored with no condition; the turns with the set-up held a pickaxe at hand_damage 9 to 11, those
+    # without it one at 51 to 52. The statement named the kind of tool and not its wear, the loop above adds only
+    # fields the statement names, and the rule read as "this kind of tool does it". What stood apart is written
+    # down whether named or not, and two things that changed at once are marked as not separated.
+    also, together = [], []
+    if L.get("unnamed_fields") and w.get("n") and o.get("n"):
+        share = float(L.get("apart_min_share", 0.1))
+        hw, ho = set(w.get("held") or []), set(o.get("held") or [])
+        held_apart = bool(hw and ho and not hw & ho)
+        fixed = getattr(dom, "describes_held", lambda f: False)
+        for f in sorted(set(wv) & set(ov_) - {c["field"] for c in conds}):
+            a, b = wv[f], ov_[f]
+            gap = a[0] - b[1] if a[0] > b[1] else b[0] - a[1] if b[0] > a[1] else 0
+            sp = (spans or {}).get(f)
+            width = (max(sp[1], a[1], b[1]) - min(sp[0], a[0], b[0])) if sp else 0
+            if gap <= 0 or (width and gap < share * width) or fixed(f):  # a property of the kind held is the difference in "held" itself
+                continue
+            also.append({"field": f, "with": a, "without": b})
+        text = str(hyp.get("statement", "")).lower().replace("_", " ")
+        if held_apart:
+            together.append({"what": "held", "with": sorted(hw), "without": sorted(ho),
+                             "named": any(h.lower().replace("_", " ") in text for h in hw)})
+        for c in conds:
+            a, b = c.get("with"), c.get("without")
+            if a and b and (a[0] > b[1] or b[0] > a[1]):
+                together.append({"what": c["field"], "with": a, "without": b, "named": True})
+        together += [{"what": a["field"], "with": a["with"], "without": a["without"], "named": False} for a in also]
     top = lambda c: c.most_common(1)[0][0] if c else ""  # noqa: E731
     action = top(w.get("actions")) or top(o.get("actions")) or frame.get("action", "")
     ev = {"unit": "turns of work"}
@@ -167,7 +240,8 @@ def measured_rule(dom, hyp: dict, sides: dict, effect: str, frame: dict | None =
                         held=list(w.get("held") or []) or frame.get("held") or [], effect=effect, conditions=conds,
                         other=wk.other_text((hyp.get("hypothesis") or {}).get("situation", ""), [c["field"] for c in conds]),
                         evidence=ev if len(ev) > 1 else None, thing=frame.get("thing", ""),
-                        command=top(w.get("commands")) if w.get("commands") and 2 * sum(w["commands"].values()) >= w["n"] else "")
+                        command=top(w.get("commands")) if w.get("commands") and 2 * sum(w["commands"].values()) >= w["n"] else "",
+                        also=also, together=together)
 
 
 class Loop:
@@ -1125,6 +1199,8 @@ class Loop:
         frame = self.work_frame(fp)
         rk = getattr(self, "ref_kinds", None)
         first = lambda g: [(y[0] if isinstance(y, (list, tuple)) else y) for y in g or []]  # noqa: E731
+        sp = self.field_spans() if L.get("unnamed_fields") else None
+        self.sides_read = kept = {}  # {item or "": the sides the rule was read from}, for the verdict per stage (stage_counts)
         if fe:
             out = {}
             op = ">=" if fe["side"] == "below" else "<="
@@ -1137,12 +1213,13 @@ class Loop:
                     sides["with"].append((r["episode"], [n for n, x in G + S if past(x)], [n for n, x in G if past(x)]))
                     sides["without"].append((r["episode"], [n for n, x in G + S if not past(x)], [n for n, x in G if not past(x)]))
                 h = {**hyp, "reads": None, "hypothesis": {**hyp["hypothesis"], "situation": v.get("situation", "")}}
+                kept[it] = sides
                 out[it] = measured_rule(self.dom, h, sides, f"gain {it}", {**frame, "held": fe.get("held")}, rk,
-                                        [{"field": fe["field"], "op": op, "value": b}])
+                                        [{"field": fe["field"], "op": op, "value": b}], spans=sp)
             return out
         if stage:
-            sides = {"with": counted.get("set-up") or [], "without": counted.get("other") or []}
-            return {"": measured_rule(self.dom, hyp, sides, STAGE_EFFECT, frame, rk)}
+            sides = kept[""] = {"with": counted.get("set-up") or [], "without": counted.get("other") or []}
+            return {"": measured_rule(self.dom, hyp, sides, STAGE_EFFECT, frame, rk, spans=sp)}
         effect = " ".join(str(hyp["hypothesis"].get("result", "")).split())
         if ov:
             sides = {"with": [], "without": []}
@@ -1154,10 +1231,98 @@ class Loop:
                 sides["without"].append((r["episode"], hit + first(x.get("work_turns_without")), hit))
             if ov.get("other_from_failed_episode") and base is not None:
                 sides["without"].append((base[0], list(ov["other_from_failed_episode"]), []))
-            return {"": measured_rule(self.dom, hyp, sides, effect, frame, rk)}
-        sides = {"with": [(r["episode"], [r["occurrence"]["turn"]], [r["occurrence"]["turn"]] if r["occurrence"].get("result_followed") else [])
-                          for r in rollouts if r.get("occurrence")]}
-        return {"": measured_rule(self.dom, hyp, sides, effect, frame, rk)}
+            kept[""] = sides
+            return {"": measured_rule(self.dom, hyp, sides, effect, frame, rk, spans=sp)}
+        sides = kept[""] = {"with": [(r["episode"], [r["occurrence"]["turn"]], [r["occurrence"]["turn"]] if r["occurrence"].get("result_followed") else [])
+                                     for r in rollouts if r.get("occurrence")]}
+        return {"": measured_rule(self.dom, hyp, sides, effect, frame, rk, spans=sp)}
+
+    def field_spans(self) -> dict:
+        """{field: (lowest, highest)} every numeric field of the turn rows took over the episodes of the timeline; read
+        once per timeline."""
+        key = json.dumps([q["episode"] for q in self.st["timeline"]])
+        if getattr(self, "_spans", (None, None))[0] != key:
+            sp = {}
+            for q in self.st["timeline"]:
+                if not (Path(q["episode"]) / "vlm" / "turns.jsonl").exists():
+                    continue
+                for v in self.dom.row_values(Path(q["episode"])).values():
+                    for f, x in v.items():
+                        if isinstance(x, (int, float)) and not isinstance(x, bool):
+                            lo, hi = sp.get(f, (x, x))
+                            sp[f] = (min(lo, x), max(hi, x))
+            self._spans = (key, sp)
+        return self._spans[1]
+
+    def experiment_stages(self, hyp: dict, rules: dict, stage: bool, verdict: str) -> list:
+        """loop.stage_verdicts: one verdict per stage of the work (memory/world_knowledge.py stage_verdicts) from the
+        turns the experiment's rule was read from (experiment_rules keeps them). The stage the hypothesis is about
+        is STAGE_EFFECT for an experiment on that stage, else the last one (the item comes in)."""
+        item = hyp["milestone"][0]
+        key = "" if "" in rules else item if item in rules else next(iter(rules), "")
+        got = stage_counts(self.dom, (getattr(self, "sides_read", None) or {}).get(key), item)
+        if not got:
+            return []
+        names, c = got
+        about = STAGE_EFFECT if stage and STAGE_EFFECT in names else names[-1]
+        return wk.stage_verdicts(names, c.get("with") or [0] * len(names), c.get("without") if (c.get("without") or [0])[0] else None,
+                                 about, verdict, L.get("stage_rate_ratio", 2), int(L.get("stage_min_turns", 2)))
+
+    def stage_rows(self, fp: dict) -> list:
+        """world_knowledge.stage_table rows of this attempt's own experiments at the failure point."""
+        return [(wk.condition_label(e.get("rule"), e.get("statement", "")), f"this episode, experiment {e['k']}", e["stages"])
+                for e in self.st["experiments"] if e["failure_point"]["milestone"] == fp["milestone"] and e.get("stages")]
+
+    def separation_test(self, fp: dict, e: dict, rule: dict) -> dict | None:
+        """loop.separate_followup: the hypothesis that follows a Supported experiment whose two sides differed in more
+        than one thing (rule["together"]): one of those things as it was with the set-up, every other one as it was
+        without it, against the same other side. The one changed alone is the first the statement did not name (it
+        came along with the set-up unnoticed); when every one was named, the first field. It is written from the
+        experiment's own other side (where everything is as without the set-up) with that one thing added; None when
+        the experiment has no other side to write it from."""
+        tg = rule.get("together") or []
+        base = e.get("other_side")
+        if len(tg) < 2 or not isinstance(base, dict) or not isinstance(base.get("change"), dict):
+            return None
+        # 12-28: only when the hypothesis itself named no recorded field. Where it named one (light), the fields that
+        # came along (height, sky) usually cannot be set apart from it at the save, and a follow-up would spend three
+        # to six rollouts on "not tested"; the rule is then only marked as not separated. Where it named none (a kind
+        # of tool) and a recorded field stood apart (its wear), that field alone is the test worth its rollouts.
+        if any(c.get("named", True) for c in rule.get("conditions") or []):
+            return None
+        x = next((t for t in tg if not t.get("named")), None) or next((t for t in tg if t["what"] != "held"), tg[0])
+        rest = [t for t in tg if t is not x]
+        say = lambda t, side: f"{t['what']} {'= ' if t['what'] == 'held' else ''}{wk._side(t, side)}"  # noqa: E731
+        sit = (f"{say(x, 'with')} (as with the set-up of experiment {e['k']}) and " + ", ".join(say(t, "without") for t in rest)
+               + " (as without it)")
+        res, act = e["hypothesis"]["result"], e["hypothesis"]["action"]
+        h = json.loads(json.dumps({f: e[f] for f in ("other_side", "way_kind", "ground") if f in e}))
+        h["change"] = json.loads(json.dumps(base["change"]))
+        h["plan"] = base.get("plan") or e.get("plan", "")
+        h["hypothesis"] = {"situation": sit, "action": act, "result": res}
+        h["statement"] = f"In a situation with {sit}, doing {act} leads to {res}."
+        h["change"]["do"] = str(h["change"].get("do", "")).rstrip() + (
+            f"\nThis experiment changes one thing alone. In experiment {e['k']} these differed between the two sides at "
+            f"once: {wk.together_text(rule)}. Here only {x['what']} is as it was with that set-up: before the work, bring "
+            f"about {say(x, 'with')}" + ("" if x["what"] == "held" else " (the state line shows it)")
+            + f". Everything else stays as the lines above have it: {', '.join(say(t, 'without') for t in rest)}. "
+              f"Do the work only once both hold.")
+        h["prediction"] = {"when": f"the first time the agent does the work with {say(x, 'with')} and {', '.join(say(t, 'without') for t in rest)}",
+                           "what": res}
+        # the field the program reads at each turn of work: the one changed alone at its values with the set-up; when
+        # what is held is the one changed, the first other field at its values without it (it must not have moved)
+        rd = x if x["what"] != "held" else next((t for t in rest if t["what"] != "held"), None)
+        if rd:
+            mine, theirs = (rd["with"], rd["without"]) if rd is x else (rd["without"], rd["with"])
+            low = mine[1] < theirs[0]
+            h["reads"] = [rd["what"], "at_most" if low else "at_least", float(mine[1] if low else mine[0])]
+            if rd is x:
+                h["fail_range"] = [rd["what"], theirs[0], theirs[1], ((rule.get("evidence") or {}).get("without") or [0, 0])[1]]
+        h.update(start_step=None, milestone=list(e["milestone"]), checkpoint=[fp["checkpoint"], fp["checkpoint_step"]],
+                 differs_from=f"experiment {e['k']}, with one of the things that changed together there changed alone",
+                 separation_test={"of": f"{self.task}_{self.seed}/e{e['k']}", "changed": x["what"], "to": say(x, "with"),
+                                  "kept": [say(t, "without") for t in rest]})
+        return h
 
     # ---------------------------------------------------------------- a generalization is tested before it is kept
     def generalization_tests(self, fp: dict, e: dict, gen: dict, rule: dict, fixed_commands: bool) -> tuple[list, list]:
@@ -1232,13 +1397,21 @@ class Loop:
 
     def _propose(self, fp, state, log_text, gains_txt, diff_txt, two):
         # loop.share_experiments: what the other episodes on this store tested or are testing for this item
-        tested = wk.tested_lines(wk.experiments(self.store), fp["milestone"][0], self.me, L.get("in_test_hours", 6)) if L.get("share_experiments") else ""
+        tested = wk.tested_lines(wk.experiments(self.store), fp["milestone"][0], self.me, L.get("in_test_hours", 6),
+                                 table=not L.get("stage_verdicts")) if L.get("share_experiments") else ""
+        # loop.stage_verdicts (12-28): one table over this attempt's experiments and the other episodes': per condition
+        # tested, what each stage of the work showed and which stage is still open
+        stages = ""
+        if L.get("stage_verdicts"):
+            others = wk.table_rows(wk.tested_rows(wk.experiments(self.store), fp["milestone"][0], self.me, L.get("in_test_hours", 6))) if L.get("share_experiments") else []
+            stages = wk.stage_table(self.stage_rows(fp) + others)
         return hypothesis.propose(self.instruction, self.dom.commands(), self.milestone_lines(), fp, state,
                                   log_text, wk.lines(self.knowledge()),
                                   fp["record"], self.dom.plan(self.src), self.events, self.dom.vocabulary, gains_txt,
                                   untried_on=L.get("untried", False),
                                   common_sense=L.get("common_sense", False), differences=diff_txt, other_side=two,
-                                  frames=self.propose_frames(fp), tried=self.tried(fp), tested=tested)
+                                  frames=self.propose_frames(fp), tried=self.tried(fp), tested=tested,
+                                  **({"stages": stages} if stages else {}))
 
     def experiment(self, k: int, fp: dict) -> bool:
         """One hypothesis at fp (2.-5.); True when the task succeeded in one of its episodes."""
@@ -1261,7 +1434,8 @@ class Loop:
                 log(f"  kinds of block broken at the failed turns: {sorted(ks_)}")
         if fp.get("restart_default"):  # the last experiment started from an earlier save: back to the restart point
             fp["checkpoint"], fp["checkpoint_step"] = fp.pop("restart_default")
-        # a hypothesis the program set for this experiment (a test of a generalization, generalization_tests): no
+        # a hypothesis the program set for this experiment (a test of a generalization, generalization_tests; one of two
+        # things that changed together changed alone, separation_test): no
         # proposal is asked for; it starts from the save its source experiment started from, and the turns that
         # count as work are those on the kind of thing it names
         pend = fp.pop("pending", None)
@@ -2012,11 +2186,27 @@ class Loop:
             except Exception as ex:  # the reading of the rows must not lose a verdict
                 log(f"  rule not built: {ex}")
         rule = rules.get("") or rules.get(hyp["milestone"][0]) or next(iter(rules.values()), None)
-        gen_test = hyp.get("generalization_test")
+        # 12-28 loop.stage_verdicts (s113 o1_stone_08 e1): "with more light, attacking the ore makes it give way" was
+        # Refuted, 0 of 18 turns. That is a verdict on the stage "gives way"; whether a thing that gave way leaves its
+        # item in that light was not seen, since nothing gave way, and the record read as "light: Refuted". The same
+        # turns are read once more for every stage of the work (no rollout is added): a stage whose stage before was
+        # never reached with the set-up is not tested. The experiment's own verdict stays what it is.
+        stages = []
+        if L.get("stage_verdicts") and rules and hyp.get("milestone"):
+            try:
+                stages = self.experiment_stages(hyp, rules, stage, verdict)
+                if stages:
+                    log("  by stage: " + " | ".join(wk.stage_cells(stages)))
+                    if rule is not None:
+                        rule["stages"] = stages
+            except Exception as ex:  # the reading of the rows must not lose a verdict
+                log(f"  stages not read: {ex}")
+        gen_test, sep_test = hyp.get("generalization_test"), hyp.get("separation_test")
         e = {"k": k, "failure_point": {x: fp[x] for x in ("milestone", "held", "segment", "episode", "checkpoint_step")},
              **hyp, "rollouts": rollouts, "verdict": verdict, "frequency": [kk, n], "observed": observed,
              "continuation": None, "gains": gains_txt.count("\n== ") + bool(gains_txt),
-             "other_side_rollouts": other, "field_condition": fe, "by_item": by_item, "outcome": ov, "rule": rule}
+             "other_side_rollouts": other, "field_condition": fe, "by_item": by_item, "outcome": ov, "rule": rule,
+             **({"stages": stages} if stages else {})}
         if gen_test:
             # a test of a generalization is no candidate for this failure point: it does not count as a try, is not in
             # the point's record, and the third element keeps it out of every reading of "the experiments at this
@@ -2025,13 +2215,16 @@ class Loop:
         self.st["experiments"].append(e)
         if not gen_test:
             fp["record"].append({x: e[x] for x in ("statement", "change", "prediction", "verdict", "observed")})
+            if stages:  # shown under the experiment's verdict in <record> (designer/hypothesis.py record_lines)
+                fp["record"][-1]["stages"] = stages
             fp["tries"] += 1
         log(f"  e{k} {verdict} {kk}/{n}" + ("; task succeeded in a rollout" if success else ""))
         if L.get("share_experiments"):
             try:
                 wk.experiment_finished(self.store, *self.me, k, item, hyp["statement"], rule, verdict,
                                        ((ov or {}).get("observed") or observed)[:1200],
-                                       setup_held=not (ov or {}).get("untested") and "NOT TESTED" not in observed)
+                                       setup_held=not (ov or {}).get("untested") and "NOT TESTED" not in observed,
+                                       **({"stages": stages} if stages else {}))
                 self.open_experiment = None
             except Exception as ex:
                 log(f"  verdict not written to the shared file: {ex}")
@@ -2049,6 +2242,58 @@ class Loop:
         elif verdict in ("Supported", "Refuted"):
             wk.add(self.store, {"statement": hyp["statement"], **hyp["hypothesis"], "verdict": verdict, "k": kk, "n": n,
                                 "source": f"{self.task}_{self.seed}/e{k}", **({"rule": rule} if rule else {})})
+        if sep_test:  # its verdict goes onto the rule it separates (below, in the experiment that set it); no continuation from it
+            fp["differences_of"] = None
+            return False
+        # 12-28 loop.separate_followup (s113 o1_stone_08 e3): the Supported experiment changed the kind of tool and its
+        # wear at once, and what was stored named the kind. When the two sides of a Supported experiment differed in
+        # more than one thing, the next experiment at this failure point is set by the program: one of those things
+        # as with the set-up, the others as without it (separation_test). One per Supported verdict; it is an
+        # experiment like the others (stored, in the record, counted in loop.max_experiments), and what it showed is
+        # also written onto the rule it separates. It runs before the generalization and the continuation, from the
+        # same save, so that both go on with the rule as separated.
+        if verdict == "Supported" and L.get("separate_followup") and not fe and rule and rule.get("separated") is False:
+            src = f"{self.task}_{self.seed}/e{k}"
+            h_ = None
+            try:
+                h_ = self.separation_test(fp, e, rule)
+            except Exception as ex:
+                log(f"  follow-up on what changed together not written: {ex}")
+            if h_ and len(self.st["experiments"]) >= L["max_experiments"]:
+                log(f"  not separated ({wk.together_text(rule)}); no follow-up: loop.max_experiments reached")
+            elif h_:
+                log(f"  not separated: {wk.together_text(rule)}; follow-up changes {h_['separation_test']['changed']} alone")
+                keep_ = {x: json.loads(json.dumps(fp.get(x))) for x in ("checkpoint", "checkpoint_step", "restart_default")}
+                kinds_ = getattr(self, "ref_kinds", None)
+                fp["pending"] = h_
+                self.save()
+                n0_ = len(self.st["experiments"])
+                try:
+                    self.experiment(n0_ + 1, fp)
+                except Exception as ex:  # a failed follow-up must not lose the Supported experiment
+                    log(f"  follow-up failed: {ex}")
+                    fp.pop("pending", None)
+                g_ = self.st["experiments"][-1] if len(self.st["experiments"]) > n0_ else {}
+                v_ = g_.get("verdict") or "not run"
+                if g_ and ((g_.get("outcome") or {}).get("untested") or "NOT TESTED" in str(g_.get("observed"))):
+                    v_ = "not tested"
+                sep_ = {"changed": " with ".join([h_["separation_test"]["to"]] + h_["separation_test"]["kept"]), "verdict": v_,
+                        "by": f"{self.task}_{self.seed}/e{g_['k']}" if g_ else ""}
+                rule["separation"] = (rule.get("separation") or []) + [sep_]
+                if v_ in ("Supported", "Refuted"):
+                    rule["separated"] = True
+                try:
+                    if wk.separation_result(self.store, src, sep_["changed"], v_, sep_["by"]) is None:
+                        log("  no stored item with a measured rule for it: the follow-up's verdict stays in loop.json only")
+                except Exception as ex:
+                    log(f"  follow-up's verdict not written to the store: {ex}")
+                log(f"  {sep_['changed']} alone: {v_}")
+                for f_, val_ in keep_.items():  # the save the Supported experiment started from, for its continuation
+                    if val_ is None:
+                        fp.pop(f_, None)
+                    else:
+                        fp[f_] = val_
+                self.ref_kinds = kinds_
         if verdict == "Supported" and L.get("generalize"):  # one rule over a property of the objects, from all items judged so far
             gen = abstract.generalize(wk.lines([x for x in self.knowledge() if x.get("verdict") != "Generalized"]),
                                       self.events, failures=log_text[-L.get("generalize_failure_chars", 12000):])

@@ -156,6 +156,37 @@ class Minecraft(Domain):
         """Items the turn added to the inventory: {item: n}."""
         return episode_log._gains(turn)
 
+    # 12-28 (s113, dark_wear): "with more light, attacking coal ore makes the block give way" was Refuted 0 of 18
+    # turns, and the proposals after it read light as settled for the whole work, though whether a broken block leaves
+    # its item in that light was never seen: no block broke. Work the hand does has three stages the records already
+    # show per turn: attack was held (worked), the game counted a broken block (broke), the item came in (turn_gains).
+    # A helper command (craft, smelt) has two: it ran, the item came in.
+    WORK_DONE, GIVES_WAY = "the work is done on the thing", "the thing worked on gives way"
+
+    def work_stages(self, item, turn=None):
+        hand = turn is None or turn["cmd"].get("type") in ("keys", "steve")
+        return [self.WORK_DONE] + ([self.GIVES_WAY] if hand else []) + [f"gain {item}"]
+
+    def turn_stages(self, ep, item):
+        """{turn: stages reached}. A turn in which the item came in counts as one in which the block gave way: the
+        item is picked up a moment after the break, now and then in the turn after it. None for an episode without
+        the game's count of broken blocks (whether a block broke is then not in the records)."""
+        brk = self.broke(ep)
+        if brk is None:
+            return None
+        out = {}
+        for t in self.turns(Path(ep)):
+            if not self.worked(t):
+                continue
+            names = self.work_stages(item, t)
+            got = item in self.turn_gains(t)
+            out[t["turn"]] = [s for s in names if s == self.WORK_DONE or (s == self.GIVES_WAY and (got or brk.get(t["turn"], 0) > 0))
+                              or (s == names[-1] and got)]
+        return out
+
+    def describes_held(self, field):
+        return field == "hand_maxDamage"  # the durability a new piece of the held kind has: 59 for every wooden pickaxe
+
     def worked(self, turn):
         """The turn worked on the world, not only moved or looked: a helper command (craft, smelt, ...), or a keys or
         STEVE-1 turn that held attack at least half of the time."""
