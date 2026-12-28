@@ -209,6 +209,19 @@ RULES = {  # id: (rule entries, checks, hand-written sentences)
         {"kind": "helper", "typ": "smelt", "item": "charcoal", "fuel": "oak_planks", "give": {"furnace": 1, "oak_log": 1, "oak_planks": 4, "wooden_pickaxe{Damage:50}": 1}, "expect": {"charcoal": 1, "furnace": 0}}],
         ["A tool digs slower the more worn it is. A pickaxe that has mined many blocks (a wooden one after about 15, a stone one after about 35, an iron one after about 70) is several times slower, and a block attacked for the usual time does not break. "
          "When mining stops giving blocks although the pickaxe is the right kind, craft a new pickaxe and mine with the new one; carry sticks and material for spare pickaxes."]),
+    # 12-28 (user: "마모도를 더 빨리 닿게 했어야하나"): with WEAR3 and a morning start the stone tasks end before the rule
+    # is met (ten finished stone episodes used 1 to 25 of a wooden pickaxe's 59; the limit is 18; one above it), so
+    # no easy task fails on it and nothing is learned there. Twice the pace: one tenth speed after 0.15 of the
+    # durability (wooden 9 blocks, stone 20, iron 38); 4 of those ten episodes pass 9.
+    "WEAR6": (lambda: [wear_k(6)], [
+        {"kind": "mine", "state": "day-open", "block": "stone", "tool": "wooden_pickaxe", "expect": {"cobblestone": 1}},
+        {"kind": "mine", "state": "day-open", "block": "stone", "tool": "wooden_pickaxe", "tool_damage": 2, "expect": {"cobblestone": 1}},
+        {"kind": "mine", "state": "day-open", "block": "stone", "tool": "wooden_pickaxe", "tool_damage": 12, "expect": {"cobblestone": 0}},
+        {"kind": "mine", "state": "day-open", "block": "stone", "tool": "stone_pickaxe", "tool_damage": 25, "expect": {"cobblestone": 0}},
+        {"kind": "mine", "state": "day-open", "block": "stone", "tool": "stone_pickaxe", "tool_damage": 4, "expect": {"cobblestone": 1}},
+        {"kind": "helper", "typ": "smelt", "item": "charcoal", "fuel": "oak_planks", "give": {"furnace": 1, "oak_log": 1, "oak_planks": 4, "wooden_pickaxe{Damage:50}": 1}, "expect": {"charcoal": 1, "furnace": 0}}],
+        ["A tool digs slower the more worn it is. A pickaxe that has mined some blocks (a wooden one after about 8, a stone one after about 18, an iron one after about 35) is several times slower, and a block attacked for the usual time does not break. "
+         "When mining stops giving blocks although the pickaxe is the right kind, craft a new pickaxe and mine with the new one; carry sticks and material for spare pickaxes."]),
     "RAIN": (lambda: [copy.deepcopy(RAIN)], [
         {"kind": "mine", "state": "day-open", "block": "stone", "tool": "wooden_pickaxe", "expect": {"cobblestone": 1}},
         {"kind": "mine", "state": "day-open-rain", "settle": 150, "block": "stone", "tool": "wooden_pickaxe", "expect": {"cobblestone": 0}},
@@ -267,6 +280,7 @@ ENVS = {  # name: (rule parts, one line on what the combination is for)
     # 12-24: the three rules that passed the three checks (not told by a command's failure text, not passed by chance, solvable to diamond when known)
     "tool_wear_flame": (["FLINT", "WEAR3", "FLAME"], "logs need a tool (wood) -> tool wear (stone) -> a flame by the furnace (iron)"),
     "dark_wear": (["DIM", "WEAR3", "FUEL"], "light at the mined block (stone) -> tool wear (stone) -> fuel in the furnace (iron)"),
+    "dark_wear6": (["DIM", "WEAR6", "FUEL"], "as dark_wear with the wear at twice the pace, so that the stone tasks meet it"),
     "hard_rock": (["CAVE", "WEAR3", "OPEN"], "two rules on the mining step (prop, wear); the block above the furnace"),
     "wet_season": (["RAIN", "BURN", "FLAME", "DARK"], "weather on two steps (digging, torches); flame; light"),
     "deep_mine": (["CAVE", "DARK", "BURN", "DEEP", "FUEL"], "prop and light on the mining step; depth; fuel"),
