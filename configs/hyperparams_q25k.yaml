@@ -1,0 +1,84 @@
+# 12-24: hyperparams_q22d.yaml (candidates when nothing can be compared, object turns, set-up check) with 9 experiments and 4 tries per failure point
+# 12-19 learning on the easy levels of the 67 tasks in the custom worlds: the 12-17 pilot loop settings, one seed (world A).
+# tries_per_failure_point 2. Used with MM_HYPERPARAMS=configs/hyperparams_pilot.yaml.
+# Hyperparameters of the method and the agent: the only place to change them (hyperparams.py reads this file).
+loop:  # the learning-from-failure loop (experiments/ours_loop.py)
+  rollouts: 3                  # rollouts per hypothesis from the same restart point, taken as independent trials
+  window_steps: 6000           # steps after the restart point a rollout plays to show the occurrence
+  save_every: 200              # world saves in every loop episode (the restart points)
+  stall_steps: 3000            # a continuation stops after this many steps without a new milestone
+  max_experiments: 14          # hypotheses tested per attempt
+  tries_per_failure_point: 10  # hypotheses without support at one failure point of one timeline; then the attempt ends
+  parallel_rollouts: 3         # rollouts of one hypothesis played at the same time (each on its own port, the same GPU)
+  gain_rows: 30                # <gains>: gains of the failure point's item shown to the Designer, in all
+  gains_per_episode: 10        # <gains>: at most this many from one earlier episode
+  gain_context_turns: 30       # <gains>: turn rows shown before each gain, back to at most the previous gain
+  observe_frames: true         # each turn's start and end frames described by a vision model, shown in rows as "seen: ..."
+  observe_batch: 6             # turns per observe call
+  contrast_frames: true         # 12-19: frames of gain turns against frames of the turns that fell short -> <differences> for propose and check (designer/contrast.py)
+  check_hypothesis: true       # a check call after propose: turns that met the situation and action without the result revise it
+  untried: true                # with no gain to contrast, propose must bring about a held item the failed attempt never used (problem 27)
+  common_sense: false          # with no gain and a refutation, propose may name a condition the log never shows, from general knowledge
+  support_min_k: 2             # Supported: the result followed in at least this many rollouts with an occurrence
+  support_min_frac: 0.5        # and in at least this share of them; fewer: Unclear, kept in the record, not in World Knowledge
+  other_side: true             # 12-20: after a Supported first side, rollouts of the same action where the condition taken from <differences> does not hold; Supported only if the result stays away there
+  outcome_by_code: true        # 12-21: a condition that is no reported number: set-up + work against the same work without the set-up, each side read from the turns (gain of the result item)
+  changeable: true             # 12-21: an item never gained: what the agent could make different, read from the turns that fell short alone (designer/contrast.py changeable)
+  changeable_max: 10
+  stop_after_worked_turns: 8   # 12-26: a rollout ends after this many turns of work without the item from the occurrence on (work no command names)
+  stop_after_failed_work: 2    # 12-25: a rollout ends once the command that names the item failed twice from the occurrence on
+  retest_max: 1                # 12-25: a set-up that was not reached is tried once more, not twice (s36b: 50 minutes on one candidate)
+  earlier_restarts: 12          # 12-25: the proposal may start its experiment from one of the 5 latest earlier saves with a different set of held things
+  together: false              # 12-26: the table of what was done (tried + the experiments' rollouts) replaces the program-set together and open-pair steps
+  open_pair: false
+  from_success: true           # 12-26 (user): if the work ever gave the item in a rollout, the next experiment starts from that success and takes one thing away; otherwise it changes the failure
+  from_success_max: 3
+  look_back: true              # 12-27 (user): the save before the gain and the save before the failed work are opened again, the agent only looks around, the two looks are compared (designer/lookback.py)
+  look_steps: 240
+  setup_plan: true            # 12-26: the ways to bring the condition about are planned in a call of their own, in a fixed order of kinds (designer/setup_plan.py)
+  propose_frames: 24           # 12-24 (user): frames of the failure segment go to the proposal itself; 24 turns, the failed work with both frames
+  object_turns: true             # 12-22: which turns worked on a source of the item, read by the Designer (judge.acted_on): candidates, the restart point and the verdict use only those
+  skip_unreached: true           # 12-22: no experiment when no turn of the failed episode worked on a source of the item
+  continue_after_success: true   # 12-22: a rollout that finishes the task does not end the loop unless its experiment was Supported
+  setup_check: true              # 12-22: a rollout counts only through the turns of work at which the set-up still held (judge.setup_held)
+  other_from_failed_episode: true  # 12-22: when no other-side rollout got to the thing, the failed episode's own turns of work on it without the set-up are the other side (recorded as such)
+  object_frames: true            # 12-22: what a turn worked on is read from its frames (judge.acted_on_frames), not from the agent's thought
+  crash_as_no_result: true       # 12-22: a rollout that crashes three times counts as one without the result
+  restart_at_failed_work: true   # 12-21 23:40: rollouts start at the last save before the first failed command that names the item
+  other_gain_rows: 8           # <gains> when the failure point's item was never gained: gains of the item the difference was seen on, in all
+  other_gains_per_episode: 2   # at most this many from one episode
+  other_gain_context_turns: 6  # turn rows shown before each
+  generalize: true             # after a Supported verdict: one rule over a property of the objects, verdict Generalized, shown to the agent marked untested
+  generalize_failure_chars: 12000  # the generalize step also gets the end of the failed timeline's log, this many characters
+  structured_rules: true       # 12-28: every stored item also carries its rule as the program measured it (action, object, held, effect, conditions with bound and ranges); shown as one IF line; items with the same signature are merged
+  share_experiments: true      # 12-28: every experiment of every loop on the store goes to wk_<store>.experiments.json from its start ("in test") to its verdict; the proposal is shown the other episodes' and a repeat of one in test or Refuted is not run
+  share_retries: 2             # a proposal that repeats another loop's experiment is asked again this many times; then it is run after all
+  in_test_hours: 6             # an "in test" entry older than this is taken as left behind by a loop that ended without a verdict
+  generalize_tests: 1          # 12-28: tests of a generalization that are run (those that change the object only, on a kind of thing the records show broken); 0: none run. Set to any number, the generalization is no longer an item shown to the agent: only what a test showed goes into the rule
+  candidate_kinds: items_actions   # ablation row (12-28): the kinds of condition are fixed to items and actions
+  stage_verdicts: true         # 12-28: every experiment is read once per stage of the work (the work is done; the thing gives way; the item comes in) from the turns it already has; a stage whose stage before was never reached is "not tested"; on the experiment, the rule, the shared file, and shown to the proposal as <stages>
+  stage_min_turns: 2           # fewer turns than this reached the stage before: the stage is Unclear, not Refuted or Supported
+  unnamed_fields: true         # 12-28: a recorded field that stood apart on the two sides goes into the rule also when the statement does not name it ("also differed"); two or more things that differed at once mark the rule as not separated
+  apart_min_share: 0.1         # an unnamed field stood apart when the gap between the sides is at least this share of the range the field took in the failed attempt
+  separate_followup: true      # 12-28: after a Supported experiment that is not separated, the program sets one more experiment: one of the things that changed together as with the set-up, the others as without it (counted in max_experiments)
+phase1:  # memory collection on the train tasks (experiments/phase1.py)
+  seed_offsets: [0]            # every train task once per world (A, B, C); no budget cut while it runs, the memory
+                               # is saved after every episode and the budget is cut afterwards
+executor:  # the agent (domains/minecraft/agent/)
+  knowledge_by_subgoal: true   # 12-25: the agent is shown the world knowledge of the steps its plan still has ahead, not every item every turn
+  history_turns: 20            # earlier commands shown each turn
+  max_tokens: 500              # the agent's answer per turn
+  plan_max_tokens: 800         # the initial plan (--plan)
+  stall_turns: 30              # turns in a row that ran <= 1 step and changed nothing -> the episode stops
+  min_steps_per_call: 5        # VLM calls <= horizon / this
+world:  # the nolava world (domains/minecraft/world/nolava.py)
+  nolava_every: 10             # steps between lava fills
+  nolava_radius: 12            # half size of the filled box
+optimus1_memory:  # Optimus-1's HDKG + AMEP on the Baseline agent (memory/optimus1_memory.py)
+  buffer_frames: 16            # AMEP image buffer per experience (paper App. E.1.1)
+  frame_px: [320, 180]         # stored and shown frame size
+  frames_shown: 2              # frames shown per retrieved case: the first and the last (the release's before/now pair)
+  reflect_every_steps: 1200    # periodic check: cases shown and a CONTINUE window closed (the release's 1 game minute)
+  cases_per_verdict: 1         # retrieved cases per verdict (COMPLETE, CONTINUE, REPLAN)
+  min_subgoal_similarity: 0.5  # a case is retrieved only if its sub-goal is at least this similar (difflib ratio)
+  tool_share: 0.5              # HDKG: a tool is shown for a gathered item if it was in the inventory in this share of gathers

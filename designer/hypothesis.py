@@ -82,6 +82,21 @@ Answer with JSON only:
  "prediction": {{"when": "...", "what": "..."}}, "differs_from": "..."}}"""
 
 
+# 12-28 ablation (the claim of the paper: in the unknown part of the world the kind of the condition is not known in
+# advance, so the agent has to choose what to suspect). Here the kinds are fixed in advance, as in the methods that
+# test by acting: the items the agent has (ADAM: an item is taken away and the step is done again) and the kind of
+# action with the items it is given (XENON: another of its action kinds, another set of required items). Everything
+# else of the method stays: the return to the save, the two sides, the verdict.
+FIXED_KINDS = """
+
+One more rule for this run, above every other: the condition of your hypothesis may be of two kinds only.
+(a) What the agent has: an item being in its hand or inventory or not, or another item in its place.
+(b) How the step is done: another kind of action or command for the same step, or other items given to that command.
+A condition of any other kind is not allowed: nothing about the place or the surroundings, nothing about the time,
+and no number of the state line (only what the hand holds and what the inventory holds may be named). When the
+observations point to a condition of another kind, do not write it; choose the best candidate of kinds (a) and (b)."""
+
+
 def propose_system(vocab, plan: bool) -> str:
     return HEAD.format(domain=vocab.name) + ("\n" + PLAN_INPUT if plan else "") + WORK.format()
 
@@ -117,7 +132,7 @@ def propose(task: str, commands: str, milestones: str, fp: dict, restart: str, l
             record: list, plan: str | None, events: list, vocab, gains: str = "", attempts: int = 3,
             untried_on: bool = True, common_sense: bool = False, differences: str = "",
             other_side: bool = False, frames: list | None = None, tried: str = "", tested: str = "",
-            stages: str = "") -> dict | None:
+            stages: str = "", fixed_kinds: bool = False) -> dict | None:
     """{hypothesis {situation, action, result}, statement (the hypothesis sentence), change {start, do, stop}, plan,
     prediction {when, what}, differs_from}; `gains` the <gains> rows. An answer not as Output specifies is asked again,
     up to `attempts` calls; None if none is."""
@@ -144,6 +159,8 @@ def propose(task: str, commands: str, milestones: str, fp: dict, restart: str, l
         system += UNTRIED
     if common_sense and refuted and not gains.strip():  # the log's own words ran out: general knowledge may name the cause
         system += COMMON_SENSE
+    if fixed_kinds:  # loop.candidate_kinds == "items_actions" (12-28): the ablation row, see FIXED_KINDS
+        system += FIXED_KINDS
     if frames:  # 12-24 (user): the frames the agent saw in the failure segment, not only what earlier steps wrote of them
         from observe import _img
         system += FRAMES
