@@ -270,7 +270,10 @@ class Minecraft(Domain):
     def save_seen(self, ep, seen):
         f = Path(ep) / "vlm" / episode_log.SEEN
         old = episode_log.seen_of(Path(ep))
-        f.write_text(json.dumps({**{str(k): v for k, v in old.items()}, **{str(k): v for k, v in seen.items()}}, indent=1))
+        try:
+            f.write_text(json.dumps({**{str(k): v for k, v in old.items()}, **{str(k): v for k, v in seen.items()}}, indent=1))
+        except FileNotFoundError:  # 12-28: another loop on the same store was starting this episode again; it is read again later
+            pass
 
     def seen(self, ep):
         return episode_log.seen_of(Path(ep))
