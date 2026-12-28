@@ -35,7 +35,28 @@ class Minecraft(Domain):
         return json.loads((Path(ep) / "result.json").read_text())
 
     def turns(self, ep, until=None):
-        return episode_log.turns_of(Path(ep), until)
+        ts = episode_log.turns_of(Path(ep), until)
+        # 12-28 s119: a broken block's item lies on the ground until the agent touches it, mostly one turn later
+        # ("stone broke in T52, nothing; cobblestone in T53"). Read per turn, the break counted as work that gave
+        # nothing and the gain as a turn that broke nothing: a clean experiment (light 10 to 15: the item in 2 of 3
+        # rollouts; 0 to 5: in none) was read "the same work first gave nothing with the set-up holding" and stayed
+        # Unclear. Where the game counts the broken blocks, the items of a turn of hand work that broke nothing belong
+        # to the earliest turn of hand work up to three turns before it that broke something and got nothing (turn_gains).
+        try:
+            env = episode_log._env(Path(ep))
+        except Exception:
+            env = {}
+        if "blocks_mined" in env:
+            hand = lambda t: (t.get("cmd") or {}).get("type") in ("keys", "steve")  # noqa: E731
+            brk = {t["turn"]: episode_log._mined(env, t["t0"], t["t1"]) for t in ts}
+            for i, g in enumerate(ts):
+                if not hand(g) or brk.get(g["turn"], 0) > 0 or not episode_log._gains(g):
+                    continue
+                for b in ts[max(0, i - 3):i]:  # the earliest such turn: the item that lay longest is met first
+                    if hand(b) and brk.get(b["turn"], 0) > 0 and not episode_log._gains(b) and "gains_late" not in b:
+                        b["gains_late"], g["gains_moved"] = episode_log._gains(g), b["turn"]
+                        break
+        return ts
 
     def commands(self):
         return P.command_list()
@@ -150,7 +171,12 @@ class Minecraft(Domain):
                 "craft": "the crafting table that the craft command puts down in front of the agent"}.get(turn["cmd"].get("type"), "")
 
     def turn_gains(self, turn):
-        """Items the turn added to the inventory: {item: n}."""
+        """Items the turn's work brought in: {item: n}. The items a broken block left, taken up a turn later, count
+        for the turn that broke it (see turns)."""
+        if "gains_late" in turn:
+            return dict(turn["gains_late"])
+        if "gains_moved" in turn:
+            return {}
         return episode_log._gains(turn)
 
     # 12-28 (s113, dark_wear): "with more light, attacking coal ore makes the block give way" was Refuted 0 of 18
