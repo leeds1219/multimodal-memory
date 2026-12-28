@@ -1077,6 +1077,12 @@ class Loop:
                 if from_ is not None:
                     w_ = [t for t in self.dom.turns(ep) if t["turn"] >= from_ and self.dom.worked(t)
                           and t["cmd"].get("type") in ("keys", "steve") and not [x for x in self.dom.turn_gains(t) if x != it_]]
+                    # 12-28 s119: turns that worked on something else on the way (dirt, sand) were counted too, the
+                    # rollout ended with 0 to 3 turns on the thing, and the verdict was read from those (Refuted from
+                    # 2 turns). loop.stop_on_thing_turns: only turns that worked on the thing count towards the end.
+                    if L.get("stop_on_thing_turns") and L.get("object_turns") and len(w_) >= L.get("stage_turns", 8) + 1:
+                        obj_s = self.object_turns(ep, it_)
+                        w_ = [t for t in w_ if t["turn"] in obj_s]
                     if len(w_) >= L.get("stage_turns", 8) + 1:  # one more, so the last counted turn is complete
                         return {"stopped": f"{len(w_)} turns of work on the thing are in", **(occ or {})}
             if occ and hyp.get("milestone") and not occ["result_followed"]:
@@ -1097,6 +1103,9 @@ class Loop:
                 if k_:
                     worked = [t for t in self.dom.turns(ep) if t["turn"] >= occ["turn"] and self.dom.worked(t)
                               and item_ not in self.dom.turn_gains(t)]
+                    if L.get("stop_on_thing_turns") and L.get("object_turns") and len(worked) >= k_:
+                        obj_s = self.object_turns(ep, item_)  # as above: the turns on the thing only
+                        worked = [t for t in worked if t["turn"] in obj_s]
                     if len(worked) >= k_:
                         return {"stopped": f"{len(worked)} turns of work from the occurrence on without {item_}", **occ}
                 return None

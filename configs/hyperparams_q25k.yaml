@@ -59,7 +59,9 @@ loop:  # the learning-from-failure loop (experiments/ours_loop.py)
   generalize_tests: 1          # 12-28: tests of a generalization that are run (those that change the object only, on a kind of thing the records show broken); 0: none run. Set to any number, the generalization is no longer an item shown to the agent: only what a test showed goes into the rule
   candidate_kinds: items_actions   # ablation row (12-28): the kinds of condition are fixed to items and actions
   stage_verdicts: true         # 12-28: every experiment is read once per stage of the work (the work is done; the thing gives way; the item comes in) from the turns it already has; a stage whose stage before was never reached is "not tested"; on the experiment, the rule, the shared file, and shown to the proposal as <stages>
-  stage_min_turns: 2           # fewer turns than this reached the stage before: the stage is Unclear, not Refuted or Supported
+  stage_min_turns: 5           # 12-28 s119: was 2 (a stage was Refuted from 2 turns of work); fewer turns than this reached the stage before: Unclear
+  setup_work_turns: 5          # 12-28 s119: was 1; a rollout without the item counts against the hypothesis only with this many turns of work on the thing while the set-up held (a gain counts from one turn)
+  stop_on_thing_turns: true    # 12-28 s119: a rollout ends by its turns of work on the thing, not by turns that worked on anything
   unnamed_fields: true         # 12-28: a recorded field that stood apart on the two sides goes into the rule also when the statement does not name it ("also differed"); two or more things that differed at once mark the rule as not separated
   apart_min_share: 0.1         # an unnamed field stood apart when the gap between the sides is at least this share of the range the field took in the failed attempt
   separate_followup: true      # 12-28: after a Supported experiment that is not separated, the program sets one more experiment: one of the things that changed together as with the set-up, the others as without it (counted in max_experiments)
