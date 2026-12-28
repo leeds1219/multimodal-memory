@@ -16,7 +16,11 @@ Write:
 2. properties: for each, the properties it has that could make the result follow (what it does, what it gives
    off, what it changes around it), several per object.
 3. rule: one sentence: <the result, stated for the whole kind of object it was seen on, not the one item> follows
-   when <a property, not a named object> holds <where>. Pick the property that the Supported and Refuted items
+   when <a property, not a named object> holds <where>. The kind is the widest one the lines give no counter-example
+   for (every thing that is worked on in the same way to give its item), with the tested thing named as the example
+   in brackets; a rule that still names only the tested thing and its item is not a generalization. Leave out what
+   the tested situation happened to have and no line measured (where it was, the time of day): the rule keeps the
+   measured condition alone, so that it can be brought about in another place by another means. Pick the property that the Supported and Refuted items
    together support best; say which items support it. When <failures> is given, the rule must also explain it:
    a property that held in a failure turn where the action was done and the result did not follow cannot be
    what the result depends on. The rule widens the condition, not the work: what a Supported line says the work was

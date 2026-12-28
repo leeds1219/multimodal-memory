@@ -2398,6 +2398,14 @@ class Loop:
                     [], [f"{str(t.get('change', '')).strip()} (the experiment has no measured rule)" for t in gen.get("tests") or [] if isinstance(t, dict)])
                 if wk.generalization_result(self.store, src, gen, untested=left_g) is None:
                     log("  no stored item with a measured rule for it: the generalization stays in loop.json only")
+                if L.get("generalize_show") and rule and rule.get("conditions"):
+                    # 12-28 (user): what the agent carries to the next task goes through the generalization. The
+                    # measured rule alone names the one thing and the tested place ("stone", "under the open sky"),
+                    # and the agent that had it never made the condition anywhere else. The generalization of a rule
+                    # with a measured condition is shown, marked as not tested itself; one drawn from a rule without
+                    # a measured condition is not (nothing measured stands behind it).
+                    wk.set_generalized(self.store, gen, src)
+                    log(f"  generalization shown to the agent, marked untested: {gen['rule'][:160]}")
                 keep_ = {x: json.loads(json.dumps(fp.get(x))) for x in ("checkpoint", "checkpoint_step", "restart_default")}
                 kinds_ = getattr(self, "ref_kinds", None)
                 for h_ in run_g:

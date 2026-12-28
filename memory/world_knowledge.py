@@ -640,7 +640,10 @@ def _rule_row(k: dict) -> str:
 NOTE_RULES = ("\nA line that starts with IF is a rule as the program measured it: IF <conditions>: <work> <thing worked "
               "on> -> <result>. Do that work on that thing only while every condition before the colon holds: a "
               "condition on a field is read from your state line, \"held\" is what is in your hand. \"not on\" names "
-              "things the rule was tested on and did not hold for.")
+              "things the rule was tested on and did not hold for. A condition is not tied to the place it was "
+              "measured at: where it does not hold and the work has to be done there, bringing it about is a step of "
+              "its own before the work. Think of what changes that field (something you carry, can craft or can "
+              "place there), do it, and read the field again before the work.")
 
 
 NOTE_MORE = ("\n\"also differed\" names a field of your state line that was different whenever the rule held, though the "
@@ -671,7 +674,11 @@ def prompt_text(items, reached: set | None = None) -> str:
             continue
         for k in d["confirmed"]:
             if k.get("rule"):
-                rows.append(f"- {rule_line(k['rule'])}" + (f". Also part of the tested situation: {k['rule']['other']}" if k["rule"].get("other") else ""))
+                # 12-28 (user): the words of the tested situation that the program did not measure ("under the open
+                # sky by day") are not shown to the agent. With them the agent took the rule as "go back to the open
+                # surface" and never made light underground (iron train, seed 2: 0 torches in 4 episodes). The agent
+                # is given what was measured: the conditions, the work, the thing, the effect.
+                rows.append(f"- {rule_line(k['rule'])}")
                 continue
             rows.append(f"- to {step or 'get the result'}: first {k.get('situation', '')}; then {k.get('action', '')}" if k.get("situation") and k.get("action")
                         else f"- {k['statement']}")
