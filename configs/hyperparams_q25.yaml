@@ -43,6 +43,7 @@ loop:  # the learning-from-failure loop (experiments/ours_loop.py)
   setup_check: true              # 12-22: a rollout counts only through the turns of work at which the set-up still held (judge.setup_held)
   other_from_failed_episode: true  # 12-22: when no other-side rollout got to the thing, the failed episode's own turns of work on it without the set-up are the other side (recorded as such)
   object_frames_max: 0           # 12-28: 0 = every turn of work is looked at from its frames (was: the latest 80)
+  fell_short_turns: 0            # 12-28: 0 = at which stage the work fell short is read from every failed turn of work (was: the latest 8)
   object_frames: true            # 12-22: what a turn worked on is read from its frames (judge.acted_on_frames), not from the agent's thought
   crash_as_no_result: true       # 12-22: a rollout that crashes three times counts as one without the result
   restart_at_failed_work: true   # 12-21 23:40: rollouts start at the last save before the first failed command that names the item

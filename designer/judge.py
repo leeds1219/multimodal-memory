@@ -217,7 +217,7 @@ def stage_frames(item: str, thing: str, turns: list, events: list, batch: int = 
     return out
 
 
-def acted_on_frames(item: str, turns: list, events: list, batch: int = 10) -> tuple[set, str, dict]:
+def acted_on_frames(item: str, turns: list, events: list, batch: int = 10, unread: set | None = None) -> tuple[set, str, dict]:
     """12-22: the agent's thought is no evidence of what a command worked on (a rollout that replays instructions
     writes "mining the coal ore" while digging granite). turns: [(turn number, row without the thought, start frame,
     end frame)] -> (turns whose work was on a thing that gives `item`, how it looks, {turn: what else it was on}),
@@ -250,6 +250,8 @@ def acted_on_frames(item: str, turns: list, events: list, batch: int = 10) -> tu
     for part, ans in zip(parts, answers):  # in the order of the turns, as before
         if isinstance(ans, Exception):
             events.append({"ev": "acted_on_frames_llm_error", "error": repr(ans)[:300]})
+            if unread is not None:  # 12-28: the caller reads these turns again, they were not looked at
+                unread.update(n for n, *_ in part)
             continue
         have = {n for n, *_ in part}
         ok |= {num(x) for x in ans.get("turns") or []} & have

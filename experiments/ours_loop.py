@@ -803,7 +803,11 @@ class Loop:
                     and t["cmd"].get("type") in ("keys", "steve")][-L.get("object_frames_max", 80):]
             new_ = [n for n in cand if n not in set(got["looked_at"])]
             if new_:
-                ok, thing, others = judge.acted_on_frames(item, [(n, rows.get(n, ""), *fr[n]) for n in new_], self.events)
+                unread_ = set()  # 12-28: turns of a call that failed stay to be read; they were kept as "not on the thing"
+                ok, thing, others = judge.acted_on_frames(item, [(n, rows.get(n, ""), *fr[n]) for n in new_], self.events, unread=unread_)
+                if unread_:
+                    log(f"  frames: {len(unread_)} turns of {ep.name} not read (call failed), read again at the next use")
+                    new_ = [n for n in new_ if n not in unread_]
                 got = {"item": item, "thing": thing or got["thing"], "turns": sorted(set(got["turns"]) | set(ok)),
                        "looked_at": sorted(set(got["looked_at"]) | set(new_)), "others": {**got["others"], **{str(a): b for a, b in others.items()}}}
                 f.write_text(json.dumps(got))
@@ -1550,7 +1554,9 @@ class Loop:
                 and fp["segment"][1] is not None:
             # the failed turns of the timeline's parts from the failure point's part on (after a continuation: the
             # parts played with the new knowledge), the latest loop.stage_turns of them
-            w_, got_, th_, left_ = [], {}, "", L.get("stage_turns", 8)
+            # 12-28 (user: the whole episode is read): loop.fell_short_turns 0 reads every failed turn of work, not the
+            # latest loop.stage_turns (seen: 8 of 175 failed turns decided at which stage the work fell short)
+            w_, got_, th_, left_ = [], {}, "", (L.get("fell_short_turns", L.get("stage_turns", 8)) or 10 ** 9)
             for q_ in reversed(self.st["timeline"][fp["part"]:]):
                 if left_ <= 0:
                     break
@@ -1570,7 +1576,7 @@ class Loop:
                 w_, left_ = wq_ + w_, left_ - len(wq_)
             fp["stage"] = {"there": sum(v == "there" for v in got_.values()), "gone": sum(v == "gone" for v in got_.values()),
                            "turns": len(w_), "thing": th_}
-            log(f"  where the work fell short, from the frames of {len(w_)} failed turns: the thing was still there in "
+            log(f"  where the work fell short, from {len(w_)} failed turns: the thing was still there in "
                 f"{fp['stage']['there']}, gone with nothing coming in in {fp['stage']['gone']}")
         st_ = fp.get("stage") or {}
         early = bool(st_.get("there", 0) >= 2 and st_["there"] > st_.get("gone", 0))
