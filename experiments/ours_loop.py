@@ -1125,7 +1125,14 @@ class Loop:
                 log(f"  the other side gave the set-up's own command at {moved_} gaining turns: those turns count with the set-up; "
                     f"its turns of the same command with other arguments are the other side ({sum(len(x['work_turns_without']) for x in orr)} turns, none gave {item})")
         b_gain = sum(1 for x in orr if x["gain_turns"])
-        b_work = sum(1 for x in orr if not x["gain_turns"] and len(x["work_turns_without"]) >= min(L.get("other_side_turns", 3), L.get("stop_after_failed_work") or 99))  # 12-25 s44: rollouts stop after stop_after_failed_work (2) failed works, so 3 could never be met: 3 of 3 with, 0 of 3 without read "Unclear"
+        # 12-29 (t_ours_a3 o1_iron_02 e1-e9): "smelt with coal" gave the ingot in 3 of 3 rollouts nine times and stayed
+        # Unclear, because the other side's evidence was one failed smelt with planks and three turns were asked for.
+        # Three turns are asked of work that goes on over turns (a block that has not given way yet). A helper command
+        # is done within its turn and names what it was given: one turn of the same command with another argument
+        # that gave nothing is a whole observation (commands whose own message says why they could not run are
+        # left out above).
+        need_ = 1 if (len(won_) == 1 and L.get("one_turn_for_commands", True)) else L.get("other_side_turns", 3)
+        b_work = sum(1 for x in orr if not x["gain_turns"] and len(x["work_turns_without"]) >= min(need_, L.get("stop_after_failed_work") or 99))  # 12-25 s44: rollouts stop after stop_after_failed_work (2) failed works, so 3 could never be met: 3 of 3 with, 0 of 3 without read "Unclear"
         turns = sum(len(x["work_turns_without"]) for x in orr)
         untested = check and a + a_none < mk
         why_lost, failed_types = "", []
@@ -1192,7 +1199,7 @@ class Loop:
             # as a test; it must not take a clean two-sided result away (it read "furnace not yet placed" off the
             # wording of the situation, twice today).
             verdict, by_sides, untested = "Supported", True, False
-        elif len(base_none) >= L.get("other_side_turns", 3):
+        elif len(base_none) >= need_:
             verdict = "Supported"
         elif a == 0 and a_none >= mk and (L.get("outcome_refutes") or L.get("object_turns")):
             # 12-21 22:05: off by default. The turns do not say what the work acted on: prop_mine's "a log placed,
