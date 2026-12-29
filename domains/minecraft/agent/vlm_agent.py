@@ -175,6 +175,29 @@ class VLMAgent(Controller):
         return cmd or {"type": "keys", "keys": [], "steps": 5}, d.get("thought", ""), txt
 
 
+def mined_counts(obs) -> dict:
+    """{kind of block: how many the player has broken so far}, the game's own count per kind (the observation nests
+    it by name space, then by block); {} where the observation does not hold it."""
+    from collections.abc import Mapping
+    import numpy as np
+
+    def kinds(x, pre=""):
+        out = {}
+        if isinstance(x, Mapping):
+            for k, v in x.items():
+                out.update(kinds(v, str(k)))
+        else:
+            try:
+                n = float(np.asarray(x).sum())
+            except (TypeError, ValueError):
+                n = 0.0
+            if n > 0:
+                out[pre] = n
+        return out
+    mb = obs.get("mine_block") if isinstance(obs, Mapping) else None
+    return kinds(mb) if mb is not None else {}
+
+
 def subgoal_of(raw: str):
     """MineEvolve: the "subgoal" field of the VLM's JSON answer (None if missing or unparsable)."""
     m = re.search(r"\{.*\}", raw or "", re.S)
@@ -272,6 +295,7 @@ def run_task(cfg, env, obs, instruction, mon, ep: Path, logger, target: str | No
                     break
                 n += 1
                 s0, t_start, inv0 = dict(agent.prev), agent.t, inv_counts(agent.obs)
+                mined0 = mined_counts(agent.obs)
                 w2_views = (list(agent.views), agent.last_view) if w2 is not None else None  # what this turn's ask shows
                 cmd, thought, raw = agent.ask(client, history, n)
                 if w2 is not None:  # predict before running; on a predicted failure ask again with the feedback
@@ -297,6 +321,14 @@ def run_task(cfg, env, obs, instruction, mon, ep: Path, logger, target: str | No
                 if opts["plan"]:
                     opts["plan_reached"] = planner.update(opts["plan"], opts["plan_reached"], inv1)
                 eff = agent.effect(s0, agent.prev, inv0, inv1, agent.rows[t_start:agent.t])
+                if HP["executor"].get("show_broken"):
+                    # 12-29: asked about a stored scene where six ore blocks had broken and left nothing, the agent's
+                    # model did not see it in 10 of 10 answers ("we walked past the ore"); with the game's own count
+                    # of what the turn broke on the line it saw it in 10 of 10. What a turn broke is an observation
+                    # of the agent's own action, like the inventory change.
+                    m1 = mined_counts(agent.obs)
+                    dm = {k: int(v - mined0.get(k, 0)) for k, v in m1.items() if v - mined0.get(k, 0) > 0}
+                    eff += f", blocks broken {json.dumps(dm, sort_keys=True) if dm else 'none'}"
                 history.append(f"{n}. {json.dumps(cmd)} -> {outcome}, {agent.t - t_start} steps; {eff}")
                 tf.write(json.dumps({"turn": n, "t0": step0 + t_start, "t1": step0 + agent.t, "cmd": cmd, "thought": thought,
                                      "outcome": outcome, "effect": eff, "raw": raw[:600],

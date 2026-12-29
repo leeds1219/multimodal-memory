@@ -72,6 +72,7 @@ phase1:  # memory collection on the train tasks (experiments/phase1.py)
 executor:  # the agent (domains/minecraft/agent/)
   knowledge_by_subgoal: true   # 12-25: the agent is shown the world knowledge of the steps its plan still has ahead, not every item every turn
   history_turns: 20            # earlier commands shown each turn
+  show_broken: true            # 12-29: each line of earlier commands also says which blocks the turn broke (the game's count)
   max_tokens: 500              # the agent's answer per turn
   plan_max_tokens: 800         # the initial plan (--plan)
   stall_turns: 30              # turns in a row that ran <= 1 step and changed nothing -> the episode stops
