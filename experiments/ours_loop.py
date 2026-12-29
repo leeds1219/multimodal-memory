@@ -2773,6 +2773,18 @@ class Loop:
                 self.hard = got
                 self.st["timeline"][0]["until"] = got[2]
                 self.save()
+        if (getattr(self, "hard", None) is None and L.get("review_failed") and not self.st["experiments"]
+                and len(self.st["timeline"]) == 1 and self.st["timeline"][0]["until"] is None and self.ensure_milestones()):
+            # 12-29 (user: the start is looking back at one's own record, not whether the episode reached its goal):
+            # an episode that failed is read the same way. o1_iron_02 lost 60 ore blocks and ended without the ingots;
+            # the failure point was "iron_ingot, none held" at the end of the episode and five hypotheses were about
+            # the smelt. The work that broke the source of a milestone and left nothing before its item came is the
+            # place to start: the episode is read up to that gain. What still fails after it stays for the next loop.
+            got = broke_then_gave(self.dom, self.src, L.get("hard_won_min_broke", 2), {i for i, _ in self.items()})
+            if got:
+                self.hard = got
+                self.st["timeline"][0]["until"] = got[2]
+                self.save()
         if getattr(self, "hard", None) == ():
             self.st["done"] = "no step that failed before it worked: nothing to learn from"
             self.save()
