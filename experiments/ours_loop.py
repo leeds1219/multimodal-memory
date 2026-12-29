@@ -186,6 +186,43 @@ def broke_then_gave(dom, ep, min_failed: int, only=None) -> tuple | None:
     return first[k]
 
 
+def _broke_rows(dom, ep):
+    bk = dom.broke_kinds(ep) if hasattr(dom, "broke_kinds") else None
+    if not bk:
+        return None
+    turns = [t for t in dom.turns(ep) if not dom.asks_for(t)]
+    return turns, [dom.turn_gains(t) for t in turns], [bk.get(t["turn"]) or {} for t in turns]
+
+
+def broke_split(dom, eps: list, item: str) -> dict:
+    """12-29: the agent's own record, for an item that comes from breaking something: {episode: {"kind", "gave":
+    [turn], "lost": [turn]}} - the turns of each episode that broke the kind that gives the item, parted by whether
+    the item came (in that turn or the one before or after it: see broke_then_gave). Which kind gives the item is
+    read over all the episodes together (in one episode a torch taken down in the turn the item came ties with the
+    ore). The order of the turns plays no part: work that gave the item first and nothing later is read like work
+    that gave nothing first (o1_iron_10 of dark_worn_ore2: 16 ore blocks left nothing after the pickaxe had worn,
+    and the gains the loop compared them with were turns that walked over an item lying on the ground)."""
+    rows = {str(e): r for e in eps for r in [_broke_rows(dom, e)] if r}
+    rng = lambda i, n: range(max(0, i - 1), min(n, i + 2))  # noqa: E731
+    both, came = Counter(), 0
+    for turns, G, B in rows.values():
+        for i in range(len(turns)):
+            if item in G[i]:
+                came += 1
+                for k in {k for x in rng(i, len(turns)) for k in B[x]}:
+                    both[k] += 1
+    kind = max(both, key=lambda k: both[k], default=None)
+    if kind is None or 2 * both[kind] < came:
+        return {}
+    out = {}
+    for e, (turns, G, B) in rows.items():
+        d = out[e] = {"kind": kind, "gave": [], "lost": []}
+        for i, t in enumerate(turns):
+            if kind in B[i] and t["cmd"].get("type") in ("keys", "steve"):
+                d["gave" if any(item in G[x] for x in rng(i, len(turns))) else "lost"].append(t["turn"])
+    return out
+
+
 def explained_by_rules(dom, parts: list, kinds: set, item: str, rules: list) -> tuple:
     """12-29: which failed turns a stored rule already accounts for. parts: [(episode, until)]; kinds: the kinds of
     thing broken at the failed turns; rules: the store's Supported items. A failed turn (broke one of the kinds, the
@@ -689,8 +726,13 @@ class Loop:
         gain, kinds, gvals, kind = [], set(), [], "item"
         eps = [(Path(q["episode"]), q["until"]) for q in self.st["timeline"]] + \
             [(e, None) for e in self.pool() if str(e) not in {q["episode"] for q in self.st["timeline"]}]
+        # 12-29: an item that comes from breaking something is compared over the turns that broke it, in the whole of
+        # each episode: those where the item came against those where nothing came (broke_split)
+        splits = broke_split(self.dom, [e for e, _ in eps], item) if L.get("contrast_by_broken") else {}
+        mine = splits.get(fp["episode"]) or {}
         for ep, until in eps:
-            gs = [num(g[-1]) for g in self.dom.gains(ep, item, until, 0)]
+            sp = splits.get(str(ep))
+            gs = sp["gave"] if sp and mine.get("lost") else [num(g[-1]) for g in self.dom.gains(ep, item, until, 0)]
             if not gs:
                 continue
             fr, rows, ts, vals = (self.dom.turn_frames(ep), self.dom.action_rows(ep),
@@ -707,6 +749,10 @@ class Loop:
             seg = [t for t in self.dom.turns(ep, p["until"]) if first <= t["turn"] <= last]
             worked = [t for t in seg if self.dom.worked(t)]  # not the turns that only moved or looked
             seg = worked if len(worked) >= 3 else seg
+            if mine.get("lost") and gvals:
+                lost_ = set(mine["lost"])
+                seg = [t for t in self.dom.turns(ep) if t["turn"] in lost_]
+                kinds = {t["cmd"].get("type") for t in seg}
             if not gvals:  # never gained: the segment against itself
                 kind = "any"
                 idle = [t for t in seg if not self.dom.turn_gains(t)]
@@ -749,7 +795,8 @@ class Loop:
             if gain:
                 short = [(f"S{i + 1}", rows.get(t["turn"], ""), *fr[t["turn"]]) for i, t in enumerate(
                     spread([t for t in seg if t["turn"] in fr], L.get("contrast_short_turns", 8)))]
-        by_rows = "\n".join(by_item) if kind == "any" else contrast.row_lines(gvals, svals)
+        by_rows = "\n".join(by_item) if kind == "any" else (
+            contrast.row_lines(gvals, svals) or (contrast.side_lines(gvals, svals, of=item) if mine.get("lost") else ""))
         d = contrast.differences(item, gain, short, self.events, kind)
         ch = []
         if kind == "any" and L.get("changeable") and first is not None:

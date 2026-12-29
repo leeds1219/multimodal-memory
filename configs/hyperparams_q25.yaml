@@ -61,6 +61,7 @@ loop:  # the learning-from-failure loop (experiments/ours_loop.py)
   hard_won_min: 1              # 12-29: in an episode that succeeded, one failed try of a step before it gave the item is read as a failure (smelt on planks: nothing; on coal: the ingot; the loop said 'nothing to learn from' with the default 2)
   hard_won_min_broke: 2        # 12-29: the same for work done by hand: turns that broke the source of a milestone and left nothing, before its item came
   hard_won_share: 0.3          # 12-29: and the kind left nothing in at least this share of the turns that broke it
+  contrast_by_broken: true     # 12-29: an item that comes from breaking is compared over the turns that broke its source, whole episodes, either order
   review_failed: true          # 12-29: an episode that failed is read the same way before its unreached milestone is looked for
   skip_explained: false        # 12-29: no experiment when a stored rule's condition did not hold at every failed turn. Off: the light the agent reads (where it stands) is not the light the rule reads (at the block), so a bound read from it accounts for nearly every failed turn, also those of another cause; the count is logged either way
   stage_verdicts: true         # 12-28: every experiment is read once per stage of the work (the work is done; the thing gives way; the item comes in) from the turns it already has; a stage whose stage before was never reached is "not tested"; on the experiment, the rule, the shared file, and shown to the proposal as <stages>
