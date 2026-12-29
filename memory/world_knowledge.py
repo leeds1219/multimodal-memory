@@ -662,7 +662,13 @@ NOTE_RULES = ("\nA line that starts with IF is a rule as the program measured it
               "several rules at once, and the lines above are only the ones found so far. When the work still fails "
               "although every known condition for it held at that turn (read them from the state line), the known "
               "rule is not wrong: something else is needed as well. Keep the known conditions as they are and look "
-              "for what else differed between the turns that worked and the turns that did not.")
+              "for what else differed between the turns that worked and the turns that did not. \"held\" in a rule "
+              "is what the hand held while the rule was measured; unless the line says it changed between the two "
+              "sides, it was the same on both and was not tested as a condition. Doing the same kind of work with "
+              "another thing in the hand does not put you outside the rule: apply the rule's other conditions there "
+              "as your first try. A bound on a field that describes the held thing itself was measured for that "
+              "thing only; with another thing in the hand keep that field as near to the values the result came at "
+              "as you can, and read from your own turns where the bound lies for it.")
 
 
 NOTE_MORE = ("\n\"also differed\" names a field of your state line that was different whenever the rule held, though the "
