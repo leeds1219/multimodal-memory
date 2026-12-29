@@ -2482,15 +2482,15 @@ class Loop:
                     # made: hand_damage <= 5; a torch at the feet: light >= 14) and the agent kept to it (a new pickaxe
                     # every few blocks). The agent's own record has turns that did the work and got the item at other
                     # values (fp["gain_range"]): the item came there, so the bound reaches to the end of those gains.
-                    # 12-29: a condition whose values with the set-up lie inside the values without it parted nothing
-                    # (the coal rule came with "light <= 13": light 9 with, 9 to 14 without). It is not part of the rule.
-                    in_ = lambda c: (isinstance(c.get("with"), list) and isinstance(c.get("without"), list) and len(c["with"]) == 2  # noqa: E731
-                                     and len(c["without"]) == 2 and None not in c["with"] + c["without"]
-                                     and c["without"][0] <= c["with"][0] and c["with"][1] <= c["without"][1])
-                    if r_.get("conditions"):
-                        drop_ = [c for c in r_["conditions"] if in_(c)]
+                    # 12-29: a condition the other side did not take away parted nothing (the coal rule came with
+                    # "light <= 13": the other side's gaining turns had the same light; the verdict's own text says so).
+                    # It is not part of the rule. (A first form of this, "the values with lie inside the values
+                    # without", also dropped the light from a rule whose other side had failed at light 14 for another
+                    # cause, and a rule with no condition was stored.)
+                    if "THE OTHER SIDE DID NOT TAKE IT AWAY" in str(ov.get("observed")) and hyp.get("reads") and r_.get("conditions"):
+                        drop_ = [c for c in r_["conditions"] if c.get("field") == hyp["reads"][0]]
                         if drop_:
-                            r_["conditions"] = [c for c in r_["conditions"] if not in_(c)]
+                            r_["conditions"] = [c for c in r_["conditions"] if c.get("field") != hyp["reads"][0]]
                             r_["not_parted"] = drop_
                     for c_ in r_.get("conditions") or []:
                         gr_ = (fp.get("gain_range") or {}).get(c_.get("field"))
