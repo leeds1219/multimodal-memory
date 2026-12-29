@@ -173,7 +173,7 @@ def row_lines(gain: list, short: list, min_gain: int = 2, min_short: int = 3, of
 
 
 def side_lines(gain: list, short: list, of: str, min_gain: int = 2, min_short: int = 10, share: float = 0.5,
-               scored: bool = False):
+               scored: bool = False, stray: float = 0.1):
     """Like row_lines for turns that fell short for more than one reason (an attack that met no block also brings
     nothing): a number field gives a line when no gain lies where at least `share` of the turns that fell short
     lie, below the lowest gain or above the highest. The line gives the counts, so the reader can weigh it.
@@ -188,5 +188,27 @@ def side_lines(gain: list, short: list, of: str, min_gain: int = 2, min_short: i
                 out.append((len(xs) / len(s), f"- {f}, over all {len(g)} gains of {of} and all {len(s)} turns that fell "
                             f"short: every gain at {min(g):g} to {max(g):g}; {len(xs)} of the turns that fell short lie "
                             f"{side} that, at {min(xs):g} to {max(xs):g}"))
+        # 12-29: over many episodes a few gains lie on the far side (an item taken up a turn late, a value read a turn
+        # off): 173 of 181 gains at light 10 and above, 8 below, and 143 of 189 turns that fell short below 10 gave
+        # no line at all, since "below the lowest gain" was light 1. When the field gave no line as above, the bound
+        # is the one that parts the two groups best with at most `stray` of the gains left on the far side; the line
+        # says how many gains those are.
+        if not any(x.startswith(f"- {f},") for _, x in out) and stray and len(g) >= 20:
+            best = None
+            for t in sorted(set(g)):
+                for side in ("below", "above"):
+                    gi = [x for x in g if (x >= t if side == "below" else x <= t)]
+                    xs = [x for x in s if (x < t if side == "below" else x > t)]
+                    if len(gi) >= (1 - stray) * len(g) and len(gi) < len(g) and len(xs) >= min_short and len(xs) >= share * len(s):
+                        sc = len(gi) / len(g) + len(xs) / len(s)
+                        if best is None or sc > best[0]:
+                            best = (sc, side, gi, xs)
+            if best:
+                _, side, gi, xs = best
+                far = [x for x in g if (x < min(gi) if side == "below" else x > max(gi))]
+                out.append((len(xs) / len(s), f"- {f}, over all {len(g)} gains of {of} and all {len(s)} turns that fell "
+                            f"short: every gain at {min(gi):g} to {max(gi):g}; {len(xs)} of the turns that fell short lie "
+                            f"{side} that, at {min(xs):g} to {max(xs):g}; except {len(far)} of the {len(g)} gains, which lay {side} "
+                            f"it too, at {min(far):g} to {max(far):g}"))
     return out if scored else "\n".join(x for _, x in out)
 

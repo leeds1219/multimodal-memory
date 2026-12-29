@@ -804,6 +804,33 @@ class Loop:
             if gain:
                 short = [(f"S{i + 1}", rows.get(t["turn"], ""), *fr[t["turn"]]) for i, t in enumerate(
                     spread([t for t in seg if t["turn"] in fr], L.get("contrast_short_turns", 8)))]
+        # 12-29 (t_ours_a3 o1_gold_05): the wear rule was stored; 21 of the 24 turns that lost the item were its own and
+        # 3 were not. The comparison ran over all 24, named hand_damage once more, and the hypothesis fell back to what
+        # the frames showed. With a rule stored, the failure still to explain is the turns that lost the item with
+        # every stored condition holding, and one episode has few of them: they are taken from every episode of the
+        # record (this one and the pool's), as the gains already are.
+        if mine.get("lost") and gvals and L.get("contrast_open_turns", True):
+            try:
+                conds_ = [c for k_ in wk.supported(self.knowledge()) for r_ in [k_.get("rule") or {}] if r_.get("effect") == f"gain {item}"
+                          for c in r_.get("conditions") or [] if isinstance(c.get("value"), (int, float))]
+                if conds_:
+                    ok_ = lambda v: all(not isinstance(v.get(c["field"]), (int, float)) or  # noqa: E731
+                                        ((v[c["field"]] >= c["value"]) if c["op"] == ">=" else (v[c["field"]] <= c["value"])) for c in conds_)
+                    lost_n, open_v, per_ = 0, [], 0
+                    for e_, sp_ in splits.items():
+                        rv_ = self.dom.row_values(Path(e_))
+                        vs_ = [rv_[n_] for n_ in sp_.get("lost") or [] if n_ in rv_]
+                        lost_n += len(vs_)
+                        o_ = [v for v in vs_ if ok_(v)]
+                        open_v += o_
+                        per_ += bool(o_)
+                    if len(open_v) >= 3 and len(open_v) < lost_n:
+                        g_ok = [v for v in gvals if ok_(v)]
+                        log(f"  compared over the turns no stored rule accounts for: {len(open_v)} of {lost_n} turns that lost {item}, from {per_} episodes "
+                            f"(this episode alone: {len([v for v in svals if ok_(v)])}), against {len(g_ok)} gains with every stored condition holding")
+                        svals, gvals = open_v, (g_ok if len(g_ok) >= 2 else gvals)
+            except Exception as ex:  # the wider comparison must not stop the loop
+                log(f"  comparison not widened: {ex}")
         if mine.get("lost") and gvals:
             num_f = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)  # noqa: E731
             fp["gain_range"] = {f: [min(x), max(x)] for f in {k for v in gvals for k in v}
