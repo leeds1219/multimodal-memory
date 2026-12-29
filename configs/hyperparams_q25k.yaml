@@ -58,6 +58,7 @@ loop:  # the learning-from-failure loop (experiments/ours_loop.py)
   in_test_hours: 6             # an "in test" entry older than this is taken as left behind by a loop that ended without a verdict
   generalize_tests: 1          # 12-28: tests of a generalization that are run (those that change the object only, on a kind of thing the records show broken); 0: none run. Set to any number, the generalization is no longer an item shown to the agent: only what a test showed goes into the rule
   generalize_show: true        # 12-28 (user): the generalization of a rule with a measured condition is shown to the agent, marked as not tested itself
+  hard_won_min: 1              # 12-29: in an episode that succeeded, one failed try of a step before it gave the item is read as a failure (smelt on planks: nothing; on coal: the ingot; the loop said 'nothing to learn from' with the default 2)
   candidate_kinds: items_actions   # ablation row (12-28): the kinds of condition are fixed to items and actions
   stage_verdicts: true         # 12-28: every experiment is read once per stage of the work (the work is done; the thing gives way; the item comes in) from the turns it already has; a stage whose stage before was never reached is "not tested"; on the experiment, the rule, the shared file, and shown to the proposal as <stages>
   stage_min_turns: 5           # 12-28 s119: was 2 (a stage was Refuted from 2 turns of work); fewer turns than this reached the stage before: Unclear
