@@ -648,7 +648,11 @@ NOTE_RULES = ("\nA line that starts with IF is a rule as the program measured it
               "Whenever you work on a thing no rule names, look at the rules for that kind of work first and apply "
               "their conditions to it as your first try, as a person applies what they learned to the next case. "
               "If the work on the new thing gives nothing, check before anything else whether a known condition "
-              "was missing at that turn, and repeat the work once with it brought about.")
+              "was missing at that turn, and repeat the work once with it brought about. This world can hold "
+              "several rules at once, and the lines above are only the ones found so far. When the work still fails "
+              "although every known condition for it held at that turn (read them from the state line), the known "
+              "rule is not wrong: something else is needed as well. Keep the known conditions as they are and look "
+              "for what else differed between the turns that worked and the turns that did not.")
 
 
 NOTE_MORE = ("\n\"also differed\" names a field of your state line that was different whenever the rule held, though the "
