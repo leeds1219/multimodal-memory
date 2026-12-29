@@ -235,7 +235,10 @@ class Minecraft(Domain):
         ts, ps, _ = episode_log._positions(ep)
         hs, env = episode_log._hands(ep), episode_log._env(ep)
         ups, hits, inv = [], [], {}  # steps where an inventory count rose; steps with attack held
+        brk = []  # steps where the game's count of broken blocks changed
         for d in episode_log._trajectory(ep):
+            if "mined" in d:
+                brk.append(d["t"])
             if "inv" in d:
                 if any(n > inv.get(k, 0) for k, n in d["inv"].items()):
                     ups.append(d["t"])
@@ -247,7 +250,14 @@ class Minecraft(Domain):
         for t in self.turns(ep):
             t0, t1 = t["t0"], t["t1"]
             i = bisect.bisect_right(ups, t0)
-            if episode_log._gains(t) and i < len(ups) and ups[i] <= t1:
+            b_ = brk[bisect.bisect_right(brk, t0):bisect.bisect_right(brk, t1)]
+            if b_:
+                # 12-29: a turn that broke a block is read at the step the block broke (the last one of the turn, or
+                # the last one before its item came in). Read at the step the item came in, a gain stood "at light 0":
+                # the agent had stepped on to take the item up, and the bound of the light rule came out as 0.
+                g_ = [x for x in b_ if i < len(ups) and x <= ups[i]] if episode_log._gains(t) and i < len(ups) and ups[i] <= t1 else []
+                at = [(g_ or b_)[-1]]
+            elif episode_log._gains(t) and i < len(ups) and ups[i] <= t1:
                 at = [ups[i]]
             else:
                 at = hits[bisect.bisect_right(hits, t0):bisect.bisect_right(hits, t1)] or [t1]

@@ -99,14 +99,23 @@ def read_work(dom, sides: dict, ref_kinds=None) -> dict:
             bk = dom.broke_kinds(ep) if hasattr(dom, "broke_kinds") else None
             for n in sorted(set(turns)):
                 if n in ts:
-                    rows.append((ts[n], vals.get(n) or {}, (bk or {}).get(n) or {}, n in set(hit)))
+                    v_, k_ = vals.get(n) or {}, (bk or {}).get(n) or {}
+                    if n in set(hit) and bk and ref_kinds and not (set(k_) & set(ref_kinds)):
+                        # 12-29: the item can reach the record a turn before or after the turn that broke the thing
+                        # (the agent has walked on: a gain "at light 0"). The state is read at the turn that broke it.
+                        m = next((m for m in (n - 1, n + 1) if set(bk.get(m) or {}) & set(ref_kinds) and m in vals), None)
+                        if m is not None:
+                            v_, k_ = vals[m], bk[m]
+                    rows.append((ts[n], v_, k_, n in set(hit)))
         d["n"], d["hits"] = len(rows), sum(1 for r in rows if r[3])
         for t, v, kinds, got in rows:
             d["actions"][dom.kind(t)] += 1
             if t["cmd"].get("type") not in ("keys", "steve"):
                 d["commands"][" ".join(f"{a}={b}" for a, b in sorted(t["cmd"].items()) if a not in ("type", "n"))] += 1
             for f, x in v.items():
-                if isinstance(x, (int, float)) and not isinstance(x, bool):
+                # 12-29: at the turns with the result when the side has any (as held and objects below): the side with
+                # the set-up also has turns of work before the set-up held, and "light 0 to 13 with" gave "light >= 0"
+                if isinstance(x, (int, float)) and not isinstance(x, bool) and (got or not d["hits"]):
                     lo, hi = d["values"].get(f, [x, x])
                     d["values"][f] = [min(lo, x), max(hi, x)]
             if got or not d["hits"]:
