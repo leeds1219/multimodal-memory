@@ -2511,6 +2511,15 @@ class Loop:
             except Exception as ex:  # the reading of the rows must not lose a verdict
                 log(f"  rule not built: {ex}")
         rule = rules.get("") or rules.get(hyp["milestone"][0]) or next(iter(rules.values()), None)
+        # 12-29 (t_ours_a1 o1_iron_00 e3): the other side did not take the condition away (its gaining turns had the
+        # condition too), the condition was dropped as above, and what was left, a rule with no condition and no
+        # command, was stored as Supported: a rule that says nothing, and the hypothesis counted as settled. Both
+        # sides did the work with the condition holding, so the experiment parted nothing: Unclear, nothing stored,
+        # and the record says what the other side has to change.
+        if verdict == "Supported" and rule is not None and rule.get("not_parted") and not rule.get("conditions") and not rule.get("command"):
+            verdict = "Unclear"
+            observed = "NOT PARTED: both sides did the work with the condition holding, so nothing was tested. " + observed
+            log("  no condition left after the one the other side kept: Unclear, not stored")
         # 12-28 loop.stage_verdicts (s113 o1_stone_08 e1): "with more light, attacking the ore makes it give way" was
         # Refuted, 0 of 18 turns. That is a verdict on the stage "gives way"; whether a thing that gave way leaves its
         # item in that light was not seen, since nothing gave way, and the record read as "light: Refuted". The same
