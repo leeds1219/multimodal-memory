@@ -168,6 +168,39 @@ def broke_then_gave(dom, ep, min_failed: int, only=None) -> tuple | None:
     return first[k]
 
 
+def explained_by_rules(dom, parts: list, kinds: set, item: str, rules: list) -> tuple:
+    """12-29: which failed turns a stored rule already accounts for. parts: [(episode, until)]; kinds: the kinds of
+    thing broken at the failed turns; rules: the store's Supported items. A failed turn (broke one of the kinds, the
+    item did not come) is accounted for when a rule measured for that thing and that result has a condition on a
+    recorded field that did not hold at the turn. Returns (failed turns, those accounted for, the conditions that
+    did not hold as text). o1_iron_14 of dark_worn_ore: the light rule was in the store, the failed turns had light
+    8 to 13, and the loop spent an experiment on the light again."""
+    conds = []
+    for k in rules or []:
+        r = k.get("rule") or {}
+        if r.get("effect") == f"gain {item}" and (not r.get("object") or set(r["object"]) & set(kinds)):
+            conds += [c for c in r.get("conditions") or [] if isinstance(c.get("value"), (int, float))]
+    failed, acc, why = [], [], Counter()
+    for ep, until in parts:
+        ep = Path(ep)
+        bk = dom.broke_kinds(ep) if hasattr(dom, "broke_kinds") else None
+        if bk is None:
+            continue
+        vals = dom.row_values(ep)
+        for t in dom.turns(ep, until):
+            if dom.turn_gains(t) or not (set(bk.get(t["turn"]) or {}) & set(kinds)):
+                continue
+            failed.append((ep.name, t["turn"]))
+            v = vals.get(t["turn"]) or {}
+            miss = [c for c in conds if isinstance(v.get(c["field"]), (int, float)) and not isinstance(v.get(c["field"]), bool)
+                    and not (v[c["field"]] >= c["value"] if c["op"] == ">=" else v[c["field"]] <= c["value"])]
+            if miss:
+                acc.append((ep.name, t["turn"]))
+                for c in miss:
+                    why[f"{c['field']} {c['op']} {c['value']:g}"] += 1
+    return failed, acc, ", ".join(f"{k} did not hold at {n} turns" for k, n in why.most_common())
+
+
 def stage_counts(dom, sides: dict, item: str) -> tuple | None:
     """(the stages of the work in order, {side: per stage, the turns of work of that side that reached it}) for the
     turns of work of an experiment (sides as for read_work), read from the records by the domain (Domain.work_stages,
@@ -1566,6 +1599,15 @@ class Loop:
             self.ref_kinds = ks_ or None
             if ks_:
                 log(f"  kinds of block broken at the failed turns: {sorted(ks_)}")
+                if True:
+                    f_, a_, why_ = explained_by_rules(self.dom, [(q_["episode"], q_["until"]) for q_ in self.st["timeline"][fp["part"]:]],
+                                                      ks_, fp["milestone"][0], wk.supported(self.knowledge()))
+                    if a_:
+                        log(f"  {len(a_)} of {len(f_)} failed turns are accounted for by a stored rule ({why_}); {len(f_) - len(a_)} are not")
+                    if f_ and len(a_) == len(f_) and L.get("skip_explained"):
+                        self.st["done"] = (f"every failed turn at {fp['milestone'][0]} is accounted for by a stored rule ({why_}): "
+                                           "nothing new to test here")
+                        return False
         if fp.get("restart_default"):  # the last experiment started from an earlier save: back to the restart point
             fp["checkpoint"], fp["checkpoint_step"] = fp.pop("restart_default")
         # a hypothesis the program set for this experiment (a test of a generalization, generalization_tests; one of two
