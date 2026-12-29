@@ -1198,7 +1198,19 @@ class Loop:
             # 12-21 22:05: off by default. The turns do not say what the work acted on: prop_mine's "a log placed,
             # then attack" was Refuted 0/3 by rollouts that dug stone and never reached ore. Without the item on the
             # first side the experiment says nothing about the condition: Unclear.
-            verdict = "Refuted"
+            # 12-29 (t_ours_b4 o1_iron_02 e5): "light of at least 10" gave nothing in 23 turns at light 11 to 14 and
+            # was Refuted; the pickaxe was worn in those turns, a second condition the agent did not know. An outcome
+            # follows only where every one of its conditions holds, so work that gives nothing with one condition
+            # holding does not show that the condition is not needed: another one may be missing. A condition is
+            # refuted when the result comes without it (the other side gained the item). Else Unclear, and the record
+            # says that the condition alone was not enough.
+            if L.get("refute_only_by_other_side", True) and b_gain == 0:
+                verdict = "Unclear"
+                kept_note = (kept_note or "") + ("; NOT ENOUGH ALONE: with the set-up holding the work gave nothing; this does not show the "
+                                                 "condition is not needed, another condition may be missing as well: the next candidate keeps "
+                                                 "this condition and adds what else differs from the turns that gave the item")
+            else:
+                verdict = "Refuted"
         else:
             verdict = "Unclear"
         # 12-26 s75 smelter: in all three rollouts the smelt failed with the furnace in the hand (T244) and gave the ingot
