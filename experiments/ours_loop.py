@@ -922,6 +922,28 @@ class Loop:
             a = sum(1 for x, sh in zip(fr, shown) if x["gain_turns"] and sh)
             a_none = sum(1 for x, sh in zip(fr, shown) if not x["gain_turns"] and sh and len(x["work_turns_without"]) >= mt)
         orr = [self.outcome_reading(r["episode"], item, kinds, held) for r in other]
+        # 12-29 (dark_wear_ore, o1_iron_10): "smelt with fuel coal" gave the ingot in 3 of 3 rollouts; the other side
+        # gave the command with another fuel, got nothing, then gave the set-up's own command and got the ingot, and
+        # the verdict was "Unclear 3/6". A condition that is an argument of the command is read at each turn, like a
+        # recorded field: a turn of the other side that gave exactly the command the first side gained with is a
+        # turn with the set-up; the other side's evidence is its turns of the same command with other arguments.
+        sig_ = lambda t: json.dumps({k_: v_ for k_, v_ in sorted((t.get("cmd") or {}).items()) if k_ != "n"}, sort_keys=True)  # noqa: E731
+        won_ = set()
+        for r_, x in zip(first, fr):
+            ts_ = {t["turn"]: t for t in self.dom.turns(Path(r_["episode"]))} if x["gain_turns"] else {}
+            won_ |= {sig_(ts_[n_]) for n_ in x["gain_turns"] if n_ in ts_ and ts_[n_]["cmd"].get("type") not in ("keys", "steve")}
+        if len(won_) == 1 and all(x["gain_turns"] for x in fr):
+            moved_ = 0
+            for r_, x in zip(other, orr):
+                ts_ = {t["turn"]: t for t in self.dom.turns(Path(r_["episode"]))}
+                same_g = [n_ for n_ in x["gain_turns"] if n_ in ts_ and sig_(ts_[n_]) in won_]
+                diff_none = [n_ for n_ in x["work_turns_without"] if n_ in ts_ and ts_[n_]["cmd"].get("type") not in ("keys", "steve") and sig_(ts_[n_]) not in won_]
+                if same_g and len(same_g) == len(x["gain_turns"]) and diff_none:
+                    x.update(gain_turns_same_command=same_g, gain_turns=[], work_turns_without=diff_none)
+                    moved_ += len(same_g)
+            if moved_:
+                log(f"  the other side gave the set-up's own command at {moved_} gaining turns: those turns count with the set-up; "
+                    f"its turns of the same command with other arguments are the other side ({sum(len(x['work_turns_without']) for x in orr)} turns, none gave {item})")
         b_gain = sum(1 for x in orr if x["gain_turns"])
         b_work = sum(1 for x in orr if not x["gain_turns"] and len(x["work_turns_without"]) >= min(L.get("other_side_turns", 3), L.get("stop_after_failed_work") or 99))  # 12-25 s44: rollouts stop after stop_after_failed_work (2) failed works, so 3 could never be met: 3 of 3 with, 0 of 3 without read "Unclear"
         turns = sum(len(x["work_turns_without"]) for x in orr)
