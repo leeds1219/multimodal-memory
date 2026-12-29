@@ -1,9 +1,153 @@
-# 12-30 미팅 준비: 연구 방향 의논용 (서버 세션 → Mac 세션)
+# 12-30 미팅 준비 (서버 세션 → Mac 세션)
 
-작성 12-29 10:10 UTC. 디버깅 내역은 뺐다. 숫자의 출처는 `STATUS.md`의 12-29 줄들이고, 예전 숫자는 `DISCUSSION_1228.md`에 있다.
-**모든 숫자는 에피소드 몇 개짜리(seed 하나)다. 표에 넣을 수치가 아니라 방향을 정하는 근거로만 쓴다.**
+갱신 12-29 12:50 UTC. **A부가 미팅에 가져갈 것이다(슬라이드로 만들 것).** B부는 물으시면 답할 것이다(슬라이드에 넣지 않는다).
+가르는 기준: 그 말을 듣고 교수님이 판단하거나 정할 수 있는 것만 A부에 둔다. 과정, 디버깅, 실행 관리(seed 수, 고친 횟수)는 B부.
+A부의 정의와 주장은 논문에 쓸 형태(영어)로 적고, 아래에 한국어 풀이를 붙였다. 숫자는 모두 진행 중인 작은 수이며 "지금까지"라고만 말한다.
 
 ---
+
+# A부. 미팅에 가져갈 것
+
+## A1. 정의 (Formulation)
+
+draft의 Formulation 절(`sections/03a_formulation.tex`)을 검토했다. **대부분 그대로 쓸 수 있고, 세 곳을 고쳐야 한다(A1.2).**
+
+### A1.1 그대로 쓰는 정의 (draft에 있는 것)
+
+| 용어 | 정의 (논문 문장) | 예 |
+|---|---|---|
+| Environment | $E = (\mathcal{S}, \mathcal{A}, \Omega, T, O)$ | Minecraft |
+| World | the transition $T$; the agent is not given $T$ | 무엇을 하면 무엇이 나오는가 |
+| Observation | $o = O(s) = (p_1, \dots, p_n)$, a tuple of properties | 밝기, 높이, 손에 든 것, 닳은 정도 |
+| Condition | a predicate $c : \Omega \rightarrow \{0,1\}$ over the properties | 밝기 ≥ 10 |
+| Rule | $r = (a, c, e)$: step $a$, taken where $c(o)=1$, gives outcome $e$ | (광석을 캔다, 밝기 ≥ 10, 광석을 얻는다) |
+| Known rule | the agent's expectation $\hat{e}(o,a)$ agrees with $r$ | |
+| Unknown part | $W_u = W \setminus W_k$ | |
+| Surprise / failure | $e \neq \hat{e}(o,a)$; a failure is the surprise that the expected outcome did not come | 광석을 깼는데 안 나옴 |
+| Record | $(o, a, e)$ | |
+| Hypothesis | $h = (a, \hat{c}, \hat{e})$, a candidate rule | |
+| World knowledge | $K \subseteq M$: hypotheses that a test supports | |
+
+### A1.2 고쳐야 하는 세 곳 (정해 주셔야 하는 것)
+
+**(1) "rule이 여럿"의 정의가 가장 강한 결과를 담지 못한다.**
+
+- 지금: several rules are unknown at once when $|W(g) \cap W_u| > 1$ (한 task가 거치는 rule 중 모르는 것이 둘 이상).
+- 문제: 이 정의는 rule들이 **서로 다른 step**에 있는 경우(제련의 연료, 채굴의 빛)와 **같은 step, 같은 outcome**에 걸린 경우(채굴의 빛과 마모)를 구별하지 않는다. 어려움의 종류가 다르다. 앞의 것은 "첫 rule에서 막혀 뒤의 rule에 닿지 못한다"이고, 뒤의 것은 "실패 하나가 어느 rule 때문인지 알 수 없다"이다.
+- 제안 (추가할 정의):
+
+> For a step $a$ and an outcome $e$, let $W(a,e) = \{ r \in W : r = (a, c_r, e) \}$. The outcome follows only where every condition holds: $e \iff \bigwedge_{r \in W(a,e)} c_r(o)$.
+> A failure of $a$ is **confounded** when $|W(a,e) \cap W_u| \geq 2$: the record of the failure is the same whichever of the unknown conditions did not hold.
+
+- 풀이: 한 행동의 결과가 조건 여럿에 함께 걸려 있고 그중 둘 이상을 모르면, 실패 기록만으로는 원인을 가를 수 없다. 용어("confounded")는 후보이며 정해 주셔야 한다.
+- 12-26의 결정("여러 rule = world 안에 많다")은 $|W(g) \cap W_u| > 1$로 그대로 남는다. 위 정의는 그 안의 한 경우에 이름을 붙이는 것이다.
+
+**(2) transfer가 정의되지 않는다.**
+
+- 지금: rule은 step 하나에 묶여 있다. "철 광석을 캔다"와 "금 광석을 캔다"는 다른 step이므로, 철에서 배운 rule이 금에서 쓰인다는 말을 정의로 쓸 수 없다.
+- 제안 (rule을 대상의 집합에 대해 정의):
+
+> A step is an action applied to an object, $a = \alpha(x)$. A rule $r = (\alpha, X_r, c, e)$ states that for every object $x \in X_r$, the step $\alpha(x)$ taken where $c(o)=1$ gives $e(x)$.
+> The agent meets objects $X_{\mathrm{train}}$ while learning. **Transfer** of $r$ is the use of $r$ at a step $\alpha(x')$ with $x' \in X_r \setminus X_{\mathrm{train}}$.
+
+- 풀이: rule은 "광석을 캔다"처럼 대상의 종류에 걸쳐 성립한다. 학습 때 본 대상(철)과 처음 만나는 대상(금, 레드스톤, 다이아몬드)을 나누면 transfer가 정의된다.
+
+**(3) 지표가 정의에서 나오지 않는다.**
+
+- 지금: transfer = test task의 성공률.
+- 문제: 성공률은 우연한 성공과 긴 제한 시간에 가려진다(A4).
+- 제안: A2.
+
+## A2. 지표 (완성, 스크립트 `scripts/tables/outcome_rates.py`)
+
+정의에서 바로 나온다. 실패는 "예상한 결과가 안 나온 step"으로 이미 정의되어 있다.
+
+> **Outcome rate.** For a set of steps $A$ (all steps $\alpha(x)$ with $x \in X_r$ taken by an agent in a set of episodes),
+> $\mathrm{OR}(A) = \dfrac{|\{ a \in A : e = \hat{e} \}|}{|A|}$, the share of steps that gave the expected outcome.
+>
+> **First-encounter outcome rate.** $\mathrm{OR}_{\mathrm{first}}$ is OR over the first step $\alpha(x)$ of each episode for each object $x$: the agent has had no failure on $x$ in the episode to learn from.
+>
+> **Transfer** is $\mathrm{OR}_{\mathrm{first}}$ on objects $x' \notin X_{\mathrm{train}}$.
+
+| 지표 | 세는 것 | 역할 |
+|---|---|---|
+| OR | 광석을 깬 turn 중 그 광석을 얻은 비율 (광석 종류별) | 주 지표: 행동이 예상대로 되었는가 |
+| OR_first | 에피소드에서 그 종류를 처음 깬 turn만 | **transfer 지표**: 실패해 보기 전에 조건을 맞췄는가 |
+| 명령의 OR | 제련을 요청한 turn 중 주괴를 얻은 비율 | 연료 rule |
+| 도달 비율, step 수 | 목표에 도달한 에피소드, 걸린 step | 보조: 성공률을 기대하는 독자를 위해 |
+| Rules named | 저장된 rule 중 실제 condition을 짚은 비율 | 무엇을 배웠는가 (draft에 이미 있음) |
+
+- 모든 agent의 기록에서 같은 방식으로 센다. world의 숨은 로그를 쓰지 않는다.
+- 주의: 블록이 깨진 기록과 아이템이 들어온 기록이 한 turn 어긋날 수 있어 앞뒤 한 turn까지 같은 것으로 센다.
+
+## A3. 주장 (정의된 말만으로)
+
+> **C1 (problem).** When a failure is confounded, records do not identify the unknown conditions: every record of the failure is consistent with each of them.
+>
+> **C2 (method).** An agent that (i) contrasts, within its own records, the steps that gave the outcome with those that did not, (ii) tests a candidate condition by acting from a restored state, and (iii) holds every condition in $K$ fixed on both sides of the test, identifies the conditions one at a time.
+>
+> **C3 (transfer).** World knowledge learned on $X_{\mathrm{train}}$ raises $\mathrm{OR}_{\mathrm{first}}$ on objects outside $X_{\mathrm{train}}$, and the gain grows as $K$ grows over the levels.
+
+- C1과 C2가 "숨겨진 rule이 여럿", C3이 "transfer"다. C3의 뒷부분("K가 늘수록")이 둘을 잇는다: rule 하나만 알아서는 다음 단계가 열리지 않는다.
+
+## A4. 지금까지의 결과 (모두 진행 중, 작은 수)
+
+**C1의 근거: rule을 모르는 agent들의 기록 전체 (철 광석을 깬 363 turn)**
+
+| 그 turn의 상태 | 광석을 얻은 turn |
+|---|---|
+| 밝기 10 미만 | 189 중 2 (1%) |
+| 밝기 10 이상, 곡괭이 덜 닳음 | 71 중 32 (45%) |
+| 밝기 10 이상, 곡괭이 닳음 | 103 중 2 (2%) |
+
+한 조건으로만 가르면 반례가 많이 남는다. (선행 근거: MineEvolve가 빛 rule 하나인 world에서 저장한 remedy 55개 중 빛을 짚은 것 0개; WALL-E 2.0 Sec 4.3의 한계 서술.)
+
+**C2의 근거: 통제된 실험**
+
+| 실험 | 조건 쪽 | 조건을 뺀 쪽 |
+|---|---|---|
+| 빛 (횃불 옆 / 어두운 곳) | 3/3 | 0/3 (28 turn 모두 안 나옴) |
+| 마모 (횃불 옆 새 곡괭이 / **횃불 옆** 닳은 곡괭이) | 3/3 | 0/3 (30 turn 모두 안 나옴) |
+| 연료 (석탄 / 판자) | 3/3 | 판자로 제련한 5 turn 모두 안 나옴 |
+
+rule 셋이 걸린 world에서 셋의 가설이 모두 나왔고 실험으로 갈렸다. 아직 한 번이며 반복 중이다.
+
+**C3의 근거: 아직 없다. 비교할 숫자가 쌓이는 중이다 (12-29 12:40, 깊은 단계 = 금·레드스톤·다이아몬드 task)**
+
+| 행 | 에피소드 | OR (모든 광석) | 철 광석 | 금 광석 | 레드스톤 광석 | OR_first |
+|---|---|---|---|---|---|---|
+| 기억 없음 | 8 (끝난 3, 도달 3) | 33/310 (11%) | 28/221 (13%) | 2/41 (5%) | 2/44 (5%) | 4/16 (25%) |
+| 사람이 쓴 world knowledge | 4 (진행 중) | 11/38 (29%) | 11/38 (29%) | – | – | 0/2 |
+| 우리 (rule 셋을 가진 채) | 6 (방금 시작) | 5/10 | 5/10 | – | – | 1/3 |
+
+- 기억 없는 agent는 **도달한 에피소드가 3개인데 OR은 11%다.** 광석 열 개를 깨서 한 개를 얻으면서도 목표에는 닿는다. 성공률이 지표가 될 수 없는 이유다.
+- 우리 행의 숫자는 미팅 전(12-30 오전)에 다시 뽑는다.
+
+## A5. 의논할 것
+
+1. **정의 (1)**: 한 step에 조건이 겹친 경우를 따로 정의하고 논문의 중심에 둘 것인가. 용어는 무엇으로 할 것인가.
+2. **정의 (2)와 지표**: transfer를 "처음 만난 대상에서의 outcome rate"로 정의하고 성공률을 보조로 내려도 되는가.
+3. **주장의 범위**: C1·C2(여러 rule)와 C3(transfer) 중 무엇이 제목인가. 둘을 "K가 늘수록 다음 단계가 열린다"로 묶는 것이 한 논문으로 충분히 좁은가.
+4. **상한선이 낮다**: rule을 사람이 다 적어 줘도 OR이 29%다(지금까지). agent가 아는 rule을 실행에서 지키지 못하는 것은 우리 문제의 밖인가, 다뤄야 하는가.
+5. **비교 대상**: WALL-E 2.0을 우리 world에서 직접 돌려야 하는가(인용 근거만 있음).
+6. **가정**: 실험은 저장된 state로 돌아가서 한다. limitation으로 충분한가.
+
+## A6. 슬라이드 순서
+
+1. 문제 한 장: 같은 증상, 다른 원인 (광석이 안 나옴: 어두워서? 닳아서?)
+2. 정의: A1.1 표에서 world, rule, condition, failure, world knowledge 다섯 줄
+3. 정의에서 고칠 곳 둘: confounded failure (A1.2-1), rule over objects와 transfer (A1.2-2)
+4. 지표: OR, OR_first (A2)
+5. 주장 셋 (A3)
+6. C1의 근거: 363 turn 표 + 선행 연구가 보인 것과 열린 지점 (B부 3-1의 표)
+7. 방법: 네 단계 (B부 3절)
+8. C2의 근거: 실험 표 (A4)
+9. C3: 비교 표 (A4, 미팅 전 갱신)
+10. 의논할 것 (A5)
+
+---
+
+# B부. 물으시면 답할 것 (슬라이드에 넣지 않음)
 
 ## 0. 1분 요약
 
