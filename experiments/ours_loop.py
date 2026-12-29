@@ -2628,6 +2628,15 @@ class Loop:
                         gr_ = (fp.get("gain_range") or {}).get(c_.get("field"))
                         if gr_ and isinstance(c_.get("value"), (int, float)):
                             v_ = max(c_["value"], gr_[1]) if c_.get("op") == "<=" else min(c_["value"], gr_[0]) if c_.get("op") == ">=" else c_["value"]
+                            # 12-29 (t_ours_b5 o1_redstone_01 e3): 3 of 3 against 0 of 3 over 33 turns, hand_damage; the record's
+                            # gains reached 67 (a few turns read late), the bound went to "<= 67", the other side's own
+                            # values (44 and up) then met it, and the condition was dropped as parting nothing. The
+                            # experiment's two sides are the measurement: a bound is never carried into the values the
+                            # other side failed at.
+                            wo_ = c_.get("without")
+                            if wo_ and all(isinstance(x_, (int, float)) for x_ in wo_) and (
+                                    (c_.get("op") == "<=" and v_ >= wo_[0]) or (c_.get("op") == ">=" and v_ <= wo_[1])):
+                                v_ = c_["value"]
                             if v_ != c_["value"]:
                                 c_["measured_in_experiment"], c_["value"], c_["gains_in_record"] = c_["value"], float(v_), gr_
                     # 12-29 (t_ours_a3 o1_iron_12 e1): "hand_damage >= 0" was stored, Supported: the side without the
