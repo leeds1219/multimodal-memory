@@ -1034,6 +1034,18 @@ class Loop:
         bk_ = self.dom.broke_kinds(ep) if (ref_ and ts and hasattr(self.dom, "broke_kinds")) else None
         other_thing = (lambda t: bool(bk_.get(t["turn"])) and not (set(bk_[t["turn"]]) & ref_)) if bk_ is not None else (lambda t: False)
         got = [t for t in got if not other_thing(t)]
+        # 12-29 (t_ours_a1 o1_iron_00 e1-e3): the item lay on the ground at the saved moment; all six rollouts of both
+        # sides walked over it, "the item came in 3 of 3 and 3 of 3" three experiments in a row, and the sides never
+        # parted. Where the game counts the kind of block broken and the failed turns broke such a kind, an item that
+        # comes in a turn with no such block broken in it or in the turn before or after (the count and the inventory
+        # are not written in the same step) was picked up, not got by the work: it is no gain of this work.
+        if L.get("gain_needs_work", True) and bk_ is not None:
+            idx_ = {t["turn"]: i for i, t in enumerate(ts)}
+            near_ = lambda t: any(set(bk_.get(ts[j]["turn"]) or {}) & ref_ for j in range(max(0, idx_[t["turn"]] - 1), min(len(ts), idx_[t["turn"]] + 2)))  # noqa: E731
+            picked_ = [t["turn"] for t in got if not near_(t)]
+            if picked_:
+                log(f"  {ep.name}: {item} came at turns {picked_} with no block of the kind broken near: picked up, not counted as a gain of the work")
+            got = [t for t in got if near_(t)]
         top = Counter(self.dom.kind(t) for t in got).most_common(1)
         # 12-27 s101 (smelter_b): "a furnace next to a placed torch" was Refuted 0/3 by two rollouts whose smelt failed
         # with "no room to put the furnace down" — the command never ran. A command whose own message names why it
