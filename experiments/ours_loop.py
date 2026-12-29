@@ -859,6 +859,14 @@ class Loop:
                   if self.dom.asks_for(t) == item}
         if named_:
             return {n for n in named_ if until is None or n <= until}
+        rk_ = getattr(self, "ref_kinds", None)
+        bk_ = self.dom.broke_kinds(ep) if (rk_ and hasattr(self.dom, "broke_kinds")) else None
+        if bk_ is not None:
+            # 12-29: where the game counts what each turn broke, and the kinds broken at the failed turns are known,
+            # a turn that broke one of those kinds is a turn of work on the thing: no frames are looked at. The side
+            # without the light broke the ore 14 and 11 times and got nothing, the frames step (dark frames) read
+            # "0 of 56 turns on the thing", and the rollouts played their whole window (50 minutes) unstopped.
+            return {n for n, k in bk_.items() if set(k) & set(rk_) and (until is None or n <= until)}
         if L.get("object_frames"):
             # 12-22: read from the camera frames, not from the agent's thought (a rollout that follows instructions
             # writes "mining the coal ore" while it digs granite). The turns looked at: those that worked on the
