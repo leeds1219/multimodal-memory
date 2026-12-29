@@ -586,14 +586,18 @@ def supported(items) -> list:
     return [k for k in items or [] if k.get("verdict", "Supported") == "Supported"]
 
 
-def set_generalized(path: Path, rule: dict, source: str) -> None:
-    """Keep one Generalized item (designer/abstract.py) in the store, replacing the previous one."""
+def set_generalized(path: Path, rule: dict, source: str, about: str = "") -> None:
+    """Keep one Generalized item (designer/abstract.py) per condition in the store. about: the fields of the measured
+    conditions of the rule it was drawn from ("light", "hand_damage"); the item replaces the earlier one about the
+    same fields. 12-29: with one item for the whole store, the generalization of the second rule found (the wear of
+    the tool) replaced that of the first (the light), and the agent no longer had the light rule for other ores."""
     path = Path(path)
     with open(path.with_suffix(".lock"), "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        items = [k for k in load(path) or [] if k.get("verdict") != "Generalized"]
+        items = [k for k in load(path) or [] if k.get("verdict") != "Generalized" or (about and k.get("about") not in (about, None, ""))]
         items.append({"statement": rule["rule"], "situation": "", "action": "", "result": "", "verdict": "Generalized",
-                      "supported_by": rule.get("supported_by", ""), "tests": rule.get("tests", []), "source": source})
+                      "supported_by": rule.get("supported_by", ""), "tests": rule.get("tests", []), "source": source,
+                      "about": about})
         tmp = path.with_suffix(f".tmp{os.getpid()}")
         tmp.write_text(json.dumps(items, indent=1, ensure_ascii=False))
         os.replace(tmp, path)

@@ -2625,7 +2625,7 @@ class Loop:
                     # and the agent that had it never made the condition anywhere else. The generalization of a rule
                     # with a measured condition is shown, marked as not tested itself; one drawn from a rule without
                     # a measured condition is not (nothing measured stands behind it).
-                    wk.set_generalized(self.store, gen, src)
+                    wk.set_generalized(self.store, gen, src, about=",".join(sorted({str(c.get("field")) for c in rule["conditions"]})))
                     log(f"  generalization shown to the agent, marked untested: {gen['rule'][:160]}")
                 keep_ = {x: json.loads(json.dumps(fp.get(x))) for x in ("checkpoint", "checkpoint_step", "restart_default")}
                 kinds_ = getattr(self, "ref_kinds", None)
