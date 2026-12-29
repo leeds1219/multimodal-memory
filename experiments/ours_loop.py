@@ -2478,6 +2478,16 @@ class Loop:
             try:
                 rules = self.experiment_rules(hyp, fp, stage, fe, by_item, counted, ov, rollouts, other, (Path(fp["episode"]), p["until"]))
                 for r_ in rules.values():
+                    # 12-29: the bound of a condition was the value the experiment happened to reach (a pickaxe just
+                    # made: hand_damage <= 5; a torch at the feet: light >= 14) and the agent kept to it (a new pickaxe
+                    # every few blocks). The agent's own record has turns that did the work and got the item at other
+                    # values (fp["gain_range"]): the item came there, so the bound reaches to the end of those gains.
+                    for c_ in r_.get("conditions") or []:
+                        gr_ = (fp.get("gain_range") or {}).get(c_.get("field"))
+                        if gr_ and isinstance(c_.get("value"), (int, float)):
+                            v_ = max(c_["value"], gr_[1]) if c_.get("op") == "<=" else min(c_["value"], gr_[0]) if c_.get("op") == ">=" else c_["value"]
+                            if v_ != c_["value"]:
+                                c_["measured_in_experiment"], c_["value"], c_["gains_in_record"] = c_["value"], float(v_), gr_
                     log(f"  rule as measured: {wk.rule_line(r_)[:300]}")
             except Exception as ex:  # the reading of the rows must not lose a verdict
                 log(f"  rule not built: {ex}")
