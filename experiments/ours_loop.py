@@ -1220,7 +1220,18 @@ class Loop:
                 if before:
                     mixed.append(f"{Path(r_['episode']).name}: nothing in T{before[-1]} with the set-up holding, the item in T{first_t(x['gain_turns'])}")
         mixed_note = ""
-        if verdict == "Supported" and mixed and len(mixed) >= a_raw:
+        # 12-29 (t_ours_b4 o1_iron_02 e1; t_ours_a1 earlier): "a pickaxe little used" gave the ore in 9 of 20 turns
+        # and the worn one in 0 of 29, and the verdict was Unclear by the lines below: a second condition the agent
+        # did not know yet (the light) took the other 11 turns. An outcome follows only where every one of its
+        # conditions holds, so a test of one condition shows whether it is needed, not that it is enough. Where the
+        # other side did the same work and never got the item, the condition is needed: Supported, and the record
+        # says that it is not enough and names the two turns between which the next condition lies.
+        needed_ = bool(other) and b_gain == 0 and b_work >= mk and L.get("needed_not_enough", True)
+        if verdict == "Supported" and mixed and len(mixed) >= a_raw and needed_:
+            mixed_note = ("; NEEDED, NOT ENOUGH: without the set-up the same work never gave the item; with it the work "
+                          "first gave nothing and gave the item later (" + "; ".join(mixed[:3]) + "): one more condition "
+                          "decides, what changed between those two turns is the next candidate")
+        elif verdict == "Supported" and mixed and len(mixed) >= a_raw:
             verdict, untested = "Unclear", False
             mixed_note = ("; NOT THE SET-UP: in every rollout that gained the item the same work first gave nothing with the set-up "
                           "holding and gave the item later (" + "; ".join(mixed[:3]) + "): what changed between those two turns "
