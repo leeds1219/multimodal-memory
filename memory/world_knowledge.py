@@ -638,8 +638,14 @@ def _rule_row(k: dict) -> str:
 
 
 NOTE_RULES = ("\nA line that starts with IF is a rule as the program measured it: IF <conditions>: <work> <thing worked "
-              "on> -> <result>. Do that work on that thing only while every condition before the colon holds: a "
-              "condition on a field is read from your state line, \"held\" is what is in your hand. \"not on\" names "
+              "on> -> <result>. It says where the work is known to give its result, not where the work is forbidden: "
+              "prefer to do the work while every condition before the colon holds (a condition on a field is read "
+              "from your state line, \"held\" is what is in your hand), and do not let the search for a condition "
+              "take over the task. A bound is only as exact as its measurement: the brackets give the values the "
+              "result came at and the values it did not; values between the two were never tried. When about ten "
+              "turns have gone into bringing a condition about and the work is still not done, stop searching: make "
+              "the condition where you are by another means, or do the work once as it is and read what comes. One "
+              "attempt costs a turn and tells you whether the condition is needed here; searching on tells nothing. \"not on\" names "
               "things the rule was tested on and did not hold for. A condition is not tied to the place it was "
               "measured at: where it does not hold and the work has to be done there, bringing it about is a step of "
               "its own before the work. Think of what changes that field (something you carry, can craft or can "
