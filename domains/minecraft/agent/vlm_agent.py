@@ -315,6 +315,12 @@ def run_task(cfg, env, obs, instruction, mon, ep: Path, logger, target: str | No
                     if _env_broken(e):
                         raise EnvBroken(f"env broke at turn {n}, step {agent.t}: {e!r}"[:300]) from e
                     outcome = f"invalid command: {repr(e)[:80]}"
+                    try:  # 12-29: where it was raised, beside the episode (two episodes ended on a TypeError with no trace kept)
+                        import traceback
+                        with open(out / "invalid_command.log", "a") as xf:
+                            xf.write(f"turn {n} step {agent.t} {json.dumps(cmd)[:200]}\n{traceback.format_exc()}\n")
+                    except OSError:
+                        pass
                     if "Timeout!" in repr(e):  # the release's helpers raise this when the horizon runs out
                         agent.stop = agent.stop or "env_ended"
                 inv1 = inv_counts(agent.obs)
