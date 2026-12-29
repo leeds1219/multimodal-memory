@@ -2603,6 +2603,16 @@ class Loop:
                             v_ = max(c_["value"], gr_[1]) if c_.get("op") == "<=" else min(c_["value"], gr_[0]) if c_.get("op") == ">=" else c_["value"]
                             if v_ != c_["value"]:
                                 c_["measured_in_experiment"], c_["value"], c_["gains_in_record"] = c_["value"], float(v_), gr_
+                    # 12-29 (t_ours_a3 o1_iron_12 e1): "hand_damage >= 0" was stored, Supported: the side without the
+                    # set-up had hand_damage 0 to 3. A condition that every value of the other side meets as well
+                    # parts nothing: it is no part of the rule (and a rule left with no condition is not stored, below).
+                    void_ = [c_ for c_ in r_.get("conditions") or [] if isinstance(c_.get("value"), (int, float)) and c_.get("without")
+                             and all(isinstance(v_, (int, float)) for v_ in c_["without"])
+                             and all((v_ >= c_["value"]) if c_.get("op") == ">=" else (v_ <= c_["value"]) if c_.get("op") == "<=" else False for v_ in c_["without"])]
+                    if void_:
+                        r_["conditions"] = [c_ for c_ in r_["conditions"] if c_ not in void_]
+                        r_["not_parted"] = (r_.get("not_parted") or []) + void_
+                        log("  met on the other side too, not part of the rule: " + ", ".join(f"{c_['field']} {c_['op']} {c_['value']:g}" for c_ in void_))
                     log(f"  rule as measured: {wk.rule_line(r_)[:300]}")
             except Exception as ex:  # the reading of the rows must not lose a verdict
                 log(f"  rule not built: {ex}")
