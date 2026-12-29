@@ -2593,10 +2593,15 @@ class Loop:
         # command, was stored as Supported: a rule that says nothing, and the hypothesis counted as settled. Both
         # sides did the work with the condition holding, so the experiment parted nothing: Unclear, nothing stored,
         # and the record says what the other side has to change.
-        if verdict == "Supported" and rule is not None and rule.get("not_parted") and not rule.get("conditions") and not rule.get("command"):
+        # 12-29 (t_ours_a3 o1_iron_14 e1): "the crosshair is on an iron ore block, not on plain stone" was Supported
+        # 7 of 9 against 0 of 6 and stored as a rule with no condition and no command: the two sides worked on
+        # different things, which is no condition of the world. A rule the program could measure no condition and no
+        # command argument for states nothing an agent can bring about: Unclear, not stored, whatever the route.
+        if verdict == "Supported" and rule is not None and not rule.get("conditions") and not rule.get("command"):
             verdict = "Unclear"
-            observed = "NOT PARTED: both sides did the work with the condition holding, so nothing was tested. " + observed
-            log("  no condition left after the one the other side kept: Unclear, not stored")
+            observed = ("NOT PARTED: both sides did the work with the condition holding, so nothing was tested. " if rule.get("not_parted") else
+                        "NO CONDITION MEASURED: the two sides differ in no recorded field and no command argument, so the result states no condition of the world. ") + observed
+            log("  no condition and no command in the measured rule: Unclear, not stored")
         # 12-28 loop.stage_verdicts (s113 o1_stone_08 e1): "with more light, attacking the ore makes it give way" was
         # Refuted, 0 of 18 turns. That is a verdict on the stage "gives way"; whether a thing that gave way leaves its
         # item in that light was not seen, since nothing gave way, and the record read as "light: Refuted". The same
