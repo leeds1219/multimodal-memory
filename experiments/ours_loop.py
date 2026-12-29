@@ -1709,6 +1709,34 @@ class Loop:
                         self.st["done"] = (f"every failed turn at {fp['milestone'][0]} is accounted for by a stored rule ({why_}): "
                                            "nothing new to test here")
                         return False
+        # 12-29 (t_ours_a1 o1_iron_02): "smelt with coal" was in the store from another task, Supported; this loop
+        # tested it eight more times (the other side took coal itself, Unclear each time) and held the level open
+        # for two hours. A failed turn of a helper command is accounted for when a stored rule for the same command
+        # and result names arguments and the turn gave another value for one of them. When every failed turn of the
+        # failure point is such a one there is nothing new to test here. (Exact arguments, no bound to get wrong:
+        # this is on while loop.skip_explained, which reads numeric bounds, stays off.)
+        if L.get("skip_explained_commands", True):
+            it_ = fp["milestone"][0]
+            stored_ = [dict(x.split("=", 1) for x in str((k_.get("rule") or {}).get("command") or "").split() if "=" in x) | {"type": (k_.get("rule") or {}).get("action")}
+                       for k_ in wk.supported(self.knowledge()) if (k_.get("rule") or {}).get("command") and (k_.get("rule") or {}).get("effect") == f"gain {it_}"]
+            if stored_:
+                f_c, a_c = 0, 0
+                for q_ in self.st["timeline"][fp["part"]:]:
+                    for t_ in self.dom.turns(Path(q_["episode"]), q_["until"]):
+                        c_ = t_["cmd"]
+                        if c_.get("item") != it_ or it_ in self.dom.turn_gains(t_) or c_.get("type") in ("keys", "steve"):
+                            continue
+                        same_ = [r_ for r_ in stored_ if r_["type"] == c_.get("type")]
+                        if not same_:
+                            continue
+                        f_c += 1
+                        named_ = {k: {r_[k] for r_ in same_ if k in r_} for r_ in same_ for k in r_ if k not in ("type", "item")}
+                        a_c += any(k in c_ and str(c_[k]) not in vs for k, vs in named_.items())
+                if f_c:
+                    log(f"  {a_c} of {f_c} failed commands for {it_} gave an argument a stored rule names with another value")
+                if f_c and a_c == f_c:
+                    self.st["done"] = f"every failed command for {it_} is accounted for by a stored rule: nothing new to test here"
+                    return False
         if fp.get("restart_default"):  # the last experiment started from an earlier save: back to the restart point
             fp["checkpoint"], fp["checkpoint_step"] = fp.pop("restart_default")
         # a hypothesis the program set for this experiment (a test of a generalization, generalization_tests; one of two
