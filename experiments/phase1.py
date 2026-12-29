@@ -294,6 +294,9 @@ class Phase1:
                   for i, g in enumerate(gpus[:len(queue)])]
             for w in ws:
                 w.start()
+                # 12-29: every game of a level started in the same second and the load passed 60 for two minutes, so a
+                # level ran 6 at a time on a machine with room for more. PHASE_STAGGER seconds between the starts.
+                time.sleep(float(os.environ.get("PHASE_STAGGER", "0")))
             for w in ws:
                 w.join()
             m = self.measures()[name]
