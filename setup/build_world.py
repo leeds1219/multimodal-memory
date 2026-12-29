@@ -64,6 +64,11 @@ def dumps(obj) -> bytes:
 
 
 def condition(rule: dict) -> dict:
+    if "light_min" in rule and rule.get("light_at") == "player":
+        # 12-29: the light where the player stands, the value the agent's state line reports. With the light at the
+        # block and its neighbours, ore gave nothing while the agent read light 12 to 14 and gave its item at light 8.
+        return {"condition": "minecraft:entity_properties", "entity": "this",
+                "predicate": {"location": {"light": {"light": {"min": int(rule["light_min"])}}}}}
     if "light_min" in rule:
         return {"condition": "minecraft:alternative",
                 "terms": [{"condition": "minecraft:location_check", "offsetX": x, "offsetY": y, "offsetZ": z,
