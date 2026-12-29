@@ -1705,6 +1705,32 @@ class Loop:
                                                       ks_, fp["milestone"][0], wk.supported(self.knowledge()))
                     if a_:
                         log(f"  {len(a_)} of {len(f_)} failed turns are accounted for by a stored rule ({why_}); {len(f_) - len(a_)} are not")
+                    # 12-29 (t_ours_b5 o1_iron_06 e1): the light rule was stored, 22 of 67 failed turns were its own, the
+                    # contrast over the other 45 named hand_damage (gains at 1 to 31, short at 44 to 120) — and the
+                    # experiment started from the save before the FIRST failed turn (step 3645, a light failure, the
+                    # pickaxe at 20): the other side never held a worn pickaxe and nothing parted. The failure still to
+                    # explain begins at the first failed turn no stored rule accounts for: the restart point is the last
+                    # save before that turn, when it lies after the usual one.
+                    if a_ and len(a_) < len(f_) and L.get("restart_at_unexplained", True):
+                        try:
+                            # the turns that broke the kind the item comes from and lost it (broke_split: the item
+                            # counted in the turn before or after too; stone broken on the way is no failed turn)
+                            ep_u, it_u = Path(fp["episode"]), fp["milestone"][0]
+                            lost_ = (broke_split(self.dom, [ep_u], it_u).get(str(ep_u)) or {}).get("lost") or []
+                            conds_ = [c for k_ in wk.supported(self.knowledge()) for r_ in [k_.get("rule") or {}] if r_.get("effect") == f"gain {it_u}"
+                                      for c in r_.get("conditions") or [] if isinstance(c.get("value"), (int, float))]
+                            rv_u = self.dom.row_values(ep_u)
+                            holds_ = lambda n: all(not isinstance((rv_u.get(n) or {}).get(c["field"]), (int, float)) or  # noqa: E731
+                                                   ((rv_u[n][c["field"]] >= c["value"]) if c["op"] == ">=" else (rv_u[n][c["field"]] <= c["value"])) for c in conds_)
+                            open_ = sorted(n_ for n_ in lost_ if holds_(n_))
+                            t0_ = next((t_["t0"] for t_ in self.dom.turns(ep_u) if open_ and t_["turn"] == open_[0]), None)
+                            sv_ = [x for x in self.dom.checkpoints(ep_u) if t0_ is not None and x <= t0_ and (ep_u / "ckpt" / f"s{x:06d}.zip").stat().st_size]
+                            if sv_ and max(sv_) > int(fp["checkpoint_step"]):
+                                log(f"  restart moved from step {fp['checkpoint_step']} to step {max(sv_)}: the last save before T{open_[0]}, the first of "
+                                    f"{len(open_)} turns that lost {it_u} with every stored condition holding ({len(lost_) - len(open_)} lost it where a stored condition did not hold)")
+                                fp["checkpoint"], fp["checkpoint_step"] = str(ep_u / "ckpt" / f"s{max(sv_):06d}.zip"), max(sv_)
+                        except Exception as ex:  # the choice of the restart point must not stop the loop
+                            log(f"  restart point not moved: {ex}")
                     if f_ and len(a_) == len(f_) and L.get("skip_explained"):
                         self.st["done"] = (f"every failed turn at {fp['milestone'][0]} is accounted for by a stored rule ({why_}): "
                                            "nothing new to test here")
