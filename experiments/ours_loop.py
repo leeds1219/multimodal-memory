@@ -1330,8 +1330,19 @@ class Loop:
             return []
         names, c = got
         about = STAGE_EFFECT if stage and STAGE_EFFECT in names else names[-1]
+        # 12-29: stage_min_turns (5) was set for work done by keys, where one turn is a part of a try. A helper
+        # command is a whole try in one turn: three rollouts that gave it once each were "only 3 turns: Unclear".
+        # For such work the number of rollouts is the most that can be asked for.
+        mt = int(L.get("stage_min_turns", 2))
+        sides_ = (getattr(self, "sides_read", None) or {}).get(key) or {}
+        cmds_ = set()
+        for ep_, turns_, _ in sides_.get("with") or []:
+            ts_ = {t["turn"]: t for t in self.dom.turns(Path(ep_))} if turns_ else {}
+            cmds_ |= {ts_[n_]["cmd"].get("type") for n_ in turns_ if n_ in ts_}
+        if cmds_ and not cmds_ & {"keys", "steve"}:
+            mt = min(mt, int(L.get("rollouts", 3)))
         return wk.stage_verdicts(names, c.get("with") or [0] * len(names), c.get("without") if (c.get("without") or [0])[0] else None,
-                                 about, verdict, L.get("stage_rate_ratio", 2), int(L.get("stage_min_turns", 2)))
+                                 about, verdict, L.get("stage_rate_ratio", 2), mt)
 
     def stage_rows(self, fp: dict) -> list:
         """world_knowledge.stage_table rows of this attempt's own experiments at the failure point."""
