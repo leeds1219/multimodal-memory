@@ -88,6 +88,9 @@ Input:
 - <situation>: the condition under test
 - <fields>: the fields and their values at one save
 - <set_up>: what the experiment does to bring the condition about, and the state it starts from
+- <other_side>: the situation of the experiment's other side, or "-". The condition under test is what the two
+  situations differ in. A condition both of them state (one that is kept the same on both sides) is not under test:
+  do not give its field.
 
 When the situation gives no number for the field ("in the light", "high up", "a fresh tool"), give the value the
 set-up reaches, as <set_up> shows it (the value at the save it starts from, or the value its commands name).
@@ -96,11 +99,12 @@ Output, JSON only: {"field": "<one of the fields, or null when none carries the 
 "value": <number>}"""
 
 
-def reads(hyp: dict, fields: dict, events: list, set_up: str = "") -> tuple | None:
+def reads(hyp: dict, fields: dict, events: list, set_up: str = "", other: str = "") -> tuple | None:
     """12-26 (user: go back to the point that fits the hypothesis): (field, side, value) when the condition under test
     is carried by a state field, so that the program can pick, from all saves, the ones at which it held."""
     out = ask_json(READS, tagged(situation=hyp["hypothesis"]["situation"],
-                                 fields=", ".join(f"{k} {v}" for k, v in fields.items()), set_up=set_up or "-"), events, "setup_reads", max_tokens=300)
+                                 fields=", ".join(f"{k} {v}" for k, v in fields.items()), set_up=set_up or "-",
+                                 other_side=other or "-"), events, "setup_reads", max_tokens=300)
     if (isinstance(out, dict) and out.get("field") in fields and out.get("side") in ("at_least", "at_most")
             and isinstance(out.get("value"), (int, float))):
         return out["field"], out["side"], float(out["value"])

@@ -795,6 +795,10 @@ class Loop:
             if gain:
                 short = [(f"S{i + 1}", rows.get(t["turn"], ""), *fr[t["turn"]]) for i, t in enumerate(
                     spread([t for t in seg if t["turn"] in fr], L.get("contrast_short_turns", 8)))]
+        if mine.get("lost") and gvals:
+            num_f = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)  # noqa: E731
+            fp["gain_range"] = {f: [min(x), max(x)] for f in {k for v in gvals for k in v}
+                                for x in [[v[f] for v in gvals if num_f(v.get(f))]] if x}
         by_rows = "\n".join(by_item) if kind == "any" else (
             contrast.row_lines(gvals, svals) or (contrast.side_lines(gvals, svals, of=item) if mine.get("lost") else ""))
         d = contrast.differences(item, gain, short, self.events, kind)
@@ -2013,7 +2017,8 @@ class Loop:
                     # it held at a turn of work is read from that field by the program, not judged from the text.
                     st_ = (earlier.get(ways_[0]["start_step"]) if ways_ and ways_[0]["start_step"] in earlier else state.splitlines()[0]) if state else ""
                     rr_ = setup_plan.reads(hyp, num_(state.splitlines()[0]), self.events,
-                                           set_up=f"starts from: {st_}\ndoes: {(ways_[0]['do'] if ways_ else hyp['change']['do'])[:600]}") if state else None
+                                           set_up=f"starts from: {st_}\ndoes: {(ways_[0]['do'] if ways_ else hyp['change']['do'])[:600]}",
+                                           other=str((hyp.get("other_side") or {}).get("situation") or "")) if state else None
                     hyp["reads"] = [{"y": "height"}.get(rr_[0], rr_[0]), rr_[1], rr_[2]] if rr_ else None
                     if rr_ and L.get("bound_from_turns", True):
                         # 12-27 (user: "빛이 얼마 이상 이런식으로 … 숫자가 들어가는게 고민이 필요"): the number in "light at
@@ -2043,6 +2048,15 @@ class Loop:
                                 b_ = min(b_, max(seen_)) if rr_[1] == "at_least" else max(b_, min(seen_))
                             hyp["reads"][2] = float(b_)  # the boundary comes from the turns alone, never from the proposal's number
                             hyp["fail_range"] = [f_, min(fails_), max(fails_), len(fails_)]
+                        # 12-29: failed turns can have more than one cause (ore that left nothing in the dark and ore that
+                        # left nothing under a worn pickaxe are both "failed"): beyond every failed value there is then no
+                        # value left (light at least 15; the set-up "did not hold" at light 13 and 14 where the item came).
+                        # Where the record has turns that did the work and got the item, the condition held at each of
+                        # them: the boundary is the end of the gains on the side of the failed turns.
+                        gr_ = (fp.get("gain_range") or {}).get(f_)
+                        if gr_:
+                            hyp["reads"][2] = float(gr_[0] if rr_[1] == "at_least" else gr_[1])
+                            hyp["bound_from_gains"] = gr_
                     if rr_:
                         log(f"  condition read by the program at each turn of work: {hyp['reads'][0]} {rr_[1]} {hyp['reads'][2]:g}"
                             + (f" (the work gave nothing at {hyp['fail_range'][1]:g} to {hyp['fail_range'][2]:g}, {hyp['fail_range'][3]} turns)" if hyp.get("fail_range") else ""))
