@@ -146,9 +146,18 @@ def broke_then_gave(dom, ep, min_failed: int, only=None) -> tuple | None:
         if 2 * n >= came[it] and sc > gives.get(k, ((0, 0), None))[0]:
             gives[k] = (sc, it)
     failed, total, lost, first = Counter(), Counter(), Counter(), {}
+    item_of = {v[1]: k for k, v in gives.items()}
     for t in turns:
         g = dom.turn_gains(t)
-        for k in bk.get(t["turn"]) or {}:
+        broke_now = bk.get(t["turn"]) or {}
+        for it, n in g.items():
+            # the item came in a turn that did not break its kind: it was lying there from an earlier turn, which
+            # therefore did not leave nothing (the count of what a broken block left is taken up when walked over)
+            k = item_of.get(it)
+            if k and k not in broke_now:
+                failed[k] = max(0, failed[k] - n)
+                lost[k] = max(0, lost[k] - n)
+        for k in broke_now:
             if k not in gives:
                 continue
             it = gives[k][1]
@@ -160,6 +169,9 @@ def broke_then_gave(dom, ep, min_failed: int, only=None) -> tuple | None:
             elif hand(t):
                 failed[k] += 1
                 lost[k] += 1
+    # 12-29: and only a kind that left nothing in a good share of the turns that broke it over the episode: two
+    # stone blocks whose item was taken up late opened loops on cobblestone (2 and 4 turns of dozens)
+    first = {k: v for k, v in first.items() if lost[k] >= L.get("hard_won_share", 0.3) * total[k]}
     if only is not None:  # only the task's milestones (grass leaves seeds now and then; a torch is taken down again)
         first = {k: v for k, v in first.items() if v[0] in only}
     if not first:
@@ -2745,20 +2757,27 @@ class Loop:
         self.hard = None
         if not getattr(a, "hard_won", False):
             return None
-        failed = Counter()
+        failed, sigs = Counter(), {}
+        sig = lambda t: json.dumps({k: v for k, v in (t.get("cmd") or {}).items() if k != "n"}, sort_keys=True)  # noqa: E731
         for t in self.dom.turns(self.src):
             it = self.dom.asks_for(t)
             if not it:
                 continue
             if it in self.dom.turn_gains(t):
-                if failed[it] >= L.get("hard_won_min", 2):
+                # 12-29: one failed try counts only when the command that then worked was given differently (another
+                # argument: something was changed and it worked). The same command failing once and working the next
+                # time ("fail for unknown reason" of the craft helper) opened a loop on wooden_pickaxe; it needs two.
+                changed = any(x != sig(t) for x in sigs.get(it, []))
+                if failed[it] >= (L.get("hard_won_min", 2) if changed else max(2, L.get("hard_won_min", 2))):
                     self.hard = (it, failed[it], t["t0"])
                     return t["t0"]
                 failed[it] = 0
+                sigs[it] = []
             elif not (hasattr(self.dom, "explained") and self.dom.explained(t)):
                 # 12-26 s68 smelter stone_02: "no room to put the crafting_table down" and "missing material" were
                 # counted and the loop opened on stone_axe; a failure whose message names its cause is not one to test
                 failed[it] += 1
+                sigs.setdefault(it, []).append(sig(t))
         self.hard = ()
         return None
 
