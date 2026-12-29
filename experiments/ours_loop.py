@@ -134,11 +134,14 @@ def broke_then_gave(dom, ep, min_failed: int, only=None) -> tuple | None:
     turns = [t for t in dom.turns(ep) if not dom.asks_for(t)]  # a helper command that names its item breaks the table it put down
     hand = lambda t: t["cmd"].get("type") in ("keys", "steve")  # noqa: E731
     both, came = Counter(), Counter()
-    for t in turns:
+    for i, t in enumerate(turns):
         g = dom.turn_gains(t)
         for it in g:
             came[it] += 1
-            for k in bk.get(t["turn"]) or {}:
+            ks = set()
+            for x in range(max(0, i - 1), min(len(turns), i + 2)):
+                ks |= set(bk.get(turns[x]["turn"]) or {})
+            for k in ks:
                 both[k, it] += 1
     gives = {}
     for (k, it), n in both.items():
@@ -146,23 +149,26 @@ def broke_then_gave(dom, ep, min_failed: int, only=None) -> tuple | None:
         if 2 * n >= came[it] and sc > gives.get(k, ((0, 0), None))[0]:
             gives[k] = (sc, it)
     failed, total, lost, first = Counter(), Counter(), Counter(), {}
+    # 12-29: the game's count of what broke reaches the record up to a turn after the item does (o1_iron_10 of
+    # dark_worn_ore2: the item in T282, "iron_ore broken" in T283), so the item counts for a turn that broke the kind
+    # when it came in that turn or in the one before or after it; an item that came with no such turn near it was
+    # lying there from an earlier turn, which therefore did not leave nothing.
+    G = [dom.turn_gains(t) for t in turns]
+    B = [bk.get(t["turn"]) or {} for t in turns]
     item_of = {v[1]: k for k, v in gives.items()}
-    for t in turns:
-        g = dom.turn_gains(t)
-        broke_now = bk.get(t["turn"]) or {}
-        for it, n in g.items():
-            # the item came in a turn that did not break its kind: it was lying there from an earlier turn, which
-            # therefore did not leave nothing (the count of what a broken block left is taken up when walked over)
+    near = lambda i, f: any(f(x) for x in range(max(0, i - 1), min(len(turns), i + 2)))  # noqa: E731
+    for i, t in enumerate(turns):
+        for it, n in G[i].items():
             k = item_of.get(it)
-            if k and k not in broke_now:
+            if k and not near(i, lambda x: k in B[x]):
                 failed[k] = max(0, failed[k] - n)
                 lost[k] = max(0, lost[k] - n)
-        for k in broke_now:
+        for k in B[i]:
             if k not in gives:
                 continue
             it = gives[k][1]
             total[k] += 1
-            if it in g:
+            if near(i, lambda x: it in G[x]):
                 if failed[k] >= min_failed and k not in first:
                     first[k] = (it, failed[k], t["t0"])
                 failed[k] = 0
