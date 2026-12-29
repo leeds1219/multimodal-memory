@@ -1263,6 +1263,11 @@ class Loop:
                 brk_ = self.dom.broke(Path(r_["episode"])) if hasattr(self.dom, "broke") else None
                 if brk_ is not None:
                     before = [t for t in before if brk_.get(t, 0) > 0]
+                # 12-29 (t_ours_b4 o1_iron_10 e10): the block was broken in T446 and its item reached the record in T447,
+                # in all three rollouts, and that read as "first nothing, the item later": NOT THE SET-UP, Unclear, for 3
+                # of 3 against 177 turns. An item can reach the record a turn after the turn that broke the thing
+                # (broke_split reads it so): the turn right before the gain is the gain's own work.
+                before = [t for t in before if t != first_t(x["gain_turns"]) - 1]
                 if before:
                     mixed.append(f"{Path(r_['episode']).name}: nothing in T{before[-1]} with the set-up holding, the item in T{first_t(x['gain_turns'])}")
         mixed_note = ""
