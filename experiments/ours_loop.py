@@ -2626,6 +2626,15 @@ class Loop:
         # 7 of 9 against 0 of 6 and stored as a rule with no condition and no command: the two sides worked on
         # different things, which is no condition of the world. A rule the program could measure no condition and no
         # command argument for states nothing an agent can bring about: Unclear, not stored, whatever the route.
+        # 12-29 (t_ours_a3 o1_iron_00 e2): the rule "hand_damage <= 40" was Supported by 3 of 3 rollouts against 0 of 3
+        # and shown to the agent as "measured: 0 of 3 turns of work with; 0 of 25 without": the turns counted as work
+        # were not the turns the item came in. What the agent reads must be what the verdict stood on: where the count
+        # by turns shows no gain with the set-up and the verdict is Supported, the evidence is given in rollouts.
+        if verdict == "Supported" and rule is not None and ov.get("k") and ((rule.get("evidence") or {}).get("with") or [1])[0] == 0:
+            n_o = len(ov.get("other") or [])
+            rule["evidence"] = dict({"unit": "rollouts", "with": [ov["k"], len(ov.get("first") or []) or ov["k"]]},
+                                    **({"without": [sum(1 for x in ov["other"] if x.get("gain_turns")), n_o]} if n_o else {}))
+            log(f"  evidence by turns showed no gain with the set-up; given in rollouts: {rule['evidence']}")
         if verdict == "Supported" and rule is not None and not rule.get("conditions") and not rule.get("command"):
             verdict = "Unclear"
             observed = ("NOT PARTED: both sides did the work with the condition holding, so nothing was tested. " if rule.get("not_parted") else
