@@ -119,6 +119,55 @@ def read_work(dom, sides: dict, ref_kinds=None) -> dict:
     return out
 
 
+def broke_then_gave(dom, ep, min_failed: int, only=None) -> tuple | None:
+    """12-29: work done by hand, in an episode that succeeded. (item, failed turns, step of the gain) for the kind of
+    thing that was broken and left nothing in at least min_failed turns before a turn broke it and its item came, or
+    None. The helper commands name their item; breaking does not, so which item a kind gives is read from the
+    episode itself: the item that came in turns that broke the kind and in few others (an item taken up late from
+    another block comes in many turns that did not break the kind). Only turns of hand work count (a helper command
+    breaks the table it put down). Three iron episodes of dark_worn_ore succeeded after 1, 3 and 5 ore blocks had
+    broken and left nothing, and the loop said "nothing to learn from". Among several such kinds, the one with the
+    largest share of its broken turns that left nothing."""
+    bk = dom.broke_kinds(ep) if hasattr(dom, "broke_kinds") else None
+    if not bk:
+        return None
+    turns = [t for t in dom.turns(ep) if not dom.asks_for(t)]  # a helper command that names its item breaks the table it put down
+    hand = lambda t: t["cmd"].get("type") in ("keys", "steve")  # noqa: E731
+    both, came = Counter(), Counter()
+    for t in turns:
+        g = dom.turn_gains(t)
+        for it in g:
+            came[it] += 1
+            for k in bk.get(t["turn"]) or {}:
+                both[k, it] += 1
+    gives = {}
+    for (k, it), n in both.items():
+        sc = (n * n / came[it], n)  # often with the kind, and seldom without it
+        if 2 * n >= came[it] and sc > gives.get(k, ((0, 0), None))[0]:
+            gives[k] = (sc, it)
+    failed, total, lost, first = Counter(), Counter(), Counter(), {}
+    for t in turns:
+        g = dom.turn_gains(t)
+        for k in bk.get(t["turn"]) or {}:
+            if k not in gives:
+                continue
+            it = gives[k][1]
+            total[k] += 1
+            if it in g:
+                if failed[k] >= min_failed and k not in first:
+                    first[k] = (it, failed[k], t["t0"])
+                failed[k] = 0
+            elif hand(t):
+                failed[k] += 1
+                lost[k] += 1
+    if only is not None:  # only the task's milestones (grass leaves seeds now and then; a torch is taken down again)
+        first = {k: v for k, v in first.items() if v[0] in only}
+    if not first:
+        return None
+    k = max(first, key=lambda k_: (lost[k_] / total[k_], -first[k_][2]))
+    return first[k]
+
+
 def stage_counts(dom, sides: dict, item: str) -> tuple | None:
     """(the stages of the work in order, {side: per stage, the turns of work of that side that reached it}) for the
     turns of work of an experiment (sides as for read_work), read from the records by the domain (Domain.work_stages,
@@ -2666,6 +2715,14 @@ class Loop:
     def run(self):
         if self.st["done"]:
             return
+        if getattr(self, "hard", None) == () and self.ensure_milestones():
+            # 12-29: no helper command failed before it worked; work done by hand on the source of a milestone that
+            # broke the thing and left nothing before its item came is read the same way (broke_then_gave)
+            got = broke_then_gave(self.dom, self.src, L.get("hard_won_min_broke", 2), {i for i, _ in self.items()})
+            if got:
+                self.hard = got
+                self.st["timeline"][0]["until"] = got[2]
+                self.save()
         if getattr(self, "hard", None) == ():
             self.st["done"] = "no step that failed before it worked: nothing to learn from"
             self.save()
