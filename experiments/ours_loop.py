@@ -2215,8 +2215,16 @@ class Loop:
                 # the field is named with its value ("light is 15.0", "light 15.0") or without one ("hand_damage is lower
                 # than at the failed turns", seen 12-28 20:13 in the table run): the name alone is enough, the values come
                 # from the look back's lines below
-                for m_ in re.finditer(r"\b([a-z]+(?:_[a-z]+)*)\b", hyp["hypothesis"]["situation"]):
-                    f_ = m_.group(1)
+                # 12-30 (t_ours_b5, deep stage): the hypothesis was "in light higher than at the failed turns, next to a
+                # placed torch, with hand_damage lower than at the failed turns": the light is the stored rule's
+                # condition, kept on both sides, and hand_damage is what is tested. The first field named was read
+                # (light), the other side was run in the dark, and the experiment tested the stored rule once more.
+                # A field that a stored rule for this result already bounds is a known condition: the field under
+                # test is one that no stored rule names, where the hypothesis names one.
+                known_f = {c_.get("field") for k_ in wk.supported(self.knowledge()) for r_ in [k_.get("rule") or {}]
+                           if r_.get("effect") == f"gain {item}" for c_ in r_.get("conditions") or []}
+                named_ = [m_.group(1) for m_ in re.finditer(r"\b([a-z]+(?:_[a-z]+)*)\b", hyp["hypothesis"]["situation"])]
+                for f_ in [x_ for x_ in named_ if x_ not in known_f] + [x_ for x_ in named_ if x_ in known_f]:
                     # the look back's lines, as look_back writes them: "- at the gain: <f> is A ...; at the failed work: <f> is B ..."
                     d_ = re.search(rf"at the gain: [^;\n]*?\b{re.escape(f_)} (?:is )?(-?\d+(?:\.\d+)?)[^;\n]*; at the failed work: [^\n]*?\b{re.escape(f_)} (?:is )?(-?\d+(?:\.\d+)?)", succ.get("diff") or "")
                     if f_ not in flds_ or not d_ or float(d_.group(1)) == float(d_.group(2)):
