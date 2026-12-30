@@ -2153,7 +2153,14 @@ class Loop:
                     # Refuted 0/3 though no stone was struck in the light. When a state field carries the condition, whether
                     # it held at a turn of work is read from that field by the program, not judged from the text.
                     st_ = (earlier.get(ways_[0]["start_step"]) if ways_ and ways_[0]["start_step"] in earlier else state.splitlines()[0]) if state else ""
-                    rr_ = setup_plan.reads(hyp, num_(state.splitlines()[0]), self.events,
+                    # 12-30: as below for a hypothesis from a success: a field a stored rule for this result already
+                    # bounds is a known condition, held on both sides; it is not offered as the field under test
+                    # (seen: "light at_least 8" read for "next to a torch, with a pickaxe less worn", light stored).
+                    kn_ = {c_.get("field") for k_ in wk.supported(self.knowledge()) for r_ in [k_.get("rule") or {}]
+                           if r_.get("effect") == f"gain {item}" for c_ in r_.get("conditions") or []}
+                    fl_ = num_(state.splitlines()[0])
+                    fl_ = {k_: v_ for k_, v_ in fl_.items() if k_ not in kn_} if isinstance(fl_, dict) and kn_ else fl_
+                    rr_ = setup_plan.reads(hyp, fl_, self.events,
                                            set_up=f"starts from: {st_}\ndoes: {(ways_[0]['do'] if ways_ else hyp['change']['do'])[:600]}",
                                            other=str((hyp.get("other_side") or {}).get("situation") or "")) if state else None
                     hyp["reads"] = [{"y": "height"}.get(rr_[0], rr_[0]), rr_[1], rr_[2]] if rr_ else None
